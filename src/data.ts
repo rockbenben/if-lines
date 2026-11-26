@@ -94,6 +94,10 @@ export const people: Record<string, Person> = {
   workAndRotateElderCare: ['照护 · 与兄弟姐妹轮流照护的受访者 N8', 'https://www.scribd.com/document/829530982/中国失能老年人家庭护理者支持政策研究-姜腊', '老人有两个儿子、两个女儿。子女继续上班，也轮流照顾老人，并请了一位护工分担。'],
   keepContactAfterMessages: ['老同学 · 恢复联系后常聊天的答主', 'https://www.reddit.com/r/Millennials/comments/1i8ziu4/comment/m8xur2b/', '大学时认识的人开始在社交平台发来音乐视频和图片。两人发现还喜欢同一些乐队，后来一直保持联系。'],
   stopContactAfterMessages: ['老同学 · 重新联系后减少往来的答主', 'https://www.reddit.com/r/Millennials/comments/1i8ziu4/comment/m8ykbni/', '答主主动尝试恢复与大学同学的联系。聊了一段时间，她发现很难接上对方的话题，渐渐停止聊天，也觉得遗憾。'],
+  leaveClubToPrepare: ['大学 · 退出社团后备考的罗逸文', 'https://news.sciencenet.cn/sbhtmlnews/2016/9/316334.shtm?id=316334', '罗逸文的课余时间原来大多用在社团。到大四，他已退出社团，开始准备考研。'],
+  startWorkBeforeGraduateStudy: ['就业 · 先入职会计师事务所的朱伟伟', 'https://tidenews.com.cn/news.html?id=3000892', '朱伟伟原来优先考虑考研。面试后，他接受了录用，实际入职毕马威杭州分所。'],
+  stayEmployedAfterDebt: ['工作 · 完成债务重整后仍做工程工作的梁文锦', 'https://www.globalpeople.com.cn/channel/2/92916.html', '梁文锦回到消费电子行业做工程师，完成重整计划后仍在做工程工作。他说有合适的机会再考虑创业。', [['还债后的回访', 'https://sjb.qlwb.com.cn/qlwb/PDF/20230802/A16.pdf']]],
+  declineRelocationOffer: ['求职 · 待业时拒绝异地录用的技工学徒', 'https://www.reddit.com/r/careerguidance/comments/1tymtel/unsure_if_i_should_reach_out_again_after/', '学徒被裁后待业超过一年。收到须自费搬往外地的录用，考虑了几天后拒绝，发帖时仍待业。'],
   piano: ['退休后学习 · 六十二岁报名学琴的人', 'https://opt.cas.cn/ltb/dx/zpzs/wx/202601/t20260109_8099172.html', '照护家人的时间松一些以后，从五线谱入门。写下经历时已经坚持六年。'],
   taiChiJob: ['退休后教学 · 社区学堂的兼职老师', 'https://china.zjol.com.cn/gnxw/202503/t20250319_30887495.shtml?v=1.0', '参加社区学堂招募，经过面试，在养老服务中心教太极入门。'],
   taiChiVolunteer: ['退休后教学 · 进学校带社团的志愿者', 'https://www.ningshan.gov.cn/Content-2960820.html', '和学校老师配合，长期教小学社团练太极剑。之后志愿团队也接了中学选修课的辅导。'],
@@ -816,10 +820,11 @@ export const scenes: Record<string, Scene> = {
     title: '找了一阵工作，接下眼前这份录用吗？',
     text: '已经找了一阵，眼前终于有份录用，但条件还没到自己原先的期待。先接下来，还是再找？',
     compareAfter: ['searchAfterQuitting'],
-    passages: { 0: '看投简历两个月、接工作，以及下次在职求职的段落', 1: '看 sixstring480 对门店实际时薪、拒绝及一周后拿到另一份录用的自述' },
+    passages: { 0: '看投简历两个月、接工作，以及下次在职求职的段落', 1: '看 sixstring480 对门店实际时薪、拒绝及一周后拿到另一份录用的自述', 2: '看发帖人谈被裁后的空档、几天内答复、搬迁成本和拒绝以后的状态' },
     choices: [
       ['先接下这份工作', 'searchWhileEmployed', '你结束了这一段空档。回想辞职时想自己慢慢挑，最后还是在压力下接了眼前的机会。'],
-      ['拒绝降了时薪的录用，接着找', null, '一周后，你收到另一份录用，时薪是门店那份的两倍，方向也更接近你想做的工作。', 'declineLowOffer']
+      ['拒绝降了时薪的录用，接着找', null, '一周后，你收到另一份录用，时薪是门店那份的两倍，方向也更接近你想做的工作。', 'declineLowOffer'],
+      ['几天内回绝需要自费搬家的录用', null, '你没有为这份工作搬去外地。写下这段经历时，你仍没有工作，也在犹豫要不要再联系这家公司。', 'declineRelocationOffer']
     ]
   },
   searchWhileEmployed: {
@@ -1465,6 +1470,9 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  clubRole: ['做了两年社团事务，新会长在路上叫住你，请你接任副会长。', '罗逸文前三年忙于策划、报告和社团训练。到了大四，他要重新安排课余时间。'],
+  planMakeupStudyAfterSigning: ['在神户学经济，用短视频经验签下了美妆公司的岗位。大阪有学校教你想学的妆造。', '朱伟伟一开始在面试里说考研优先。到第四轮面试，眼前是毕马威杭州分所的工作机会。'],
+  restartBusiness: ['债务已结清，原公司换了管理。你积累了一些客户，有人愿意做技术合伙人。', '梁文锦做蓝牙耳机创业不顺，回到消费电子行业上班。还完重整计划要求的借款本金后，手里只剩不到五百元。'],
   reconnectAfterReply: ['大学时认识的人开始在 Instagram 发来音乐视频，你们发现仍喜欢相似的音乐。', '你主动找回一位大学同学，聊过以后发觉如今很难接上她常聊的话题。'],
   firstHoliday: ['你们商量好各自陪自己的父母，晚些时候还可以视频。', '双方父母可以一起去邯郸，伴侣家在那边有祖宅。', '严女士和丈夫婚前约好一年轮一家，第一年去了丈夫家。第二年婆婆想让儿子再回去。'],
   quitForCare: ['护工已经到家，父亲有些事还是等你回家才肯让你帮忙。晚上也需要人起来照看。', '受访者的家庭有四位子女可以轮班，也能请一名护工帮忙。'],
@@ -1481,7 +1489,7 @@ export const choiceConditions: Record<string, string[]> = {
   readHandout: ['黄莺拿到的有些材料可以自己转成文本，有些只能请同学口述。', '朱苓君在复旦读社会工作硕士，可以提前联系授课老师，有同学能帮她转换图表。'],
   publishNextGameAlone: ['旧作曾因发行商违规操作下架。旧作回归后，新作也已做完。', 'Marco Guardia 的首作由 Square Enix 发行，没能收回成本。下一款只有早期原型，还没有团队。', '帕斯亚的前作《波西亚时光》由 Team17 发行，主机版更新曾延期。续作《沙石镇时光》已在 Steam 开放抢先体验。'],
   sendBackAfterRent: ['两边老人轮流帮带了半年，三代同住的房租和生活费都涨了。外公外婆仍能在山东照顾孩子。', '董武松和伴侣都在宜昌上班，帮带孩子的岳母农忙时要回老家。董武松工作的医院在门诊楼旁开了托班。'],
-  acceptQuickOffer: ['辞职后找了两个月，投递和面试大多没有回音。现在这家公司面试后就录用了你。', '答主找想做的工作找了一年左右，也投了门店。直到面试末尾，对方才说实际时薪约 12 美元，低于广告的约 16 美元。'],
+  acceptQuickOffer: ['辞职后找了两个月，投递和面试大多没有回音。现在这家公司面试后就录用了你。', '答主找想做的工作找了一年左右，也投了门店。直到面试末尾，对方才说实际时薪约 12 美元，低于广告的约 16 美元。', '一名技工学徒被裁后待业超过一年。对口岗位给了几天答复时间，但要搬去几小时车程外的小镇，公司不给搬迁补助。'],
   delayCommuteMove: ['眼下还在试用期，从原住处去公司要先坐摩的，再换地铁。', '主播在上海租住三年，收到苏州的录用时，离入职还有五天。'],
   ceremony: ['双方父母几次提起婚礼，两人愿意办一场简化的聚会。', '两人原本就没打算办婚礼，还是想把领证过程记录下来。', '刘念和伴侣要付装修和蜜月的开销，手里的钱要在几件事之间分配。'],
   campusParcelOfficeClosed: ['西安交大当晚快递站已经关门，校园封闭，出不了校门买被褥。', '晚上七点半到江苏大学。当地还能取件，但你不认识路，也难搬动寄来的物品。'],

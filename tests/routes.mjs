@@ -79,7 +79,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 236,
-  directory: 277, endings: 508, prefixes: 1143 });
+  directory: 277, endings: 516, prefixes: 1151 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -95,7 +95,6 @@ for (const [id, person] of [
   ['borrowPC', 'schoolCodingLab'],
   ['readHandout', 'requestSlidesBeforeClass'],
   ['sendBackAfterRent', 'hospitalDaycareAfterFamily'],
-  ['acceptQuickOffer', 'declineLowOffer'],
   ['delayCommuteMove', 'moveBeforeStarting'],
   ['nearHighSchool', 'boardingHighSchool'],
   ['communityWard', 'palliativeAtHome'],
@@ -104,6 +103,9 @@ for (const [id, person] of [
   ['mealAtSchool', 'packLunchWithSchoolFruit'],
   ['quitForCare', 'workAndRotateElderCare'],
   ['reconnectAfterReply', 'stopContactAfterMessages'],
+  ['clubRole', 'leaveClubToPrepare'],
+  ['planMakeupStudyAfterSigning', 'startWorkBeforeGraduateStudy'],
+  ['restartBusiness', 'stayEmployedAfterDebt'],
 ]) {
   const opening = [{ jump: id }];
   assert.deepEqual(locate(opening).picks, [0, 1], id);
@@ -125,10 +127,11 @@ for (const [pick, person] of [[1, 'pitchNextGame'], [2, 'partnerForSandrock']]) 
 }
 for (const [previous, id, continuation] of [
   ['rentForThree', 'sendBackAfterRent', null],
-  ['searchAfterQuitting', 'acceptQuickOffer', 'searchWhileEmployed'],
   ['negotiateCommute', 'delayCommuteMove', 'moveCloserToWork'],
   ['artRide', 'nearHighSchool', 'earlyExam'],
   ['hireAide', 'quitForCare', 'noonJob'],
+  ['collegeTime', 'clubRole', null],
+  ['moveSalesJob', 'restartBusiness', null],
 ]) {
   const branch = [{ jump: previous }, { pick: 0 }];
   assert.equal(locate(branch).id, id);
@@ -137,6 +140,14 @@ for (const [previous, id, continuation] of [
   const alternate = locate([...branch, { pick: 1 }]).steps.at(-1);
   assert.notEqual(alternate.who, alternate.following, id);
 }
+const vacancy = [{ jump: 'searchAfterQuitting' }, { pick: 0 }];
+assert.equal(locate(vacancy).id, 'acceptQuickOffer');
+assert.deepEqual(locate(vacancy).picks, [0, 1, 2]);
+assert.equal(locate([...vacancy, { pick: 0 }]).id, 'searchWhileEmployed');
+assert.equal(locate([...vacancy, { pick: 1 }]).steps.at(-1).who, 'declineLowOffer');
+assert.equal(locate([...vacancy, { pick: 2 }]).steps.at(-1).who, 'declineRelocationOffer');
+assert.equal(locate([...vacancy, { pick: 2 }]).id, null);
+assert.ok(scenes.acceptQuickOffer.passages?.[2]);
 const cubeCourse = [{ jump: 'retireClass' }, { pick: 1 }];
 assert.deepEqual(locate([{ jump: 'schoolMeal' }, { pick: 2 }]).picks, [0, 1]);
 assert.equal(locate([{ jump: 'firstHoliday' }, { pick: 2 }]).steps[0].who, 'splitAfterHolidayRotation');

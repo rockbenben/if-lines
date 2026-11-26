@@ -839,6 +839,10 @@ class TrialTests(unittest.TestCase):
              "https://www.reddit.com/r/Celiac/comments/1taj1cr/comment/olbdvhq/"),
             ("照护家人", "quitForCare", "四位子女可以轮班", "继续各自上班",
              "https://www.scribd.com/document/829530982/中国失能老年人家庭护理者支持政策研究-姜腊"),
+            ("大学与深造", "clubRole", "罗逸文前三年", "开始准备考研",
+             "https://news.sciencenet.cn/sbhtmlnews/2016/9/316334.shtm?id=316334"),
+            ("大学与深造", "planMakeupStudyAfterSigning", "到第四轮面试", "录用并实际入职",
+             "https://tidenews.com.cn/news.html?id=3000892"),
         ]
         for stage, scene, condition, outcome, source in cases:
             with self.subTest(scene=scene):
@@ -852,6 +856,30 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
+    def test_deadline_offer_records_the_open_ended_job_search(self):
+        self.page.goto(PAGE)
+        self.open_entry("工作与转向", "searchAfterQuitting")
+        self.choose(0)
+        option = self.part("options").get_by_role("button", name="几天内回绝需要自费搬家的录用")
+        expect(option).to_contain_text("待业超过一年")
+        expect(option).to_contain_text("另一位当事人")
+        option.click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("你仍没有工作")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://www.reddit.com/r/careerguidance/comments/1tymtel/unsure_if_i_should_reach_out_again_after/")
+
+    def test_post_debt_engineering_route_shows_the_interview_and_followup(self):
+        self.page.goto(PAGE)
+        self.open_entry("工作与转向", "restartBusiness")
+        self.choose(1)
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("受访时你仍做工程工作")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link", name="还债后的回访")).to_have_attribute(
+            "href", "https://sjb.qlwb.com.cn/qlwb/PDF/20230802/A16.pdf")
 
     def test_holiday_rotation_shows_what_changed_in_the_second_year(self):
         self.page.goto(PAGE)
