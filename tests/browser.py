@@ -795,6 +795,28 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-quick="comparison"]').click()
         expect(self.part("comparison")).to_contain_text("五只小猫陆续被领走")
 
+    def test_second_batch_alternatives_show_their_own_outcomes_and_sources(self):
+        cases = [
+            ("大学与深造", "leaveCollege", "谷雨萌", "考取了电子科技大学",
+             "https://news.cdu.edu.cn/info/1006/47061.htm"),
+            ("工作与转向", "firstLayoff", "不相关的岗位", "一百八十天",
+             "https://www.askamanager.org/2021/05/open-thread-may-14-15-2021.html"),
+            ("工作与转向", "payInternRent", "从三千九提到四千五", "回到学校所在的武汉",
+             "https://app.bjtitle.com/8816/newshow.php?did=867950049830928&mood=&newsid=6191347&typeid=13&uid=0"),
+        ]
+        for stage, scene, condition, outcome, source in cases:
+            with self.subTest(scene=scene):
+                self.page.goto(PAGE)
+                self.open_entry(stage, scene)
+                expect(self.part("options").get_by_role("button").nth(1)).to_contain_text(condition)
+                self.choose(1)
+                self.page.reload()
+                expect(self.part("feedback-text")).to_contain_text(outcome)
+                self.page.locator('[data-quick="evidence"]').click()
+                expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
+                self.action("entries").click()
+                self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
     def test_pack_filters_include_all_stages_of_its_openings(self):
         self.page.goto(PAGE)
         filters = self.page.get_by_role("group", name="按人生阶段筛选经验包")

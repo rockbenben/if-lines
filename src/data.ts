@@ -15,6 +15,9 @@ const sleeperReport = 'https://static.time-weekly.com/time-weekly/be98ba758687f6
 export const people: Record<string, Person> = {
   ...Object.fromEntries(Object.entries(base.people).map(([id, [label, url, ending, links]]) =>
     [id, [storyText(label), url, storyText(ending), links]])),
+  majorGraduateSwitch: ['升学 · 从学前教育跨考的谷雨萌', 'https://news.cdu.edu.cn/info/1006/47061.htm', '大三时决定跨考马克思主义理论。在准备考试的同时，她继续完成本科阶段的实习，后来被电子科技大学录取。'],
+  transferAfterTeamClosure: ['工作 · 部门撤销后转岗的论坛作者 The Dread Pirate Buttercup', 'https://www.askamanager.org/2021/05/open-thread-may-14-15-2021.html', '部门撤销后转入不相关的工作。三个月后遇到新的内部机会，但在岗期限延长挡住了再次转岗，发帖时去留未定。'],
+  internHotelSwitch: ['实习租房 · 酒店涨价后搬走的江江', 'https://app.bjtitle.com/8816/newshow.php?did=867950049830928&mood=&newsid=6191347&typeid=13&uid=0', '在广州实习时和室友按月住酒店，遇到提价后换了一家。实习结束回到武汉，正式入职后和室友合租了两居室。'],
   kittenFoster: ['日常 · 给小猫找领养的小熊', 'https://m.thepaper.cn/newsDetail_forward_7672065', '一窝五只小猫都找到了领养人。小熊从新主人的照片里看到了其中一只长大后的样子。'],
   keepBusDuringPregnancy: ['工作和家庭 · 在深圳坐高快巴士的宜霖', 'https://laborinfocn.com/articles/1897', '通勤持续到预产期前一个月。她考虑过搬家，最终放弃。采访记录到这段通勤经历。'],
   homeCareTeacher: ['安家 · 在青岛签约居家养老的曾老师', 'https://epaper.qingdaonews.com/qdzb/resfile/2023-07-10/A06/qdzb-20230710-A06.pdf', '独居时曾因旧病复发请邻居帮忙呼救。后来签约居家养老服务，受访时用了近一年，仍在家中生活。'],
@@ -1266,7 +1269,7 @@ export const experiencePacks: Record<string, Pack> = {
   career: {
     title: '原来的工作走不下去了',
     tracks: [
-      ['firstLayoff', '部门被撤，还有转岗机会', '同一人后来第二次碰到裁员，可用的选择变了。'],
+      ['firstLayoff', '部门被撤，还有转岗机会', '比较拿补偿离开与留在原公司转岗后的处境。'],
       ['afterHometown', '家乡做过一份工作以后', '有人靠公交在邻区上班，有人重新去北京找机会。'],
       ['hometownIncome', '回县城以后换种收入来源', '对照考公和拍房屋改造视频，各自有不同的准备。']
     ],
@@ -1345,7 +1348,7 @@ export const experiencePacks: Record<string, Pack> = {
     title: '手头的钱只够租一间房',
     tracks: [
       ['rentRoom', '预算有限，住哪里合适', '比较合租主卧、租房东次卧和为近地铁多付钱。'],
-      ['payInternRent', '外地实习只有三个月', '从短租贵五百，一路走到实习结束后去留和下一份工作。']
+      ['payInternRent', '外地实习遇到短租涨价', '看看接受新报价和换住处后，实习期间怎么过。']
     ],
     related: ['moveForCommute', 'commute']
   },
@@ -1423,6 +1426,9 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  leaveCollege: ['杜青云曾和父亲谈过退学，家里起初不同意。他回去念到大三下，仍想离开管理专业。', '谷雨萌被调剂到学前教育，大三决定转向。原专业的实习还要完成。'],
+  firstLayoff: ['互联网公司的研究部门整体被裁，有两个转岗名额，公司也提供离职补偿。', '原部门已经撤销，公司里有一份和原工作不相关的岗位可以接手。'],
+  payInternRent: ['在杭州只租三个月，房东把月租从一千提到一千五。你手里有上一份实习攒下的钱。', '在广州实习，和室友按月住一间酒店标间。酒店把月租从三千九提到四千五。'],
   takeKitten: ['两名学生送来一只还走不稳的小猫。', '流浪母猫在院子里生了五只，你可以先照看这窝小猫。'],
   pregnantCommute: ['怀孕初期已有身体不适，复诊时医生让你停下来休息。', '从深圳龙岗去南山上班，有一条经过多个区的高快巴士线路。'],
   careHomeRoom: ['女儿平时会来帮忙。你希望吃穿安排方便些，院里有单间可住。', '两个儿子都在外地。邻居曾帮你叫过急救，青岛当地可签约居家养老服务。'],
