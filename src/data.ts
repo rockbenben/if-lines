@@ -81,6 +81,10 @@ export const people: Record<string, Person> = {
   respite: ['家庭照护 · 临时安排托管的照护者', 'https://epaper.cqrb.cn/cqrb/2021-10/14/007/cqrb20211014007.pdf', '自己住院时第一次安排养老服务站托管。之后遇上看病或孩子家长会等事务也会使用，三个月用了五六次。'],
   flute: ['退休后学习 · 在街坊学习点练葫芦丝的人', 'https://paper.people.com.cn/rmrbhwb/pc/content/202607/09/content_30167587.html', '他在家附近的学习点练习葫芦丝，学会一些技巧后也教给邻居。'],
   cube: ['退休后学习 · 在养老院学魔方的人', 'https://paper.people.com.cn/rmrbhwb/pc/content/202607/09/content_30167587.html', '住处附近行动不便，便在院里参加魔方课。练了半年左右学会复原，后来还跟队参赛。'],
+  helpTeachCube: ['晚年学习 · 学会魔方后帮忙授课的刘春英', 'https://www.icswb.com/h/151/20240318/862294.html', '刘春英见老伴给孩子上魔方课忙不过来，主动学了魔方，学会后在他上课时帮忙。'],
+  boardingHighSchool: ['升学 · 支持孩子去下沙住校的父亲', 'https://edu.sina.com.cn/exam/2007-03-19/105975053.html', '报道中的单书阳是化名。家里原本希望他在家附近上高中，最后支持他保送杭四中。他在下沙校区住校，受访时成绩保持在班级前三。'],
+  palliativeAtHome: ['照护 · 请家庭医生上门的叶女士一家', 'https://paper.people.com.cn/rmrbhwb/pc/content/202510/14/content_30109121.html', '叶女士频繁往返医院，希望留在家中。女儿联系社区家庭医生后，团队定期上门，后来母亲在家人的陪伴下在家离世。'],
+  mountainChangeRoute: ['泰山 · 到中天门改乘大巴的 Shaun', 'https://cniter.github.io/posts/abe58f8c.html', '下山时原定东门方向因修路走不通，索道又要等约两小时，便改走来时的路。到中天门腿脚不适后改乘大巴。'],
   piano: ['退休后学习 · 六十二岁报名学琴的人', 'https://opt.cas.cn/ltb/dx/zpzs/wx/202601/t20260109_8099172.html', '照护家人的时间松一些以后，从五线谱入门。写下经历时已经坚持六年。'],
   taiChiJob: ['退休后教学 · 社区学堂的兼职老师', 'https://china.zjol.com.cn/gnxw/202503/t20250319_30887495.shtml?v=1.0', '参加社区学堂招募，经过面试，在养老服务中心教太极入门。'],
   taiChiVolunteer: ['退休后教学 · 进学校带社团的志愿者', 'https://www.ningshan.gov.cn/Content-2960820.html', '和学校老师配合，长期教小学社团练太极剑。之后志愿团队也接了中学选修课的辅导。'],
@@ -1175,7 +1179,7 @@ export const entryGroups: [name: string, ids: string[]][] = [
   ["中学", ["artSchool", "schoolTrack", "migrantSchool", "blindHighSchool", "nearHighSchool", "examAccess", "examReturn", "artRide", "earlyExam", "tryContest", "undercut", "retrieveNovel", "highSchoolAfterExam", "studyForNovel", "planHighSchoolReentry"]],
   ["大学与深造", ["major", "collegeTime", "collegeChange", "applyLoan", "askInterpreter", "readHandout", "delayCourse", "extendStudy", "afterPhD", "changeAdvisor", "gradExam", "abroadWork", "planMakeupStudyAfterSigning", "newYearShift", "selfTuition", "clubRole", "retakeClasses", "majorTalk", "leaveCollege", "assignInterpreter", "askGroup", "coverInterpreter", "commuteStudy", "accessibleGradExam", "coverPhd", "graduateWork", "firstCampusTrip", "stayAfterTransfer", "retakeAfterTransfer", "reviewBiology", "prepareRetakes", "explainRetake", "canteenJob", "weekendFlyers", "campusOrders", "campusRideFromStation", "askCampusDirections", "retakeMorning", "handInPhysicsWork", "askForPhysicsPaper", "sitLinearAlgebraExams", "coordinateClashingRetakes", "planAfterSchoolRetakes", "raiseGraduateExamTarget", "considerProductRoleAtHiringFair", "takeOpticsRetakeExams", "recordOpticsRetakeExperience", "sitCalculusFinalAfterMissedQuiz", "chooseStudyAfterRetakes", "jobAfterRetakeExam", "campusParcelOfficeClosed", "campusCheckInWithVolunteers", "uninstallCollegeGames", "campusFirstMeal", "chooseLiberalArtsCollege", "seekMoreInterpretingSupport", "listenToResearchPapers", "applyForDoctorateAfterPractice", "acceptDoctoralRoommate", "filmScreenReaderWithRoommate", "prepareForGraduateExamOnOneTry", "sendGraduateAwardHome"]],
   ["工作与转向", ["leave", "firstLayoff", "afterHometown", "hometownIncome", "signPublisher", "launchGame", "payInternRent", "backAfterIntern", "dontTellGrandma", "hometownBus", "secondLayoff", "exploreYoga", "learnGame", "portGame", "waitRelist", "relistGame", "launchOutage", "launchUpdate", "tryModel", "startBrand", "runway", "publish", "salesAfterDebt", "moveSalesJob", "restartBusiness", "quitAfterTenYears", "saveBeforeLeaving", "searchAfterQuitting", "acceptQuickOffer", "searchWhileEmployed", "leaveOrSearch", "budgetAfterFirstQuit", "organizeInWorkSearch", "takeNewJobOffer", "lookForWorkInShanghai", "interviewWeekForShanghai", "growIntoFoodPlanning", "takeMediaRoleInHuizhou", "returnToLocalNewsroom", "writePromotionForLocalRestaurant", "widenFreelanceJobSearch", "startWorkAfterOffer", "restartSearchAfterStaying", "learnNewJobFromRecords", "searchAfterShanghaiLayoff", "askPeersAfterMentorLeaves", "takeRenewedAuditOffer", "publishNextGameAlone", "maintainGameAfterSale", "hireAfterRestartingBusiness"]],
-  ["日常与关系", ["reconnect", "mountain", "takeKitten", "catSurgery", "courseRefund", "postAboutCatsRecovery"]],
+  ["日常与关系", ["reconnect", "mountain", "mountainBusAfterWalking", "takeKitten", "catSurgery", "courseRefund", "postAboutCatsRecovery"]],
   ["伴侣与家庭", ["marriage", "firstHoliday", "parenthood", "careWork", "returnFromLeave", "pregnantCommute", "unexpectedBaby", "flexShift", "afterCeremony", "ceremony", "hideQuit", "holiday", "extraWeddingCost", "leaveAfterWedding", "quitForChild", "returnAfterCare", "hireAfterReturn", "takeDaycarePlace", "splitDaycareDropoffAndPickup", "sendChildToHalfDayCare", "settleNewNurseryAtDoor", "askTeacherAfterNurseryPickup", "takeChildHomeForNurseryNap", "grandparentsFirst", "rentForThree", "sendBackAfterRent", "separateChildcare", "leaveSharedCare", "returnSharedCare", "limitFamilySupport", "routeFamilyRequests", "acceptPartnerSalary", "splitHouseholdCosts", "replaceCitySitter", "changeLocalNursery", "tryOfficeNursery", "respondToDaycareRefundTerms", "describeSignedDaycareTerms", "settleNurseryRefundThroughMediation", "grandparentChangesCity", "interviewAfterChildcare", "signChildUpForLego", "studyBetweenChildcare", "takeInPartnersChildren", "shareHomeAfterHospital", "recordChildsCodingLesson"]],
   ["安家与两地生活", ["rentRoom", "mortgage", "debt", "twoHomes", "home", "settle", "weekly", "daily", "weather", "rail", "pickup", "visits", "distance", "work", "waitForFridayRide", "buyCommuteCar", "negotiateCommute", "delayCommuteMove", "moveCloserToWork", "moveOutForRent", "commuteKeepOrMove", "moveAgainWithNewJob", "commuteAfterJobChange", "rebuildEastCommute", "shareSongjiangCar", "takeNextJobNearJingan", "buyInSongjiangAndReturnOnWeekends", "liveWithSpouseInJinshan", "rerouteAfterSijingClosure", "boardLineTwoAtXujing", "driveAfterDongjingWait", "walkFromCloserRoom", "findHomeForBoth", "busAfterFootPain", "getPickedUpAfterOvertime", "learnToCookAtHome", "stayInSharedRoom", "answerLandlordsMessage", "reportLateNightBanging", "meetSpareRoomTenant", "changeSpendingAfterCardDebt", "dividePayForDebt", "rentAgainAfterLandlordSells", "moveWithRoommateForSafety", "subletBeforeYunnan", "rentDirectAfterSickLeave", "closeSpendingAccounts", "leaveDiscountedBagInFavorites"]],
   ["照护家人", ["fatherCare", "neighborCare", "elderDay", "communityWard", "sortKeepsakes", "hireAide", "quitForCare", "noonJob", "family", "bringMotherToCity", "jobWithCareTime", "acceptRelativeCare", "bringMotherAgain", "siblingsNeedHelp", "hireSharedCareAide", "moveIntoCareCenter", "rehabAfterStroke", "learnFromCareVisits", "arrangeHomeDoctorVisit", "visitMotherAtCenter", "keepNearbyCareVisits", "visitAfterCloserCareMove", "visitFatherAfterCareIncident", "raiseMealConcernAtCareCenter", "askForHomeCareWorker", "studyLanguageWhileCaring"]],
@@ -1427,7 +1431,7 @@ export const experiencePacks: Record<string, Pack> = {
   goodbye: {
     title: '家人重病和告别时，有谁能搭手？',
     tracks: [
-      ['communityWard', '在家和急诊之间来回，想问问社区病房', '跟一位家属看怎样找到新的照护安排。'],
+      ['communityWard', '在家和医院之间来回，想换个照护安排', '两家人分别联系社区病房和能上门的家庭医生。'],
       ['sortKeepsakes', '亲人的东西还放在原处', '到了告别以后，另一位家属请人帮忙一起整理。']
     ],
     related: ['care']
@@ -1438,7 +1442,7 @@ export const experiencePacks: Record<string, Pack> = {
   },
   outing: {
     title: '去爬泰山，行程里要不要排索道？',
-    tracks: [['mountain', '选择步行或把索道算进行程', '两次出游的体力、预计用时和安排不同。']]
+    tracks: [['mountain', '泰山下山怎么走', '有人提前做好打算，也有人遇到修路和排队后改了路线。']]
   },
   pet: {
     title: '捡到小猫以后，怎么把它养下来？',
@@ -1446,6 +1450,10 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  mountain: ['和同学出游，想省下索道钱。', '从外地来，已经留出了上下山的索道预算。', 'Shaun 原本想从东门下山，遇到修路走不通。回到来时的路，索道还要等约两小时。'],
+  nearHighSchool: ['女儿中考考了全县第一。你们想给她多留些时间休息和做自己想做的事。', '单书阳的综合成绩排到年级二十多名，获得了杭四中保送名额。父亲原想让他冲家附近的杭高，他自己想住校。'],
+  communityWard: ['李女士每天带母亲往返急诊和家，母亲的疼痛仍需要照护。附近有社区安宁疗护病房。', '昆山的叶女士频繁往返医院，希望留在家里。家人愿意照顾她，当地社区有能上门评估的家庭医生。'],
+  cubeRace: ['在养老院练了近半年，七十七岁时能复原三阶魔方。院里的队伍准备参加南京的比赛。', '刘春英见老伴在社区教小朋友忙不过来，主动学了魔方。'],
   borrowPC: ['天津的孩子原先要去表哥家才有电脑可用，表哥淘来了一台旧电脑。', '肖婷在云南沧源读五年级，家里没有电脑，学校有机房和创客兴趣小组。'],
   readHandout: ['黄莺拿到的有些材料可以自己转成文本，有些只能请同学口述。', '朱苓君在复旦读社会工作硕士，可以提前联系授课老师，有同学能帮她转换图表。'],
   publishNextGameAlone: ['旧作曾因发行商违规操作下架。旧作回归后，新作也已做完。', 'Marco Guardia 的首作由 Square Enix 发行，没能收回成本。下一款只有早期原型，还没有团队。', '帕斯亚的前作《波西亚时光》由 Team17 发行，主机版更新曾延期。续作《沙石镇时光》已在 Steam 开放抢先体验。'],

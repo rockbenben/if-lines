@@ -78,8 +78,8 @@ for (const id of directory) walk([{ jump: id }]);
 
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
-assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 233,
-  directory: 274, endings: 482, prefixes: 1112 });
+assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 234,
+  directory: 275, endings: 493, prefixes: 1125 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -97,6 +97,9 @@ for (const [id, person] of [
   ['sendBackAfterRent', 'hospitalDaycareAfterFamily'],
   ['acceptQuickOffer', 'declineLowOffer'],
   ['delayCommuteMove', 'moveBeforeStarting'],
+  ['nearHighSchool', 'boardingHighSchool'],
+  ['communityWard', 'palliativeAtHome'],
+  ['cubeRace', 'helpTeachCube'],
 ]) {
   const opening = [{ jump: id }];
   assert.deepEqual(locate(opening).picks, [0, 1], id);
@@ -120,6 +123,7 @@ for (const [previous, id, continuation] of [
   ['rentForThree', 'sendBackAfterRent', null],
   ['searchAfterQuitting', 'acceptQuickOffer', 'searchWhileEmployed'],
   ['negotiateCommute', 'delayCommuteMove', 'moveCloserToWork'],
+  ['artRide', 'nearHighSchool', 'earlyExam'],
 ]) {
   const branch = [{ jump: previous }, { pick: 0 }];
   assert.equal(locate(branch).id, id);
@@ -128,6 +132,15 @@ for (const [previous, id, continuation] of [
   const alternate = locate([...branch, { pick: 1 }]).steps.at(-1);
   assert.notEqual(alternate.who, alternate.following, id);
 }
+const cubeCourse = [{ jump: 'retireClass' }, { pick: 1 }];
+assert.equal(locate(cubeCourse).id, 'cubeRace');
+assert.deepEqual(locate(cubeCourse).picks, [0, 1]);
+const mountain = [{ jump: 'mountain' }];
+assert.deepEqual(locate(mountain).picks, [0, 1, 2]);
+assert.equal(locate([...mountain, { pick: 2 }]).id, 'mountainBusAfterWalking');
+const mountainBus = locate([...mountain, { pick: 2 }, { pick: 0 }]);
+assert.equal(mountainBus.id, null);
+assert.deepEqual(mountainBus.steps.map(step => step.who), ['mountainChangeRoute', 'mountainChangeRoute']);
 assert.equal(locate([{ jump: 'borrowPC' }, { pick: 0 }]).id, 'tryContest');
 assert.deepEqual(locate([{ jump: 'blindHighSchool' }, { pick: 0 }]).picks, [0, 1]);
 assert.equal(afterEndScene('readHandout', 0), 'acceptDoctoralRoommate');

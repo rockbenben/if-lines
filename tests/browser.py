@@ -138,7 +138,7 @@ class TrialTests(unittest.TestCase):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
         self.assertEqual(self.page.locator("[data-pack]").count(), 33)
-        self.assertEqual(self.page.locator("[data-entry]").count(), 274)
+        self.assertEqual(self.page.locator("[data-entry]").count(), 275)
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
         self.choose(0)
@@ -821,6 +821,12 @@ class TrialTests(unittest.TestCase):
              "https://www.reddit.com/r/jobs/comments/11k5hj6/comment/jb8ga8g/"),
             ("安家与两地生活", "delayCommuteMove", "离入职还有五天", "在入职前搬进去了",
              "https://www.xiaoyuzhoufm.com/episode/69bcf7c43c625cc5ae48c5f6"),
+            ("中学", "nearHighSchool", "他自己想住校", "保持在班级前三",
+             "https://edu.sina.com.cn/exam/2007-03-19/105975053.html"),
+            ("照护家人", "communityWard", "希望留在家里", "每周上门三次",
+             "https://paper.people.com.cn/rmrbhwb/pc/content/202510/14/content_30109121.html"),
+            ("退休以后", "cubeRace", "刘春英见老伴", "你能搭把手了",
+             "https://www.icswb.com/h/151/20240318/862294.html"),
         ]
         for stage, scene, condition, outcome, source in cases:
             with self.subTest(scene=scene):
@@ -834,6 +840,21 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
+    def test_mountain_detour_continues_with_the_same_traveler(self):
+        self.page.goto(PAGE)
+        self.open_entry("日常与关系", "mountain")
+        option = self.part("options").get_by_role("button", name="索道要等两小时")
+        expect(option).to_contain_text("遇到修路走不通")
+        option.click()
+        expect(self.part("feedback-text")).to_contain_text("腿脚已经有点难受")
+        self.page.reload()
+        expect(self.part("context")).to_contain_text("中天门有下山的大巴")
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("坐车比接着走舒服")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://cniter.github.io/posts/abe58f8c.html")
 
     def test_next_game_can_follow_another_team_through_release(self):
         self.page.goto(PAGE)
