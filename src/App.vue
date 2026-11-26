@@ -49,6 +49,20 @@ const home = computed(() => browsingDirectory.value || (!trackPack.value && !inS
 const playing = computed(() => !home.value && !trackPack.value && inStory.value);
 const last = computed(() => route.value.steps.at(-1));
 const atEnd = computed(() => inStory.value && !route.value.id);
+const finishedJourney = computed(() => state.closed && atEnd.value);
+const previousEnding = computed(() => {
+  const previous = state.completed.at(-1);
+  return previous && locate(previous.path).steps.at(-1);
+});
+const completedSteps = computed(() => state.completed.flatMap(({ path }) => locate(path).steps));
+const reviewSteps = computed(() => finishedJourney.value
+  ? [...completedSteps.value, ...route.value.steps] : route.value.steps);
+const samePersonBridge = computed(() => {
+  const previous = previousEnding.value;
+  return previous && afterEndScene(previous.id, previous.pick) === start.value ? previous : undefined;
+});
+const carryover = computed(() => !last.value ? samePersonBridge.value : undefined);
+const displayedStep = computed(() => last.value ?? carryover.value);
 const visibleSceneId = computed(() => route.value.revealed?.id ?? route.value.id);
 const scene = computed(() => {
   if (visibleSceneId.value) return scenes[visibleSceneId.value];
@@ -96,25 +110,20 @@ function toggleTheme() {
 
 const question = computed(() => home.value ? '你想走进哪段人生？'
   : trackPack.value ? trackPack.value.title
-  : state.closed ? '在这里停一停'
-  : atEnd.value ? scene.value?.closingTitle ?? '后来'
+  : state.closed ? atEnd.value ? '这段走完了' : '在这里停一停'
+  : atEnd.value ? (last.value && scenes[last.value.id].closingTitle) ?? '这一步之后'
   : scene.value?.play?.title ?? scene.value?.title ?? '');
 
 const comparisonNote = computed(() => route.value.id && !route.value.following
   ? comparisonNotes[route.value.id] : undefined);
 
-const chapterCut = computed(() => {
-  const previous = state.completed.at(-1);
-  if (!previous || state.path.length !== 1) return false;
-  const ending = locate(previous.path).steps.at(-1);
-  return Boolean(ending && afterEndScene(ending.id, ending.pick) !== start.value);
-});
+const chapterCut = computed(() => Boolean(previousEnding.value && !samePersonBridge.value && state.path.length === 1));
 
 const context = computed(() => {
   const { id, following } = route.value;
   if (!id) return '';
   if (chapterCut.value && scene.value?.chapterOpening) return scene.value.chapterOpening;
-  return (following && followupContexts[id]) || scene.value?.text;
+  return ((following || carryover.value) && followupContexts[id]) || scene.value?.text;
 });
 
 const progress = computed(() => {
@@ -125,9 +134,8 @@ const progress = computed(() => {
 
 const stepCounter = computed(() => {
   if (!playing.value) return '';
-  const total = route.value.steps.length + (route.value.id && !state.closed ? 1 : 0);
-  if (!total) return '';
-  return state.completed.length ? `第 ${state.completed.length + 1} 程 · 第 ${total} 步` : `第 ${total} 步`;
+  const done = completedSteps.value.length + route.value.steps.length;
+  return state.closed ? `已走 ${done} 步` : `第 ${done + (route.value.id ? 1 : 0)} 步`;
 });
 
 function handoffPerson(id: string, pick: number, following: string | null) {
@@ -135,16 +143,26 @@ function handoffPerson(id: string, pick: number, following: string | null) {
   return following && following !== person ? people[person][0] : undefined;
 }
 
+function stepHandoff(step: Step, pick = step.pick) {
+  return handoffPerson(step.id, pick, step.following ?? samePersonBridge.value?.who ?? scenes[step.id].who);
+}
+
 const choices = computed(() => {
   const { id, picks, following } = route.value;
   if (!id || state.closed) return [];
+  const reference = following ?? carryover.value?.who ?? scenes[id].who;
   return picks.map(pick => ({
-    pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick), handoff: handoffPerson(id, pick, following),
+    pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick), handoff: handoffPerson(id, pick, reference),
   }));
 });
 const recentHandoff = computed(() => {
   const step = last.value;
-  return step && handoffPerson(step.id, step.pick, step.following);
+  return step && stepHandoff(step);
+});
+const openingPerson = computed(() => {
+  const id = route.value.id;
+  if (!id || last.value) return '';
+  return people[carryover.value?.who ?? scenes[id].who][0];
 });
 
 const endings = computed(() => {
@@ -163,7 +181,6 @@ function uniquePaths(paths: RoutePath[]) {
   return new Map(paths.map(path => [JSON.stringify(path), path]));
 }
 
-const completedSteps = computed(() => state.completed.flatMap(({ path }) => locate(path).steps));
 const journal = computed(() => Array.from(
   uniquePaths([...state.archivedPaths, ...state.completed.map(({ path }) => path)]),
   ([key, path]) => ({ key, title: scenes[path[0].jump!].title, steps: locate(path).steps }),
@@ -178,6 +195,27 @@ const continuation = computed(() => {
     ...state.completed.flatMap(({ pack, path }) => packIdsForExperience(pack, path[0].jump!)),
   ]);
   return nextExperience(last.value, packIdsForExperience(state.pack, start.value), previousPacks, played, playedPeople);
+});
+const nextPreview = computed(() => {
+  const next = continuation.value;
+  const step = last.value;
+  if (!next || !step) return null;
+  const nextScene = scenes[next.id];
+  const title = nextScene.play?.title ?? nextScene.title;
+  const samePerson = afterEndScene(step.id, step.pick) === next.id;
+  if (samePerson) return { title, samePerson, relation: '同一位当事人接下来遇到的事', person: '' };
+  const person = people[nextScene.who][0];
+  if (scenes[step.id].nextChapter?.[step.pick] === next.id) {
+    return { title, samePerson, relation: '相关处境 · 另一个人的经历', person };
+  }
+  const currentPacks = packIdsForExperience(state.pack, start.value!);
+  const nextPack = next.packId;
+  const relation = nextPack && currentPacks.includes(nextPack) ? '这个经验包的另一个开局'
+    : nextPack && currentPacks.some(id => experiencePacks[id].related?.includes(nextPack))
+      ? '相关经验包 · ' + experiencePacks[nextPack].title
+    : entryById.get(step.id)?.stage === entryById.get(next.id)?.stage ? '同一人生阶段的另一段经历'
+    : '经验目录里的另一段经历';
+  return { title, samePerson, relation, person };
 });
 
 const comparisonTitle = computed(() => {
@@ -206,7 +244,7 @@ const latestForkStep = computed(() => {
 const canStepBack = computed(() => !state.closed && Boolean(last.value || state.completed.length));
 const hasQuickActions = computed(() => playing.value && Boolean(
   canStepBack.value
-  || (last.value && !state.closed)
+  || (displayedStep.value && !state.closed)
   || (atEnd.value && !state.closed && last.value)
   || (!state.closed && latestForkStep.value)
   || state.alternateRoute
@@ -358,6 +396,11 @@ function setClosed(closed: boolean) {
   updateRoute();
 }
 
+function finishExperience() {
+  state.archivedPaths = Array.from(uniquePaths([...state.archivedPaths, [...state.path]]).values());
+  setClosed(true);
+}
+
 function beginComparison(id: string, fork: number) {
   state.alternateRoute = { path: state.path, closed: state.closed, fork, id };
   state.closed = false;
@@ -389,11 +432,11 @@ function otherPicks(step: Step) {
   return step.picks.filter(pick => pick !== step.pick);
 }
 
-function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'comparison' | 'journal') {
+function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey' | 'comparison' | 'journal') {
   if (section !== 'journal') toolsOpen.value = true;
   if (section === 'evidence') stepEvidenceOpen.value = true;
   else if (section === 'ending') endingOpen.value = true;
-  else if (section === 'try-alt') navigationOpen.value = true;
+  else if (section === 'try-alt' || section === 'journey') navigationOpen.value = true;
   else if (section === 'comparison') comparisonOpen.value = true;
   else journalOpen.value = true;
 
@@ -408,6 +451,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
     }
     const target = section === 'evidence' ? stepEvidenceRef.value
       : section === 'ending' ? endingRef.value
+      : section === 'journey' ? historyRef.value
       : section === 'comparison' ? comparisonRef.value
       : journalRef.value;
     target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -421,7 +465,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
         <h1 title="把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。">人生 IF 线</h1>
-        <span v-if="stepCounter" class="step-badge">{{ stepCounter }}</span>
       </div>
       <div class="masthead-actions">
         <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
@@ -465,54 +508,83 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
       :class="{ 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed }"
       aria-labelledby="story-title" @keydown="chooseByKey">
       <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
-      <div class="story-copy">
-        <div v-if="progress || (scene?.play && !state.closed) || chapterCut || (atEnd && !state.closed)" class="story-meta">
-          <span v-if="chapterCut" class="chapter-pill">新的一程</span>
-          <span v-else-if="atEnd && !state.closed" class="chapter-pill chapter-pill--end">本段收尾</span>
-          <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
-          <p v-if="scene?.play && !state.closed" class="story-place">
-            <MapPin :size="14" aria-hidden="true" />
-            <span>{{ scene.play.place }}</span>
-          </p>
-        </div>
-        <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-        <p v-if="recentHandoff && !state.closed" class="story-handoff" data-part="handoff">
-          现在跟随「{{ recentHandoff }}」的经历
-        </p>
-        <p v-if="last && !state.closed" class="story-prose" :class="context ? 'story-carryover' : 'story-outcome'"
-          data-part="feedback-text">{{ last.consequence }}</p>
-        <div v-if="context && !state.closed" class="story-narration" data-part="context">
-          <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose">{{ paragraph }}</p>
-        </div>
-        <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
-          <button v-if="choices.length === 1" class="btn story-next" type="button"
-            @click="choose(choices[0].pick)">
-            <span>
-              {{ choices[0].label }}
-              <span v-if="choices[0].handoff" class="option-person">另一位当事人 · {{ choices[0].handoff }}</span>
+      <div class="story-copy" :class="{ 'story-copy--with-result': displayedStep && (!state.closed || atEnd) }">
+        <div class="story-heading">
+          <div class="story-meta">
+            <span class="step-badge" data-part="step-count">{{ stepCounter }}</span>
+            <span v-if="chapterCut" class="chapter-pill">另一个开局</span>
+            <span v-else-if="atEnd && !state.closed" class="chapter-pill chapter-pill--end">
+              {{ nextPreview?.samePerson ? '这一幕的结果' : '本段记录到这里' }}
             </span>
-            <ArrowRight :size="16" aria-hidden="true" />
-          </button>
-          <template v-else>
-            <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-              :detail="choice.detail" :handoff="choice.handoff" :shortcut="index + 1" @click="choose(choice.pick)" />
+            <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
+            <p v-if="scene?.play && !state.closed" class="story-place">
+              <MapPin :size="14" aria-hidden="true" />
+              <span>{{ scene.play.place }}</span>
+            </p>
+          </div>
+          <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
+          <p v-if="recentHandoff && !state.closed" class="story-handoff" data-part="handoff">
+            现在跟随「{{ recentHandoff }}」的经历
+          </p>
+          <p v-else-if="openingPerson && !state.closed" class="story-person" data-part="opening-person">
+            {{ carryover ? '同一位当事人' : chapterCut ? '这一段的当事人' : '开局人物' }} · {{ openingPerson }}
+          </p>
+          <p v-else-if="last && !state.closed" class="story-person">跟随 · {{ people[last.who][0] }}</p>
+        </div>
+        <aside v-if="displayedStep && (!state.closed || atEnd)" class="story-result" aria-label="行动结果">
+          <p class="story-result-label">{{ carryover ? '上一幕的结果' : '选完以后' }}</p>
+          <p class="story-result-action">{{ actionLabel(displayedStep.id, displayedStep.pick) }}</p>
+          <p :data-part="carryover ? 'previous-outcome' : 'feedback-text'">{{ displayedStep.consequence }}</p>
+        </aside>
+        <div class="story-body">
+          <div v-if="context && !state.closed" class="story-narration" data-part="context">
+            <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose">{{ paragraph }}</p>
+          </div>
+          <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
+            <button v-if="choices.length === 1" class="btn story-next" type="button"
+              @click="choose(choices[0].pick)">
+              <span>
+                {{ choices[0].label }}
+                <span v-if="choices[0].handoff" class="option-person">另一位当事人 · {{ choices[0].handoff }}</span>
+                <span v-if="choices[0].handoff && choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
+              </span>
+              <ArrowRight :size="16" aria-hidden="true" />
+            </button>
+            <template v-else>
+              <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
+                :detail="choice.detail" :handoff="choice.handoff" :shortcut="index + 1" @click="choose(choice.pick)" />
+            </template>
+          </div>
+          <p v-if="choices.length > 1" class="shortcut-hint" aria-hidden="true">按数字键 1–{{ choices.length }} 可直接选择</p>
+          <template v-if="atEnd && !state.closed">
+            <div v-if="nextPreview" class="story-continuation" data-part="continuation">
+              <p class="story-continuation-relation">{{ nextPreview.relation }}</p>
+              <p class="story-continuation-title">{{ nextPreview.title }}</p>
+              <p v-if="nextPreview.person" class="story-continuation-relation">开局人物 · {{ nextPreview.person }}</p>
+              <button class="btn" :class="nextPreview.samePerson ? 'story-next' : 'btn-soft'"
+                type="button" @click="continueExperience">
+                <span>{{ nextPreview.samePerson ? '继续同一人的经历' : '打开这段经历' }}</span>
+                <ArrowRight :size="16" aria-hidden="true" />
+              </button>
+            </div>
+            <p v-else class="journey-end-note" data-part="journey-end">
+              目录里的场景都走过了。你还可以回看路线，试试当时的其他走法。
+            </p>
+            <div class="story-actions">
+              <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
+                收尾并存入手记
+              </button>
+            </div>
           </template>
-        </div>
-        <p v-if="choices.length > 1" class="shortcut-hint" aria-hidden="true">按数字键 1–{{ choices.length }} 可直接选择</p>
-        <div v-if="continuation" class="story-actions" data-part="continuation">
-          <button class="btn story-next" type="button" @click="continueExperience">
-            <span>继续</span>
-            <ArrowRight :size="16" aria-hidden="true" />
-          </button>
-        </div>
-        <p v-else-if="atEnd && !state.closed" class="journey-end-note" data-part="journey-end">
-          目录里的场景都走过了。你还可以回看路线，试试当时的其他走法。
-        </p>
-        <div v-if="state.closed" class="story-actions">
-          <button class="btn story-next" type="button" data-action="resume" @click="setClosed(false)">
-            <span>继续走</span>
-            <ArrowRight :size="16" aria-hidden="true" />
-          </button>
+          <div v-if="state.closed" class="story-actions viz-row">
+            <button v-if="finishedJourney" class="btn story-next" type="button" data-action="review-journey"
+              @click="revealToolSection('journey')">回看这局</button>
+            <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'story-next'"
+              type="button" data-action="resume" @click="setClosed(false)">
+              <span>{{ atEnd ? '回到收尾' : '继续走' }}</span>
+              <ArrowRight :size="16" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </article>
@@ -532,7 +604,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
         <ScrollText :size="15" aria-hidden="true" />
         <span>当事人的后续</span>
       </button>
-      <button v-if="last && !state.closed" class="quick-btn" type="button" data-quick="evidence"
+      <button v-if="displayedStep && !state.closed" class="quick-btn" type="button" data-quick="evidence"
         @click="revealToolSection('evidence')">
         <BookOpen :size="15" aria-hidden="true" />
         <span>查看出处</span>
@@ -573,7 +645,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
           </button>
         </div>
 
-        <details v-if="last && !state.closed" ref="stepEvidenceRef" class="tool-section" data-part="step-evidence"
+        <details v-if="displayedStep && !state.closed" ref="stepEvidenceRef" class="tool-section" data-part="step-evidence"
           :open="stepEvidenceOpen" @toggle="stepEvidenceOpen = ($event.currentTarget as HTMLDetailsElement).open">
           <summary>
             <span class="tool-summary-title">
@@ -583,7 +655,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
             <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
           </summary>
           <div class="tool-content">
-            <SourceList data-part="step-links" :steps="[last]" />
+            <SourceList data-part="step-links" :steps="[displayedStep]" />
           </div>
         </details>
 
@@ -609,25 +681,26 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
           <summary>
             <span class="tool-summary-title">
               <Route class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>回看路线</span>
+              <span>{{ finishedJourney ? '这局走过的行动' : '回看路线' }}</span>
             </span>
             <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
           </summary>
           <div class="tool-content">
             <ol ref="historyRef" class="route-steps" data-part="history" :hidden="!last">
-              <li v-for="(step, index) in route.steps" :key="step.id + ':' + step.pick">
+              <li v-for="(step, index) in reviewSteps" :key="index + ':' + step.id + ':' + step.pick">
                 <details>
                   <summary>{{ scenes[step.id].title }}</summary>
+                  <p v-if="!index || step.who !== reviewSteps[index - 1].who" class="text-muted">{{ people[step.who][0] }}</p>
                   <p class="text-muted step-action-label">{{ actionLabel(step.id, step.pick) }}</p>
                   <p class="step-consequence">{{ step.consequence }}</p>
                   <details>
                     <summary>这一步的出处</summary>
                     <SourceList :steps="[step]" />
                   </details>
-                  <div v-if="step.picks.length > 1" class="viz-row">
+                  <div v-if="!finishedJourney && step.picks.length > 1" class="viz-row">
                     <ChoiceCard v-for="pick in otherPicks(step)" :key="pick" variant="choice"
                       :label="'改选：' + actionLabel(step.id, pick)" :detail="choiceDetail(step.id, pick)"
-                      :handoff="handoffPerson(step.id, pick, step.following)"
+                      :handoff="stepHandoff(step, pick)"
                       @click="switchChoice(step, index, pick)" />
                   </div>
                 </details>

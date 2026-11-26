@@ -279,6 +279,8 @@ for (const [id, pick, pack, chapter, chapterPack] of [
   assert.deepEqual(nextExperience({ id, pick }, currentPacks, new Set(), new Set([id])), { id: chapter, packId: chapterPack });
   assert.notEqual(nextExperience({ id, pick }, currentPacks, new Set(), new Set([id, chapter]))?.id, chapter);
 }
+assert.deepEqual(nextExperience({ id: 'debt', pick: 1 }, ['debt'], new Set(), new Set(['debt']),
+  new Set(['debtSales', scenes.dividePayForDebt.who])), { id: 'dividePayForDebt', packId: null });
 const playedRetakes = new Set(['retakeMorning', 'coordinateClashingRetakes', 'planAfterSchoolRetakes',
   'raiseGraduateExamTarget', 'stayAfterTransfer', 'retakeAfterTransfer', 'reviewBiology']);
 assert.deepEqual(nextExperience({ id: 'reviewBiology', pick: 0 }, ['college'], new Set(['college']), playedRetakes),

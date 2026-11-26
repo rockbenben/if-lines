@@ -60,8 +60,10 @@ export function nextExperience(
   if (later && isUnplayedRoute(later, played)) return { id: later, packId: currentPacks[0] ?? null };
 
   const chapter = scenes[ending.id].nextChapter?.[ending.pick];
-  const chapterPacks = chapter ? packsForScene(chapter) : [];
-  const chapterPack = currentPacks.find(id => chapterPacks.includes(id)) ?? chapterPacks[0] ?? null;
+  if (chapter && isUnplayedRoute(chapter, played)) {
+    const chapterPacks = packsForScene(chapter);
+    return { id: chapter, packId: currentPacks.find(id => chapterPacks.includes(id)) ?? chapterPacks[0] ?? null };
+  }
 
   const related = new Set(currentPacks.flatMap(id => experiencePacks[id].related ?? []));
   const relatedPacks = [...related].filter(id => !previousPacks.has(id) && !currentPacks.includes(id));
@@ -71,7 +73,6 @@ export function nextExperience(
   const index = Math.max(0, entryGroups.findIndex(([name]) => name === stage));
   const directory = [...entryGroups.slice(index), ...entryGroups.slice(0, index)].flatMap(([, ids]) => ids);
   const candidates = [
-    ...(chapter ? [{ id: chapter, packId: chapterPack }] : []),
     ...openings.filter(({ id }) => entryById.get(id)?.stage === stage),
     ...entryGroups[index][1].map(id => ({ id, packId: null })),
     ...openings,

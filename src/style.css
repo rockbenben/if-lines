@@ -989,23 +989,34 @@ details[open] > summary .drawer-chevron {
   color: var(--ink);
 }
 
-.story-carryover {
-  max-width: 40em;
-  margin: 0 0 1.25rem;
+.story-result {
+  margin: 0 0 1rem;
   padding: .8rem 1rem;
   background: var(--surface-warm);
   border: 1px solid color-mix(in srgb, var(--amber) 22%, transparent);
   border-inline-start: 3px solid var(--amber);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  font: 400 .97rem/1.78 var(--font-sans);
+  font: 400 .94rem/1.65 var(--font-sans);
   color: var(--ink);
 }
 
-.story-outcome {
-  margin: 0 0 1.15rem;
+#commute-if .story-result p {
+  margin-block-end: 0;
+}
+
+.story-result-label,
+.story-continuation-relation {
+  color: var(--ink-muted);
+  font-size: .83rem;
+}
+
+#commute-if .story-result-action {
+  margin-block: .2rem .4rem;
+  font-weight: 650;
 }
 
 .story-handoff,
+.story-person,
 .option-person {
   display: block;
   color: var(--accent);
@@ -1015,6 +1026,10 @@ details[open] > summary .drawer-chevron {
 
 .story-handoff {
   margin: 0 0 .65rem;
+}
+
+.story-person {
+  color: var(--ink-muted);
 }
 
 .life-journal {
@@ -1045,6 +1060,21 @@ details[open] > summary .drawer-chevron {
   margin-block: 1.35rem .2rem;
 }
 
+.story-continuation {
+  padding: .85rem 1rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+#commute-if .story-continuation-relation {
+  margin-block-end: .2rem;
+}
+
+.story-continuation-title {
+  font-weight: 650;
+}
+
 .story-next {
   background: var(--accent);
   border-color: var(--accent);
@@ -1057,6 +1087,11 @@ details[open] > summary .drawer-chevron {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: var(--on-accent);
+}
+
+.story-next .option-person,
+.story-next .option-detail {
+  color: inherit;
 }
 
 .journey-end-note {
@@ -1085,6 +1120,36 @@ details[open] > summary .drawer-chevron {
 }
 
 @media (min-width: 58rem) {
+  .story-page:not(:has(> .scene-image)) {
+    max-width: 61rem;
+  }
+
+  .quick-bar,
+  .story-tools {
+    max-width: 61rem;
+  }
+
+  .story-page:not(:has(> .scene-image)) .story-copy--with-result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+    grid-template-areas: "heading result" "body result";
+    gap: 0 1.4rem;
+  }
+
+  .story-copy .story-heading {
+    grid-area: heading;
+  }
+
+  .story-copy .story-body {
+    grid-area: body;
+    min-width: 0;
+  }
+
+  .story-copy .story-result {
+    grid-area: result;
+    align-self: start;
+  }
+
   .story-page:has(> .scene-image) {
     max-width: none;
     display: grid;
@@ -1393,7 +1458,6 @@ details[open] > summary .drawer-chevron {
     margin-block-end: 1rem;
   }
 
-  .step-badge,
   .drawer-hint {
     display: none;
   }
