@@ -386,7 +386,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
     <header class="masthead">
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
-        <h1>人生 IF 线｜经验包</h1>
+        <h1 title="把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。">人生 IF 线</h1>
         <span v-if="stepCounter" class="step-badge">{{ stepCounter }}</span>
       </div>
       <div class="masthead-actions">
@@ -407,6 +407,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
 
     <section v-if="home" class="home-heading">
       <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
+      <p class="text-muted">把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。</p>
     </section>
 
     <section v-else-if="choosingTrack && pack" class="track-picker">
