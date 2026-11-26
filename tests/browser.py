@@ -138,7 +138,7 @@ class TrialTests(unittest.TestCase):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
         self.assertEqual(self.page.locator("[data-pack]").count(), 33)
-        self.assertEqual(self.page.locator("[data-entry]").count(), 275)
+        self.assertEqual(self.page.locator("[data-entry]").count(), 276)
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
         self.choose(0)
@@ -827,6 +827,10 @@ class TrialTests(unittest.TestCase):
              "https://paper.people.com.cn/rmrbhwb/pc/content/202510/14/content_30109121.html"),
             ("退休以后", "cubeRace", "刘春英见老伴", "你能搭把手了",
              "https://www.icswb.com/h/151/20240318/862294.html"),
+            ("伴侣与家庭", "unexpectedBaby", "花花和男友原先有避孕", "先后去两家医院检查",
+             "https://www.thepaper.cn/newsDetail_forward_4179955"),
+            ("伴侣与家庭", "acceptPartnerSalary", "每月另交一部分家用", "把工资单交给你",
+             "https://www.qingdaonews.com/content/2009-10/14/content_8169730.htm"),
         ]
         for stage, scene, condition, outcome, source in cases:
             with self.subTest(scene=scene):
@@ -840,6 +844,32 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
+    def test_application_after_employment_stays_on_the_same_persons_route(self):
+        self.page.goto(PAGE)
+        self.open_entry("大学与深造", "extendStudy")
+        self.choose(1)
+        self.page.reload()
+        expect(self.part("question")).to_contain_text("工作八年")
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("利物浦大学能源与电力系统硕士")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://www.sohu.com/a/666137572_121124020")
+
+    def test_one_car_branch_shows_a_different_commuters_choice(self):
+        self.page.goto(PAGE)
+        self.open_entry("安家与两地生活", "daily")
+        self.choose(1)
+        option = self.part("options").get_by_role("button", name="周二周四骑车接公交")
+        expect(option).to_contain_text("另一位当事人")
+        expect(option).to_contain_text("只有一辆车")
+        option.click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("妻子要用车的时候")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://www.bikeforums.net/16394116-post3.html")
 
     def test_mountain_detour_continues_with_the_same_traveler(self):
         self.page.goto(PAGE)

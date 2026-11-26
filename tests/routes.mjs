@@ -78,8 +78,8 @@ for (const id of directory) walk([{ jump: id }]);
 
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
-assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 234,
-  directory: 275, endings: 493, prefixes: 1125 });
+assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 235,
+  directory: 276, endings: 500, prefixes: 1134 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -100,6 +100,7 @@ for (const [id, person] of [
   ['nearHighSchool', 'boardingHighSchool'],
   ['communityWard', 'palliativeAtHome'],
   ['cubeRace', 'helpTeachCube'],
+  ['unexpectedBaby', 'sendPregnancyTestPhoto'],
 ]) {
   const opening = [{ jump: id }];
   assert.deepEqual(locate(opening).picks, [0, 1], id);
@@ -141,6 +142,21 @@ assert.equal(locate([...mountain, { pick: 2 }]).id, 'mountainBusAfterWalking');
 const mountainBus = locate([...mountain, { pick: 2 }, { pick: 0 }]);
 assert.equal(mountainBus.id, null);
 assert.deepEqual(mountainBus.steps.map(step => step.who), ['mountainChangeRoute', 'mountainChangeRoute']);
+const finances = [{ jump: 'acceptPartnerSalary' }];
+assert.deepEqual(locate(finances).picks, [0, 1]);
+assert.equal(locate([...finances, { pick: 0 }]).id, 'splitHouseholdCosts');
+assert.equal(locate([...finances, { pick: 1 }]).steps[0].who, 'keepSeparateSalaryCard');
+assert.equal(locate([...finances, { pick: 1 }]).id, null);
+const workFirst = [{ jump: 'extendStudy' }, { pick: 1 }];
+assert.equal(locate(workFirst).id, 'reapplyAfterWorking');
+assert.deepEqual(locate([...workFirst, { pick: 0 }]).steps.map(step => step.who),
+  ['reapplyAfterEmployment', 'reapplyAfterEmployment']);
+const sharedCar = [{ jump: 'daily' }, { pick: 1 }];
+assert.equal(locate(sharedCar).id, 'pickup');
+assert.deepEqual(locate(sharedCar).picks, [0, 1, 2]);
+assert.equal(locate([...sharedCar, { pick: 0 }]).steps.at(-1).who, 'hz');
+assert.equal(locate([...sharedCar, { pick: 2 }]).steps.at(-1).who, 'bikeToBusForWork');
+assert.equal(afterEndScene('pickup', 2), null);
 assert.equal(locate([{ jump: 'borrowPC' }, { pick: 0 }]).id, 'tryContest');
 assert.deepEqual(locate([{ jump: 'blindHighSchool' }, { pick: 0 }]).picks, [0, 1]);
 assert.equal(afterEndScene('readHandout', 0), 'acceptDoctoralRoommate');

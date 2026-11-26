@@ -85,6 +85,10 @@ export const people: Record<string, Person> = {
   boardingHighSchool: ['升学 · 支持孩子去下沙住校的父亲', 'https://edu.sina.com.cn/exam/2007-03-19/105975053.html', '报道中的单书阳是化名。家里原本希望他在家附近上高中，最后支持他保送杭四中。他在下沙校区住校，受访时成绩保持在班级前三。'],
   palliativeAtHome: ['照护 · 请家庭医生上门的叶女士一家', 'https://paper.people.com.cn/rmrbhwb/pc/content/202510/14/content_30109121.html', '叶女士频繁往返医院，希望留在家中。女儿联系社区家庭医生后，团队定期上门，后来母亲在家人的陪伴下在家离世。'],
   mountainChangeRoute: ['泰山 · 到中天门改乘大巴的 Shaun', 'https://cniter.github.io/posts/abe58f8c.html', '下山时原定东门方向因修路走不通，索道又要等约两小时，便改走来时的路。到中天门腿脚不适后改乘大巴。'],
+  reapplyAfterEmployment: ['求学 · 本科毕业后先工作的 John', 'https://www.sohu.com/a/666137572_121124020', 'John 本科时没达到英国硕士的语言要求，毕业后先工作。八年后在职备考、重新申请，拿到利物浦大学的录取。'],
+  sendPregnancyTestPhoto: ['伴侣 · 发了试纸照片的花花', 'https://www.thepaper.cn/newsDetail_forward_4179955', '花花发现可能怀孕，先把试纸照片发给男友。她到两家医院检查确认后，和男友当面商量。'],
+  keepSeparateSalaryCard: ['家庭 · 让丈夫保留工资卡的赵蓉蓉', 'https://www.qingdaonews.com/content/2009-10/14/content_8169730.htm', '赵蓉蓉不收丈夫的工资卡。丈夫每月交部分工资和工资单，家里有急用再另外商量。'],
+  bikeToBusForWork: ['通勤 · 骑车接公交的 MMACH 5', 'https://www.bikeforums.net/16394116-post3.html', '换工作后骑全程太累，夫妻又只有一辆车。答主把周二、周四留作休息日，需要时骑到公交站再换乘。'],
   piano: ['退休后学习 · 六十二岁报名学琴的人', 'https://opt.cas.cn/ltb/dx/zpzs/wx/202601/t20260109_8099172.html', '照护家人的时间松一些以后，从五线谱入门。写下经历时已经坚持六年。'],
   taiChiJob: ['退休后教学 · 社区学堂的兼职老师', 'https://china.zjol.com.cn/gnxw/202503/t20250319_30887495.shtml?v=1.0', '参加社区学堂招募，经过面试，在养老服务中心教太极入门。'],
   taiChiVolunteer: ['退休后教学 · 进学校带社团的志愿者', 'https://www.ningshan.gov.cn/Content-2960820.html', '和学校老师配合，长期教小学社团练太极剑。之后志愿团队也接了中学选修课的辅导。'],
@@ -1105,11 +1109,14 @@ export const scenes: Record<string, Scene> = {
   pickup: {
     who: 'hz',
     title: '车只有一辆，两份工作怎么配合？',
-    text: '两个人都要通勤。有人先下班，有人离高速更远。到了傍晚，该怎么碰头才能一起回家？',
+    text: '两个人都要通勤，车却只有一辆。可以把两人的路线接起来，也可以让其中一个人换种走法。',
+    compareAfter: ['daily'],
     afterEnd: { 1: 'waitForFridayRide' },
+    passages: { 2: '看 MMACH 5 自述第二段，换工作后的距离、夫妻用车与周二周四的换乘安排' },
     choices: [
       ['继续现在的工作，接驳地铁再碰头', null, '早上开到一方公司，另一方再接地铁。晚上先下班的人折回公司碰头，你们才一起开回惠州。'],
-      ['换成能准时下班、离家路上更顺的岗位', null, '五点下班后，你能在公司楼下等车。回家用的时间少了，新工作的工资也少了一半。', 'ft']
+      ['换成能准时下班、离家路上更顺的岗位', null, '五点下班后，你能在公司楼下等车。回家用的时间少了，新工作的工资也少了一半。', 'ft'],
+      ['周二周四骑车接公交，伴侣需要时用车', null, '一周有两天只骑几英里到公交站，接下来的路坐公交。妻子要用车的时候，你也能按这个办法上班。', 'bikeToBusForWork']
     ]
   },
   family: {
@@ -1177,7 +1184,7 @@ export const scenes: Record<string, Scene> = {
 export const entryGroups: [name: string, ids: string[]][] = [
   ["童年与小学", ["homeRadio", "playOutside", "textbook", "borrowPC", "uniform", "pickupSchool", "schoolMeal", "mealAtSchool", "schoolSchedule", "waitAtSchoolGate", "renewAfterschoolCare"]],
   ["中学", ["artSchool", "schoolTrack", "migrantSchool", "blindHighSchool", "nearHighSchool", "examAccess", "examReturn", "artRide", "earlyExam", "tryContest", "undercut", "retrieveNovel", "highSchoolAfterExam", "studyForNovel", "planHighSchoolReentry"]],
-  ["大学与深造", ["major", "collegeTime", "collegeChange", "applyLoan", "askInterpreter", "readHandout", "delayCourse", "extendStudy", "afterPhD", "changeAdvisor", "gradExam", "abroadWork", "planMakeupStudyAfterSigning", "newYearShift", "selfTuition", "clubRole", "retakeClasses", "majorTalk", "leaveCollege", "assignInterpreter", "askGroup", "coverInterpreter", "commuteStudy", "accessibleGradExam", "coverPhd", "graduateWork", "firstCampusTrip", "stayAfterTransfer", "retakeAfterTransfer", "reviewBiology", "prepareRetakes", "explainRetake", "canteenJob", "weekendFlyers", "campusOrders", "campusRideFromStation", "askCampusDirections", "retakeMorning", "handInPhysicsWork", "askForPhysicsPaper", "sitLinearAlgebraExams", "coordinateClashingRetakes", "planAfterSchoolRetakes", "raiseGraduateExamTarget", "considerProductRoleAtHiringFair", "takeOpticsRetakeExams", "recordOpticsRetakeExperience", "sitCalculusFinalAfterMissedQuiz", "chooseStudyAfterRetakes", "jobAfterRetakeExam", "campusParcelOfficeClosed", "campusCheckInWithVolunteers", "uninstallCollegeGames", "campusFirstMeal", "chooseLiberalArtsCollege", "seekMoreInterpretingSupport", "listenToResearchPapers", "applyForDoctorateAfterPractice", "acceptDoctoralRoommate", "filmScreenReaderWithRoommate", "prepareForGraduateExamOnOneTry", "sendGraduateAwardHome"]],
+  ["大学与深造", ["major", "collegeTime", "collegeChange", "applyLoan", "askInterpreter", "readHandout", "delayCourse", "extendStudy", "reapplyAfterWorking", "afterPhD", "changeAdvisor", "gradExam", "abroadWork", "planMakeupStudyAfterSigning", "newYearShift", "selfTuition", "clubRole", "retakeClasses", "majorTalk", "leaveCollege", "assignInterpreter", "askGroup", "coverInterpreter", "commuteStudy", "accessibleGradExam", "coverPhd", "graduateWork", "firstCampusTrip", "stayAfterTransfer", "retakeAfterTransfer", "reviewBiology", "prepareRetakes", "explainRetake", "canteenJob", "weekendFlyers", "campusOrders", "campusRideFromStation", "askCampusDirections", "retakeMorning", "handInPhysicsWork", "askForPhysicsPaper", "sitLinearAlgebraExams", "coordinateClashingRetakes", "planAfterSchoolRetakes", "raiseGraduateExamTarget", "considerProductRoleAtHiringFair", "takeOpticsRetakeExams", "recordOpticsRetakeExperience", "sitCalculusFinalAfterMissedQuiz", "chooseStudyAfterRetakes", "jobAfterRetakeExam", "campusParcelOfficeClosed", "campusCheckInWithVolunteers", "uninstallCollegeGames", "campusFirstMeal", "chooseLiberalArtsCollege", "seekMoreInterpretingSupport", "listenToResearchPapers", "applyForDoctorateAfterPractice", "acceptDoctoralRoommate", "filmScreenReaderWithRoommate", "prepareForGraduateExamOnOneTry", "sendGraduateAwardHome"]],
   ["工作与转向", ["leave", "firstLayoff", "afterHometown", "hometownIncome", "signPublisher", "launchGame", "payInternRent", "backAfterIntern", "dontTellGrandma", "hometownBus", "secondLayoff", "exploreYoga", "learnGame", "portGame", "waitRelist", "relistGame", "launchOutage", "launchUpdate", "tryModel", "startBrand", "runway", "publish", "salesAfterDebt", "moveSalesJob", "restartBusiness", "quitAfterTenYears", "saveBeforeLeaving", "searchAfterQuitting", "acceptQuickOffer", "searchWhileEmployed", "leaveOrSearch", "budgetAfterFirstQuit", "organizeInWorkSearch", "takeNewJobOffer", "lookForWorkInShanghai", "interviewWeekForShanghai", "growIntoFoodPlanning", "takeMediaRoleInHuizhou", "returnToLocalNewsroom", "writePromotionForLocalRestaurant", "widenFreelanceJobSearch", "startWorkAfterOffer", "restartSearchAfterStaying", "learnNewJobFromRecords", "searchAfterShanghaiLayoff", "askPeersAfterMentorLeaves", "takeRenewedAuditOffer", "publishNextGameAlone", "maintainGameAfterSale", "hireAfterRestartingBusiness"]],
   ["日常与关系", ["reconnect", "mountain", "mountainBusAfterWalking", "takeKitten", "catSurgery", "courseRefund", "postAboutCatsRecovery"]],
   ["伴侣与家庭", ["marriage", "firstHoliday", "parenthood", "careWork", "returnFromLeave", "pregnantCommute", "unexpectedBaby", "flexShift", "afterCeremony", "ceremony", "hideQuit", "holiday", "extraWeddingCost", "leaveAfterWedding", "quitForChild", "returnAfterCare", "hireAfterReturn", "takeDaycarePlace", "splitDaycareDropoffAndPickup", "sendChildToHalfDayCare", "settleNewNurseryAtDoor", "askTeacherAfterNurseryPickup", "takeChildHomeForNurseryNap", "grandparentsFirst", "rentForThree", "sendBackAfterRent", "separateChildcare", "leaveSharedCare", "returnSharedCare", "limitFamilySupport", "routeFamilyRequests", "acceptPartnerSalary", "splitHouseholdCosts", "replaceCitySitter", "changeLocalNursery", "tryOfficeNursery", "respondToDaycareRefundTerms", "describeSignedDaycareTerms", "settleNurseryRefundThroughMediation", "grandparentChangesCity", "interviewAfterChildcare", "signChildUpForLego", "studyBetweenChildcare", "takeInPartnersChildren", "shareHomeAfterHospital", "recordChildsCodingLesson"]],
@@ -1278,7 +1285,7 @@ export const experiencePacks: Record<string, Pack> = {
       ['gradExam', '上班以后准备考研', '比较在职挤时间和离职后集中复习。'],
       ['afterPhD', '直博转硕后的下一步', '拿到工作机会和再次提交申请是两种走法。'],
       ['changeAdvisor', '换导师没谈成', '找学院沟通和回头与导师谈，各有现实条件。'],
-      ['extendStudy', '申请遇阻，留在学校再等一年', '看看一位学生怎样重新安排学籍和申请。'],
+      ['extendStudy', '申请遇阻，延毕还是先毕业', '有人留校补课，也有人毕业工作后重新申请。'],
       ['coverPhd', '读博延期，补助也停了', '一位当事人需要同时补研究之外的家庭开支。']
     ]
   },
@@ -1363,7 +1370,7 @@ export const experiencePacks: Record<string, Pack> = {
   household: {
     title: '家里的钱，谁来管、谁来出？',
     tracks: [
-      ['acceptPartnerSalary', '伴侣主动把工资交过来', '接手之后反复转账，后来重新分担日常开销。'],
+      ['acceptPartnerSalary', '伴侣的工资怎么管', '看先收下工资和保留各自工资卡这两种做法。'],
       ['limitFamilySupport', '工作几年一直替家里兜账', '先收紧持续给付，婚后再决定由谁回应父母的请求。'],
       ['mortgage', '每月房贷有压力，手边有什么能用', '两户分别有可动用的积蓄和空着的一间房。']
     ]
@@ -1450,6 +1457,10 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  extendStudy: ['罗凯学软件工程，想跨专业读统计。疫情期间出国申请遇阻，还需要补相关课程和研究经历。', 'John 学自动化，拿到英国硕士的有条件录取，但到本科毕业时仍没有达到雅思要求。'],
+  unexpectedBaby: ['你和伴侣异地，工作常出差，原先没有生育计划。', '花花和男友原先有避孕。她在家测了试纸，结果超出两人的预料。'],
+  acceptPartnerSalary: ['在一起第三年，伴侣主动提议让你代管工资。你自己的收入够日常开销。', '赵蓉蓉想知道丈夫有多少收入，也要留出日常家用。'],
+  pickup: ['在深圳两处上班，晚上要一起开车回惠州。一方还要接驳地铁。', '你想让下班时间和回家路线配合上，手里有一个准点下班的岗位可以换。', '答主和妻子只有一辆车。换工作后办公室离家约四十二公里，连着每天骑全程，到周四就已经很累。'],
   mountain: ['和同学出游，想省下索道钱。', '从外地来，已经留出了上下山的索道预算。', 'Shaun 原本想从东门下山，遇到修路走不通。回到来时的路，索道还要等约两小时。'],
   nearHighSchool: ['女儿中考考了全县第一。你们想给她多留些时间休息和做自己想做的事。', '单书阳的综合成绩排到年级二十多名，获得了杭四中保送名额。父亲原想让他冲家附近的杭高，他自己想住校。'],
   communityWard: ['李女士每天带母亲往返急诊和家，母亲的疼痛仍需要照护。附近有社区安宁疗护病房。', '昆山的叶女士频繁往返医院，希望留在家里。家人愿意照顾她，当地社区有能上门评估的家庭医生。'],
