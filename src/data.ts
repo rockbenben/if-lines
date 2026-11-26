@@ -15,6 +15,9 @@ const sleeperReport = 'https://static.time-weekly.com/time-weekly/be98ba758687f6
 export const people: Record<string, Person> = {
   ...Object.fromEntries(Object.entries(base.people).map(([id, [label, url, ending, links]]) =>
     [id, [storyText(label), url, storyText(ending), links]])),
+  campusParcelWithHelp: ['大学报到 · 从广东独自到江大的匿名新生', 'https://hqc.ujs.edu.cn/2025/czxx.jsp?b166995bc=10&b166995bt=241&urltype=tree.TreeTempUrl&wbtreeid=1332&b166995bp=3', '晚上七点半独自到校后，请骑电动车路过的阿姨帮忙找快递站。对方陪同取件并帮忙搬运，第一晚的用品拿到了。'],
+  returnWithLateCare: ['家庭和工作 · 用延时托管接上返岗的杜蕾', 'https://static.nfnews.com/content/202306/22/c7819459.html', '孩子上幼儿园以后，她去一家化妆品公司工作。孩子托管到六点后常哭闹，她工作一个月后再次辞职。'],
+  fundPrototypeTests: ['读研奖金 · 为原型测试补上经费的李沁徽', 'https://finance.sina.cn/2025-09-09/detail-infpvyaw0701396.d.html?wm=3049_0015', '拿到研究生国家奖学金后，她把原先准备等毕业再做的测试提前，用这笔钱补上部件成本，与厂家进行了几轮测试。'],
   majorGraduateSwitch: ['升学 · 从学前教育跨考的谷雨萌', 'https://news.cdu.edu.cn/info/1006/47061.htm', '大三时决定跨考马克思主义理论。在准备考试的同时，她继续完成本科阶段的实习，后来被电子科技大学录取。'],
   transferAfterTeamClosure: ['工作 · 部门撤销后转岗的论坛作者 The Dread Pirate Buttercup', 'https://www.askamanager.org/2021/05/open-thread-may-14-15-2021.html', '部门撤销后转入不相关的工作。三个月后遇到新的内部机会，但在岗期限延长挡住了再次转岗，发帖时去留未定。'],
   internHotelSwitch: ['实习租房 · 酒店涨价后搬走的江江', 'https://app.bjtitle.com/8816/newshow.php?did=867950049830928&mood=&newsid=6191347&typeid=13&uid=0', '在广州实习时和室友按月住酒店，遇到提价后换了一家。实习结束回到武汉，正式入职后和室友合租了两居室。'],
@@ -1215,7 +1218,7 @@ export const experiencePacks: Record<string, Pack> = {
     tracks: [
       ['pickupSchool', '请假接孩子还是报晚托', '学校有些日子提前放学，家里要填上放学与下班之间的空档。'],
       ['careWork', '重新安排大人的工作', '对照辞职、等伴侣到岗后再调整和找朋友合伙。'],
-      ['flexShift', '回去上班后重新排班', '重回岗位以后，接孩子的时间依然固定。']
+      ['flexShift', '返岗后赶不上接孩子', '试试灵活排班或延时托管，看两种安排如何接上工作。']
     ],
     related: ['childcare']
   },
@@ -1426,6 +1429,9 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  campusParcelOfficeClosed: ['西安交大当晚快递站已经关门，校园封闭，出不了校门买被褥。', '晚上七点半到江苏大学。当地还能取件，但你不认识路，也难搬动寄来的物品。'],
+  flexShift: ['送完孩子才能开工。服装厂有一个能提前离岗的灵活班组。', '杜蕾的孩子三岁，已经上幼儿园。她准备到化妆品公司返岗，有延时托管可用。'],
+  sendGraduateAwardHome: ['研二拿到企业合作项目奖金两万元。补贴和助学金够你生活，弟弟也要交学费。', '李沁徽拿到的是研究生国家奖学金。她的安全井盖设计已经有原型，此前因为缺钱和测试渠道停了下来。'],
   leaveCollege: ['杜青云曾和父亲谈过退学，家里起初不同意。他回去念到大三下，仍想离开管理专业。', '谷雨萌被调剂到学前教育，大三决定转向。原专业的实习还要完成。'],
   firstLayoff: ['互联网公司的研究部门整体被裁，有两个转岗名额，公司也提供离职补偿。', '原部门已经撤销，公司里有一份和原工作不相关的岗位可以接手。'],
   payInternRent: ['在杭州只租三个月，房东把月租从一千提到一千五。你手里有上一份实习攒下的钱。', '在广州实习，和室友按月住一间酒店标间。酒店把月租从三千九提到四千五。'],

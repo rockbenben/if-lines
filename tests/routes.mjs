@@ -79,7 +79,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 233,
-  directory: 274, endings: 463, prefixes: 1093 });
+  directory: 274, endings: 467, prefixes: 1097 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -89,6 +89,9 @@ for (const [id, person] of [
   ['leaveCollege', 'majorGraduateSwitch'],
   ['firstLayoff', 'transferAfterTeamClosure'],
   ['payInternRent', 'internHotelSwitch'],
+  ['campusParcelOfficeClosed', 'campusParcelWithHelp'],
+  ['flexShift', 'returnWithLateCare'],
+  ['sendGraduateAwardHome', 'fundPrototypeTests'],
 ]) {
   const opening = [{ jump: id }];
   assert.deepEqual(locate(opening).picks, [0, 1], id);
@@ -101,6 +104,7 @@ for (const [id, person] of [
 }
 assert.deepEqual(locate([{ jump: 'chooseStudyAfterRetakes' }, { pick: 0 }]).picks, [0, 1]);
 assert.deepEqual(locate([{ jump: 'majorTalk' }, { pick: 0 }]).picks, [0, 1]);
+assert.deepEqual(locate([{ jump: 'firstCampusTrip' }, { pick: 2 }]).picks, [0, 1]);
 assert.deepEqual(locate([{ jump: 'collegeChange' }, { pick: 0 }]).picks, [0, 1]);
 assert.equal(locate([{ jump: 'firstLayoff' }, { pick: 0 }]).id, 'secondLayoff');
 assert.equal(locate([{ jump: 'payInternRent' }, { pick: 0 }]).id, 'backAfterIntern');

@@ -517,7 +517,9 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("每月有三千六")
         self.advance()
-        expect(self.part("context")).to_contain_text("两万元奖金")
+        options = self.part("options").get_by_role("button")
+        expect(options.nth(0)).to_contain_text("企业合作项目奖金两万元")
+        expect(options.nth(1)).to_contain_text("研究生国家奖学金")
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("把奖金的一半寄回家")
@@ -548,7 +550,7 @@ class TrialTests(unittest.TestCase):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()
         self.part("options").get_by_role("button", name="提前寄被褥，只带少量行李出发").click()
-        expect(self.part("question")).to_have_text("快递站关了，今晚拿什么盖？")
+        expect(self.part("question")).to_have_text("报到第一晚，寄来的被褥还没拿到怎么办？")
         expect(self.part("context")).to_contain_text("已经关门")
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("第一晚，你有了被子盖")
@@ -795,7 +797,7 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-quick="comparison"]').click()
         expect(self.part("comparison")).to_contain_text("五只小猫陆续被领走")
 
-    def test_second_batch_alternatives_show_their_own_outcomes_and_sources(self):
+    def test_new_alternatives_show_their_own_outcomes_and_sources(self):
         cases = [
             ("大学与深造", "leaveCollege", "谷雨萌", "考取了电子科技大学",
              "https://news.cdu.edu.cn/info/1006/47061.htm"),
@@ -803,6 +805,10 @@ class TrialTests(unittest.TestCase):
              "https://www.askamanager.org/2021/05/open-thread-may-14-15-2021.html"),
             ("工作与转向", "payInternRent", "从三千九提到四千五", "回到学校所在的武汉",
              "https://app.bjtitle.com/8816/newshow.php?did=867950049830928&mood=&newsid=6191347&typeid=13&uid=0"),
+            ("伴侣与家庭", "flexShift", "有延时托管可用", "做了一个月，你又辞了职",
+             "https://static.nfnews.com/content/202306/22/c7819459.html"),
+            ("大学与深造", "sendGraduateAwardHome", "研究生国家奖学金", "几轮户外测试",
+             "https://finance.sina.cn/2025-09-09/detail-infpvyaw0701396.d.html?wm=3049_0015"),
         ]
         for stage, scene, condition, outcome, source in cases:
             with self.subTest(scene=scene):
@@ -816,6 +822,22 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
+    def test_campus_bedding_alternative_is_playable_from_the_pack(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(2)
+        option = self.part("options").get_by_role("button", name="问路过的阿姨")
+        expect(option).to_contain_text("另一位当事人")
+        expect(option).to_contain_text("当地还能取件")
+        option.click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("第一晚要用的东西终于拿到了")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href",
+            "https://hqc.ujs.edu.cn/2025/czxx.jsp?b166995bc=10&b166995bt=241&urltype=tree.TreeTempUrl&wbtreeid=1332&b166995bp=3",
+        )
 
     def test_pack_filters_include_all_stages_of_its_openings(self):
         self.page.goto(PAGE)
