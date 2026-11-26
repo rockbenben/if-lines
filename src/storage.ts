@@ -17,6 +17,7 @@ interface Snapshot {
     alternateRoute: AlternateRoute | null;
     previousPacks?: string[];
     completed?: Experience[];
+    archivedPaths?: RoutePath[];
     playerChoices?: true;
     collegeTimeIncludesGameReset?: true;
   };
@@ -39,11 +40,11 @@ export function widgetHost() {
 }
 
 export function save(state: Playthrough) {
-  const { path, pack, closed, stage, alternateRoute, previousPacks, completed } = state;
+  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths } = state;
   const snapshot: Snapshot = {
     modelContent: { start: path[0]?.jump ?? null, choices: locate(path).steps.map(step => step.label), closed },
     privateContent: { version: storageVersion, path, pack, closed, stageName: entryGroups[stage][0],
-      alternateRoute, previousPacks, completed, playerChoices: true, collegeTimeIncludesGameReset: true },
+      alternateRoute, previousPacks, completed, archivedPaths, playerChoices: true, collegeTimeIncludesGameReset: true },
   };
   const serialized = JSON.stringify(snapshot);
   try {
@@ -122,7 +123,15 @@ export function restore(snapshot?: Snapshot) {
       if (!id && steps.length) completed.push(restored);
     }
   }
-  return { ...experience, stage, closed, previousPacks, completed };
+  const archivedPaths: RoutePath[] = [];
+  if (Array.isArray(saved.archivedPaths)) {
+    for (const savedPath of saved.archivedPaths) {
+      if (!Array.isArray(savedPath)) continue;
+      const path = restorePath(savedPath);
+      if (path.length > 1 && path.length === savedPath.length && !locate(path).id) archivedPaths.push(path);
+    }
+  }
+  return { ...experience, stage, closed, previousPacks, completed, archivedPaths };
 }
 
 export function snapshotFromEvent(event: Event) {

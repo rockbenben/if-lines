@@ -1005,6 +1005,26 @@ details[open] > summary .drawer-chevron {
   margin: 0 0 1.15rem;
 }
 
+.story-handoff,
+.option-person {
+  display: block;
+  color: var(--accent);
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.story-handoff {
+  margin: 0 0 .65rem;
+}
+
+.life-journal {
+  margin-block-end: 1rem;
+}
+
+#commute-if:not(.is-playing) .life-journal {
+  max-width: none;
+}
+
 .story-narration + .story-options {
   margin-block-start: 1.35rem;
 }

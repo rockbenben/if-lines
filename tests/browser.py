@@ -270,7 +270,7 @@ class TrialTests(unittest.TestCase):
         journal = self.part("journal")
         self.action("entries").click()
         expect(self.page.get_by_role("searchbox")).to_be_visible()
-        expect(journal).to_be_hidden()
+        expect(journal).to_be_visible()
         self.action("return-to-story").click()
         expect(self.part("question")).to_contain_text("重修")
         self.open_tools()
@@ -285,6 +285,73 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         self.open_tools()
         expect(journal).to_contain_text("2 段已完成")
+
+    def test_preview_and_start_another_pack_preserves_journal(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(0)
+        self.choose(0)
+        self.advance()
+        self.choose(0)
+        current_question = self.part("question").inner_text()
+        journal = self.part("journal")
+
+        self.action("entries").click()
+        self.page.locator('[data-pack="commute"]').click()
+        expect(self.part("question")).to_have_text("家和工作隔着一座城")
+        expect(journal).to_contain_text("1 段已完成")
+        self.action("return-to-story").click()
+        expect(self.part("question")).to_have_text(current_question)
+        self.action("entries").click()
+        self.page.locator('[data-pack="commute"]').click()
+        self.page.reload()
+        expect(self.part("question")).to_have_text(current_question)
+
+        self.action("entries").click()
+        self.page.locator('[data-pack="commute"]').click()
+        self.choose(0)
+        expect(self.page.locator('[data-quick="back"]')).to_have_count(0)
+        self.page.reload()
+        expect(journal).to_contain_text("1 段已完成")
+        journal.locator(":scope > summary").click()
+        journal.get_by_text("第一次去外地上大学", exact=False).click()
+        expect(journal.get_by_text("爸爸最终只送你到市区的高铁站", exact=False)).to_be_visible()
+        journal.get_by_text("这一步的出处", exact=True).first.click()
+        expect(journal.get_by_role("link").first).to_be_visible()
+
+    def test_leaving_an_ending_keeps_it_in_the_journal_without_continue(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(0)
+        self.choose(0)
+        self.action("entries").click()
+        self.page.locator('[data-pack="campusTime"]').click()
+        self.page.reload()
+        expect(self.part("journal")).to_contain_text("1 段已完成")
+
+    def test_mid_route_handoff_is_visible_before_and_after_the_action(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(0)
+        options = self.part("options")
+        keep_person = options.get_by_role("button", name="跟着人群出站，到出口找室友")
+        switch_person = options.get_by_role("button", name="找举迎新牌的学长，坐学校的接驳车")
+        expect(keep_person).not_to_contain_text("另一位当事人")
+        expect(switch_person).to_contain_text("另一位当事人")
+        expect(switch_person).to_contain_text("朱丽叶")
+        expect(switch_person).to_contain_text("东川路站")
+        switch_person.click()
+        expect(self.part("handoff")).to_contain_text("现在跟随「大学报到 · 在东川路站乘校车的朱丽叶」的经历")
+        self.page.reload()
+        expect(self.part("handoff")).to_be_visible()
+        self.page.locator('[data-quick="back"]').click()
+        keep_person.click()
+        expect(self.part("handoff")).to_have_count(0)
+        self.page.locator('[data-quick="try-alt"]').click()
+        revise = self.part("history").get_by_role("button", name="改选：找举迎新牌的学长")
+        expect(revise).to_contain_text("朱丽叶")
+        revise.click()
+        expect(self.part("handoff")).to_contain_text("朱丽叶")
 
     def test_dorm_ending_continues_to_the_same_students_next_day(self):
         self.page.context.set_offline(True)
@@ -526,10 +593,12 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         expect(self.part("question")).to_contain_text("怎么安排")
         self.choose(0)
-        expect(self.part("options").get_by_role("button")).to_have_count(2)
-        expect(self.part("options")).not_to_contain_text("何颖")
-        expect(self.part("options")).not_to_contain_text("闻明帅")
-        expect(self.part("options")).to_contain_text("能帮忙的室友")
+        options = self.part("options").get_by_role("button")
+        expect(options).to_have_count(2)
+        expect(options.first).not_to_contain_text("另一位当事人")
+        expect(options.last).to_contain_text("另一位当事人")
+        expect(options.last).to_contain_text("闻明帅")
+        expect(options.last).to_contain_text("能帮忙的室友")
 
     def test_standalone_scene_continues_without_a_related_pack(self):
         self.page.goto(PAGE)
@@ -691,6 +760,39 @@ class TrialTests(unittest.TestCase):
         expect(self.part("search-status")).to_have_text("找到 2 个经验包，1 个抉择")
         search.press("Enter")
         expect(self.part("question")).to_have_text(title)
+
+    def test_search_finds_and_opens_the_displayed_story_title(self):
+        self.page.goto(PAGE)
+        search = self.page.get_by_role("searchbox")
+        for id, title in [
+            ("firstCampusTrip", "家里想送你到学校"),
+            ("collegeTime", "没课的时候，你想做什么？"),
+            ("askCampusDirections", "哪条路能回宿舍？"),
+            ("campusRideFromStation", "出了站，怎么去学校？"),
+        ]:
+            with self.subTest(id=id):
+                search.fill(title)
+                result = self.part("search-results").get_by_role("button", include_hidden=True).first
+                expect(result).to_have_attribute("data-entry", id)
+                expect(result).to_contain_text(title)
+                search.press("Enter")
+                expect(self.part("question")).to_have_text(title)
+                self.action("entries").click()
+
+    def test_pack_filters_include_all_stages_of_its_openings(self):
+        self.page.goto(PAGE)
+        filters = self.page.get_by_role("group", name="按人生阶段筛选经验包")
+        access_pack = self.page.locator('[data-pack="access"]')
+        for name in ["大学与深造", "中学"]:
+            with self.subTest(stage=name):
+                stage = filters.get_by_role("button", name=name)
+                stage.click()
+                expect(access_pack).to_be_visible()
+                count = int(stage.locator(".pill-count").inner_text())
+                expect(self.part("packages").locator("[data-pack]")).to_have_count(count)
+        access_pack.click()
+        expect(self.part("options").get_by_role("button", name="大学与深造")).to_have_count(2)
+        expect(self.part("options").get_by_role("button", name="中学")).to_have_count(2)
 
     def test_route_evidence_keeps_both_people_from_the_same_article(self):
         self.page.goto(PAGE)

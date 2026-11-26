@@ -26,23 +26,27 @@ import Directory from './Directory.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
-import { entryById, nextExperience, packIdsForExperience } from './directory.ts';
-import { actionLabel, afterEndScene, choiceDetail, locate, storyRoute } from './routes.ts';
+import { entryById, nextExperience, packIdsForExperience, packStages } from './directory.ts';
+import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, storyRoute } from './routes.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
-import type { Playthrough, Step } from './types.ts';
+import type { Playthrough, RoutePath, Step } from './types.ts';
 
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
 
 const state = reactive<Playthrough>({
-  path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [],
+  path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
 });
 const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
 const start = computed(() => state.path[0]?.jump);
 const inStory = computed(() => Boolean(state.path.length));
 const browsingDirectory = ref(false);
-const home = computed(() => browsingDirectory.value || (!pack.value && !inStory.value));
-const choosingTrack = computed(() => Boolean(pack.value && !inStory.value));
+const previewPackId = ref<string | null>(null);
+const trackPackId = computed(() => previewPackId.value ?? (!inStory.value ? state.pack : null));
+const trackPack = computed(() => trackPackId.value ? experiencePacks[trackPackId.value] : null);
+const trackStages = computed(() => trackPackId.value ? packStages.get(trackPackId.value)! : []);
+const home = computed(() => browsingDirectory.value || (!trackPack.value && !inStory.value));
+const playing = computed(() => !home.value && !trackPack.value && inStory.value);
 const last = computed(() => route.value.steps.at(-1));
 const atEnd = computed(() => inStory.value && !route.value.id);
 const visibleSceneId = computed(() => route.value.revealed?.id ?? route.value.id);
@@ -91,15 +95,10 @@ function toggleTheme() {
 }
 
 const question = computed(() => home.value ? '你想走进哪段人生？'
-  : choosingTrack.value ? pack.value!.title
+  : trackPack.value ? trackPack.value.title
   : state.closed ? '在这里停一停'
   : atEnd.value ? scene.value?.closingTitle ?? '后来'
   : scene.value?.play?.title ?? scene.value?.title ?? '');
-
-const trackStage = computed(() => {
-  if (!pack.value) return '';
-  return entryById.get(pack.value.tracks[0][0])?.stage ?? '';
-});
 
 const comparisonNote = computed(() => route.value.id && !route.value.following
   ? comparisonNotes[route.value.id] : undefined);
@@ -125,16 +124,27 @@ const progress = computed(() => {
 });
 
 const stepCounter = computed(() => {
-  if (!inStory.value || home.value) return '';
+  if (!playing.value) return '';
   const total = route.value.steps.length + (route.value.id && !state.closed ? 1 : 0);
   if (!total) return '';
   return state.completed.length ? `第 ${state.completed.length + 1} 程 · 第 ${total} 步` : `第 ${total} 步`;
 });
 
+function handoffPerson(id: string, pick: number, following: string | null) {
+  const person = choicePerson(scenes[id], pick);
+  return following && following !== person ? people[person][0] : undefined;
+}
+
 const choices = computed(() => {
-  const { id, picks } = route.value;
+  const { id, picks, following } = route.value;
   if (!id || state.closed) return [];
-  return picks.map(pick => ({ pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick) }));
+  return picks.map(pick => ({
+    pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick), handoff: handoffPerson(id, pick, following),
+  }));
+});
+const recentHandoff = computed(() => {
+  const step = last.value;
+  return step && handoffPerson(step.id, step.pick, step.following);
 });
 
 const endings = computed(() => {
@@ -149,13 +159,18 @@ const endings = computed(() => {
 
 const relatedTracks = computed(() => state.closed || atEnd.value
   ? pack.value?.tracks.filter(([id]) => id !== start.value) ?? [] : []);
-const journal = computed(() => state.completed.map(experience => ({
-  title: scenes[experience.path[0].jump!].title,
-  steps: locate(experience.path).steps,
-})));
+function uniquePaths(paths: RoutePath[]) {
+  return new Map(paths.map(path => [JSON.stringify(path), path]));
+}
+
+const completedSteps = computed(() => state.completed.flatMap(({ path }) => locate(path).steps));
+const journal = computed(() => Array.from(
+  uniquePaths([...state.archivedPaths, ...state.completed.map(({ path }) => path)]),
+  ([key, path]) => ({ key, title: scenes[path[0].jump!].title, steps: locate(path).steps }),
+));
 const continuation = computed(() => {
   if (!atEnd.value || state.closed || !start.value || !last.value) return null;
-  const steps = [...journal.value.flatMap(experience => experience.steps), ...route.value.steps];
+  const steps = [...completedSteps.value, ...route.value.steps];
   const played = new Set(steps.map(step => step.id));
   const playedPeople = new Set(steps.map(step => step.who));
   const previousPacks = new Set([
@@ -189,13 +204,13 @@ const latestForkStep = computed(() => {
 });
 
 const canStepBack = computed(() => !state.closed && Boolean(last.value || state.completed.length));
-const hasQuickActions = computed(() => !home.value && inStory.value && Boolean(
+const hasQuickActions = computed(() => playing.value && Boolean(
   canStepBack.value
   || (last.value && !state.closed)
   || (atEnd.value && !state.closed && last.value)
   || (!state.closed && latestForkStep.value)
   || state.alternateRoute
-  || state.completed.length,
+  || journal.value.length,
 ));
 
 function restoreState(snapshot: Parameters<typeof restore>[0]) {
@@ -249,10 +264,18 @@ function updateRoute() {
   });
 }
 
-function resetRoute(id: string | null, startId?: string) {
+function startRoute(id: string | null, startId: string) {
+  const finished = state.completed.map(({ path }) => path);
+  if (atEnd.value) finished.push(state.path);
+  const alternate = state.alternateRoute;
+  if (alternate && alternate.path.length > 1 && !locate(alternate.path).id) finished.push(alternate.path);
+  if (finished.length) {
+    state.archivedPaths = Array.from(uniquePaths([...state.archivedPaths, ...finished]).values());
+  }
+  previewPackId.value = null;
   browsingDirectory.value = false;
   state.pack = id;
-  state.path = startId ? [{ jump: startId }] : [];
+  state.path = [{ jump: startId }];
   state.closed = false;
   state.alternateRoute = null;
   state.previousPacks = [];
@@ -262,18 +285,29 @@ function resetRoute(id: string | null, startId?: string) {
 
 function openPack(id: string) {
   const { tracks } = experiencePacks[id];
-  resetRoute(id, tracks.length === 1 ? tracks[0][0] : undefined);
+  if (tracks.length === 1) {
+    startRoute(id, tracks[0][0]);
+    return;
+  }
+  browsingDirectory.value = false;
+  previewPackId.value = id;
+  journalOpen.value = false;
+  void nextTick(() => heading.value?.focus());
 }
 
 function browseDirectory(open: boolean) {
+  previewPackId.value = null;
   browsingDirectory.value = open;
+  journalOpen.value = false;
   if (open) {
     toolsOpen.value = false;
     stepEvidenceOpen.value = false;
     endingOpen.value = false;
     navigationOpen.value = false;
     comparisonOpen.value = false;
-    journalOpen.value = false;
+  } else {
+    toolsOpen.value = state.closed;
+    endingOpen.value = state.closed;
   }
   void nextTick(() => heading.value?.focus());
 }
@@ -356,7 +390,7 @@ function otherPicks(step: Step) {
 }
 
 function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'comparison' | 'journal') {
-  toolsOpen.value = true;
+  if (section !== 'journal') toolsOpen.value = true;
   if (section === 'evidence') stepEvidenceOpen.value = true;
   else if (section === 'ending') endingOpen.value = true;
   else if (section === 'try-alt') navigationOpen.value = true;
@@ -382,7 +416,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
 </script>
 
 <template>
-  <main id="commute-if" :class="{ 'is-playing': !home && inStory }">
+  <main id="commute-if" :class="{ 'is-playing': playing }">
     <header class="masthead">
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
@@ -395,7 +429,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
           <Sun v-if="isDark" :size="17" aria-hidden="true" />
           <Moon v-else :size="17" aria-hidden="true" />
         </button>
-        <button v-if="browsingDirectory && (pack || inStory)" class="btn btn-primary" type="button"
+        <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)" class="btn btn-primary" type="button"
           data-action="return-to-story" @click="browseDirectory(false)">
           <ArrowLeft :size="15" aria-hidden="true" />
           <span>返回试玩</span>
@@ -410,26 +444,24 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
       <p class="text-muted">把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。</p>
     </section>
 
-    <section v-else-if="choosingTrack && pack" class="track-picker">
+    <section v-else-if="trackPack" class="track-picker">
       <div class="track-picker-top">
-        <p v-if="trackStage" class="eyebrow-tag">{{ trackStage }}</p>
+        <p v-if="trackStages.length === 1" class="eyebrow-tag">{{ trackStages[0] }}</p>
         <button class="btn-link" type="button" @click="browseDirectory(true)">
           <ArrowLeft :size="14" aria-hidden="true" />
           <span>返回经验目录</span>
         </button>
       </div>
       <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-      <p class="text-muted track-subtitle">共 {{ pack.tracks.length }} 个真实开局，选一段处境开始</p>
+      <p class="text-muted track-subtitle">共 {{ trackPack.tracks.length }} 个真实开局，选一段处境开始</p>
       <div class="options track-options" data-part="options" aria-label="选择开局">
-        <ChoiceCard v-for="[id, label, detail] in pack.tracks" :key="id" variant="track" :label="label"
-          :detail="detail" @click="resetRoute(state.pack, id)" />
+        <ChoiceCard v-for="[id, label, detail] in trackPack.tracks" :key="id" variant="track" :label="label"
+          :badge="trackStages.length > 1 ? entryById.get(id)?.stage : undefined"
+          :detail="detail" @click="startRoute(trackPackId, id)" />
       </div>
     </section>
 
-    <Directory :hidden="!home" :stage="state.stage" @pack="openPack" @scene="resetRoute(null, $event)"
-      @stage="selectStage" />
-
-    <article v-if="!home && inStory" :key="start" class="story-page"
+    <article v-if="playing" :key="start" class="story-page"
       :class="{ 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed }"
       aria-labelledby="story-title" @keydown="chooseByKey">
       <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
@@ -444,6 +476,9 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
           </p>
         </div>
         <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
+        <p v-if="recentHandoff && !state.closed" class="story-handoff" data-part="handoff">
+          现在跟随「{{ recentHandoff }}」的经历
+        </p>
         <p v-if="last && !state.closed" class="story-prose" :class="context ? 'story-carryover' : 'story-outcome'"
           data-part="feedback-text">{{ last.consequence }}</p>
         <div v-if="context && !state.closed" class="story-narration" data-part="context">
@@ -452,12 +487,15 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
         <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
           <button v-if="choices.length === 1" class="btn story-next" type="button"
             @click="choose(choices[0].pick)">
-            <span>{{ choices[0].label }}</span>
+            <span>
+              {{ choices[0].label }}
+              <span v-if="choices[0].handoff" class="option-person">另一位当事人 · {{ choices[0].handoff }}</span>
+            </span>
             <ArrowRight :size="16" aria-hidden="true" />
           </button>
           <template v-else>
             <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-              :detail="choice.detail" :shortcut="index + 1" @click="choose(choice.pick)" />
+              :detail="choice.detail" :handoff="choice.handoff" :shortcut="index + 1" @click="choose(choice.pick)" />
           </template>
         </div>
         <p v-if="choices.length > 1" class="shortcut-hint" aria-hidden="true">按数字键 1–{{ choices.length }} 可直接选择</p>
@@ -504,14 +542,14 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
         <GitCompareArrows :size="15" aria-hidden="true" />
         <span>对照两条路线</span>
       </button>
-      <button v-if="state.completed.length" class="quick-btn" type="button" data-quick="journal"
+      <button v-if="journal.length" class="quick-btn" type="button" data-quick="journal"
         @click="revealToolSection('journal')">
         <NotebookText :size="15" aria-hidden="true" />
-        <span>手记（{{ state.completed.length }}）</span>
+        <span>手记（{{ journal.length }}）</span>
       </button>
     </div>
 
-    <details v-if="!home && inStory" class="story-tools" data-part="tools" :open="toolsOpen"
+    <details v-if="playing" class="story-tools" data-part="tools" :open="toolsOpen"
       @toggle="toolsOpen = ($event.currentTarget as HTMLDetailsElement).open">
       <summary class="tools-summary">
         <span class="tools-summary-label">
@@ -528,8 +566,8 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
             <PauseCircle :size="15" aria-hidden="true" />
             <span>在这里停一停</span>
           </button>
-          <button class="btn btn-ghost" type="button" data-action="pack" v-if="pack && pack.tracks.length > 1"
-            @click="resetRoute(state.pack)">
+          <button class="btn btn-ghost" type="button" data-action="pack" v-if="state.pack && pack && pack.tracks.length > 1"
+            @click="openPack(state.pack)">
             <RotateCcw :size="15" aria-hidden="true" />
             <span>回到这个经验包</span>
           </button>
@@ -589,6 +627,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
                   <div v-if="step.picks.length > 1" class="viz-row">
                     <ChoiceCard v-for="pick in otherPicks(step)" :key="pick" variant="choice"
                       :label="'改选：' + actionLabel(step.id, pick)" :detail="choiceDetail(step.id, pick)"
+                      :handoff="handoffPerson(step.id, pick, step.following)"
                       @click="switchChoice(step, index, pick)" />
                   </div>
                 </details>
@@ -648,37 +687,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
           </div>
         </details>
 
-        <details v-if="state.completed.length" ref="journalRef" class="tool-section" data-part="journal"
-          :open="journalOpen" @toggle="journalOpen = ($event.currentTarget as HTMLDetailsElement).open">
-          <summary>
-            <span class="tool-summary-title">
-              <NotebookText class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>人生手记（{{ state.completed.length }} 段已完成）</span>
-            </span>
-            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
-          </summary>
-          <div class="tool-content">
-            <ol v-if="journalOpen" class="route-steps">
-              <li v-for="({ title, steps }, index) in journal" :key="index">
-                <details>
-                  <summary>{{ title }}</summary>
-                  <ol class="route-steps">
-                    <li v-for="step in steps" :key="step.id">
-                      <strong>{{ actionLabel(step.id, step.pick) }}</strong>
-                      <p class="text-muted">{{ people[step.who][0] }}</p>
-                      <p>{{ step.consequence }}</p>
-                      <details>
-                        <summary>这一步的出处</summary>
-                        <SourceList :steps="[step]" />
-                      </details>
-                    </li>
-                  </ol>
-                </details>
-              </li>
-            </ol>
-          </div>
-        </details>
-
         <details v-if="last" class="tool-section" data-part="evidence">
           <summary>
             <span class="tool-summary-title">
@@ -693,5 +701,39 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'compari
         </details>
       </div>
     </details>
+
+    <details v-if="journal.length" ref="journalRef" class="story-tools life-journal" data-part="journal"
+      :open="journalOpen" @toggle="journalOpen = ($event.currentTarget as HTMLDetailsElement).open">
+      <summary class="tools-summary">
+        <span class="tools-summary-label">
+          <NotebookText :size="16" aria-hidden="true" />
+          <span>人生手记（{{ journal.length }} 段已完成）</span>
+        </span>
+        <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
+      </summary>
+      <div v-if="journalOpen" class="tools-body">
+        <ol class="route-steps">
+          <li v-for="{ key, title, steps } in journal" :key="key">
+            <details>
+              <summary>{{ title }}</summary>
+              <ol class="route-steps">
+                <li v-for="step in steps" :key="step.id">
+                  <strong>{{ actionLabel(step.id, step.pick) }}</strong>
+                  <p class="text-muted">{{ people[step.who][0] }}</p>
+                  <p>{{ step.consequence }}</p>
+                  <details>
+                    <summary>这一步的出处</summary>
+                    <SourceList :steps="[step]" />
+                  </details>
+                </li>
+              </ol>
+            </details>
+          </li>
+        </ol>
+      </div>
+    </details>
+
+    <Directory :hidden="!home" :stage="state.stage" @pack="openPack" @scene="startRoute(null, $event)"
+      @stage="selectStage" />
   </main>
 </template>

@@ -5,6 +5,9 @@ import type { Step } from './types.ts';
 export const entries = entryGroups.flatMap(([stage, ids]) => ids.map(id => ({ id, stage })));
 export const entryById = new Map(entries.map(entry => [entry.id, entry]));
 export const packIds = Object.keys(experiencePacks);
+export const packStages = new Map(packIds.map(id => [
+  id, [...new Set(experiencePacks[id].tracks.map(([start]) => entryById.get(start)!.stage))],
+]));
 
 const routesByStart = new Map<string, { scenes: Set<string>; people: Set<string> }>();
 
@@ -89,18 +92,18 @@ function normalizeSearch(value: string) {
 
 const searchIndex = entries.map(entry => {
   const scene = scenes[entry.id];
-  const title = normalizeSearch(scene.title);
+  const titles = [scene.title, scene.play?.title ?? ''].map(normalizeSearch).filter(Boolean);
   const actions = scene.choices.flatMap(([label], pick) => {
     const display = scene.actionLabels?.[pick];
     return display ? [normalizeSearch(label), normalizeSearch(display)] : [normalizeSearch(label)];
   });
   const context = [scene.text, scene.chapterOpening ?? '', entry.stage].map(normalizeSearch);
-  return { ...entry, title, actions, context };
+  return { ...entry, titles, actions, context };
 });
 
 export function exactEntries(query: string) {
   const title = normalizeSearch(query);
-  return searchIndex.filter(entry => entry.title === title);
+  return searchIndex.filter(entry => entry.titles.includes(title));
 }
 
 export function findEntries(query: string) {
@@ -108,13 +111,15 @@ export function findEntries(query: string) {
     .replace(/^(小学|初中|高中|大学|退休)(?=\p{L}{2,})/u, '$1 ')
     .match(/[\p{L}\p{N}]+/gu) ?? [];
   if (!words.length) return [];
+  const exactTitle = normalizeSearch(query);
   return searchIndex.flatMap(entry => {
+    if (entry.titles.includes(exactTitle)) return [{ entry, score: words.length * 8 + 1 }];
     let score = 0;
     for (const word of words) {
       const variants = searchAliases.find(group => group.includes(word)) ?? [];
-      if (entry.title.includes(word)) score += 8;
+      if (entry.titles.some(title => title.includes(word))) score += 8;
       else if (entry.actions.some(label => label.includes(word))) score += 5;
-      else if (variants.some(item => entry.title.includes(item))) score += 4;
+      else if (variants.some(item => entry.titles.some(title => title.includes(item)))) score += 4;
       else if (entry.context.some(text => text.includes(word))) score += 3;
       else if (variants.some(item => [...entry.actions, ...entry.context].some(text => text.includes(item)))) score += 1;
       else return [];

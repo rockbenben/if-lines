@@ -187,6 +187,15 @@ assert.equal(nextExperience(weekendVisits, ['commute'], new Set(), previousCommu
 const savedStation = { version: 3, pack: 'campus', path: [start, { pick: 0 }] };
 assert.deepEqual(restore({ privateContent: savedStation }).path, [start, { pick: 0 }, { pick: 0 }]);
 assert.deepEqual(restore({ privateContent: { ...savedStation, playerChoices: true } }).path, savedStation.path);
+assert.deepEqual(restore({ privateContent: savedStation }).archivedPaths, []);
+const archivedCampus = [start, { pick: 0 }, { pick: 0 }];
+const archiveWithoutActiveStory = {
+  privateContent: {
+    version: 3, path: [], playerChoices: true, collegeTimeIncludesGameReset: true,
+    archivedPaths: [archivedCampus, [start, { pick: 0 }], [...archivedCampus, { pick: 99 }]],
+  },
+};
+assert.deepEqual(restore(archiveWithoutActiveStory).archivedPaths, [archivedCampus]);
 
 const gameOpening = [{ jump: 'collegeTime' }, { pick: 1 }];
 assert.equal(storyRoute(gameOpening, false).id, 'uninstallCollegeGames');

@@ -4,7 +4,7 @@ import { ChevronDown, Compass, Search, Shuffle, X } from 'lucide-vue-next';
 import ChoiceCard from './ChoiceCard.vue';
 import SimilarExperiences from './SimilarExperiences.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
-import { entries, entryById, exactEntries, findEntries, findPacks, packIds } from './directory.ts';
+import { entries, exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
 defineProps<{ stage: number }>();
 const emit = defineEmits<{ pack: [id: string]; scene: [id: string]; stage: [index: number] }>();
@@ -19,31 +19,24 @@ const matchingPacks = computed(() => query.value ? findPacks(query.value, matche
 const featuredIds = ['campus', 'childcare', 'college'];
 const illustratedPacks = new Set(['campus', 'campusTime']);
 
-function packStage(id: string) {
-  return entryById.get(experiencePacks[id].tracks[0][0])?.stage ?? '';
-}
-
-const packStageFilters = computed(() => entryGroups
+const packsByStage = entryGroups
   .map(([title]) => ({
     title,
-    count: packIds.filter(id => packStage(id) === title).length,
+    ids: packIds.filter(id => packStages.get(id)?.includes(title)),
   }))
-  .filter(item => item.count > 0));
+  .filter(group => group.ids.length > 0);
 
 const packGroups = computed(() => {
   if (query.value) return [{ title: '', ids: matchingPacks.value, featured: false }];
   if (selectedPackStage.value) {
-    return [{
-      title: selectedPackStage.value,
-      ids: packIds.filter(id => packStage(id) === selectedPackStage.value),
-      featured: false,
-    }].filter(group => group.ids.length);
+    return packsByStage.filter(group => group.title === selectedPackStage.value)
+      .map(group => ({ ...group, featured: false }));
   }
   return [
     { title: '推荐先走这几程', ids: featuredIds, featured: true },
     ...entryGroups.map(([title]) => ({
       title,
-      ids: packIds.filter(id => !featuredIds.includes(id) && packStage(id) === title),
+      ids: packIds.filter(id => !featuredIds.includes(id) && packStages.get(id)?.[0] === title),
       featured: false,
     })),
   ].filter(group => group.ids.length);
@@ -150,7 +143,7 @@ function packBadge(id: string) {
           <nav class="entry-list" data-part="entry-options" aria-label="抉择入口">
             <ul data-part="search-results" aria-label="抉择搜索结果" :hidden="!matches.length">
               <li v-for="entry in matches" :key="entry.id">
-                <ChoiceCard variant="entry" :data-entry="entry.id" :label="scenes[entry.id].title"
+                <ChoiceCard variant="entry" :data-entry="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
                   :detail="entryDetail(entry.id, entry.stage)" @click="emit('scene', entry.id)" />
               </li>
             </ul>
@@ -172,11 +165,11 @@ function packBadge(id: string) {
         <span>全部</span>
         <span class="pill-count">{{ packIds.length }}</span>
       </button>
-      <button v-for="item in packStageFilters" :key="item.title" class="filter-pill" type="button"
+      <button v-for="item in packsByStage" :key="item.title" class="filter-pill" type="button"
         :aria-pressed="selectedPackStage === item.title"
         @click="selectedPackStage = selectedPackStage === item.title ? '' : item.title">
         <span>{{ item.title }}</span>
-        <span class="pill-count">{{ item.count }}</span>
+        <span class="pill-count">{{ item.ids.length }}</span>
       </button>
     </div>
 
