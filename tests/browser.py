@@ -779,6 +779,22 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("question")).to_have_text(title)
                 self.action("entries").click()
 
+    def test_new_rescue_route_survives_reload_and_can_be_compared(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="pet"]').click()
+        self.choose(1)
+        expect(self.part("feedback-text")).to_contain_text("五只小猫陆续被领走")
+        self.page.reload()
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://m.thepaper.cn/newsDetail_forward_7672065"
+        )
+        self.page.locator('[data-quick="try-alt"]').click()
+        self.part("history").get_by_role("button", name="改选：接下小猫").click()
+        expect(self.part("question")).to_contain_text("难产")
+        self.page.locator('[data-quick="comparison"]').click()
+        expect(self.part("comparison")).to_contain_text("五只小猫陆续被领走")
+
     def test_pack_filters_include_all_stages_of_its_openings(self):
         self.page.goto(PAGE)
         filters = self.page.get_by_role("group", name="按人生阶段筛选经验包")

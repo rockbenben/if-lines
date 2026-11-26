@@ -15,6 +15,10 @@ const sleeperReport = 'https://static.time-weekly.com/time-weekly/be98ba758687f6
 export const people: Record<string, Person> = {
   ...Object.fromEntries(Object.entries(base.people).map(([id, [label, url, ending, links]]) =>
     [id, [storyText(label), url, storyText(ending), links]])),
+  kittenFoster: ['日常 · 给小猫找领养的小熊', 'https://m.thepaper.cn/newsDetail_forward_7672065', '一窝五只小猫都找到了领养人。小熊从新主人的照片里看到了其中一只长大后的样子。'],
+  keepBusDuringPregnancy: ['工作和家庭 · 在深圳坐高快巴士的宜霖', 'https://laborinfocn.com/articles/1897', '通勤持续到预产期前一个月。她考虑过搬家，最终放弃。采访记录到这段通勤经历。'],
+  homeCareTeacher: ['安家 · 在青岛签约居家养老的曾老师', 'https://epaper.qingdaonews.com/qdzb/resfile/2023-07-10/A06/qdzb-20230710-A06.pdf', '独居时曾因旧病复发请邻居帮忙呼救。后来签约居家养老服务，受访时用了近一年，仍在家中生活。'],
+  repeatShuExam: ['升学 · 再次报考四川大学的车梦婷', 'https://www.cdu.edu.cn/info/1058/2707.htm', '第一次考研失利后，她在家准备第二次考试，最终考取四川大学汉语言文字学专业硕士研究生。'],
   foodEditorToBeijing: ['跳槽 · 从本地美食号去北京的「拍拍」', 'https://www.huxiu.com/article/1991939.html', '从西点师转行进了家乡的美食推广号。2019 年去北京的大号，2020 年回到家乡，加入报社新媒体部继续做美食编辑。'],
   workInJinshanAgain: ['通勤 · 结婚后回金山工作的汪家昊', 'https://laborinfocn.com/articles/1637', '在市区换过几份工作，也曾住在公司附近。结婚后回金山工作、与妻子同住，通勤缩短到单程约半小时。', [['南方周末原刊', 'https://www.infzm.com/contents/235179?source=124&source_1=235452']]],
   retakeQuizWeight: ['重修 · 缺了一次小测的「abcysp」', 'https://icourse.club/course/19806/#review-26868', '在单变量微积分重修班错过一次小测后去找老师，那次小测的权重并入期末。他后来参加了期末考试。'],
@@ -245,11 +249,14 @@ export const scenes: Record<string, Scene> = {
   },
   jobAfterRetakeExam: {
     who: 'retakeWithRoommates',
-    title: '英语差一分，接着考还是转向找工作？',
-    text: '已经过了春招最早的一段。你想了一阵，发现自己对再考的兴趣有限，学校就业中心还开着求职群。',
+    compareAfter: ['chooseStudyAfterRetakes'],
+    title: '第一次考研失利，接着考还是转向找工作？',
+    text: '快毕业时，第一次考研没有录取。眼下有两件事可以做：赶上还在招人的岗位，或者重新安排一段备考时间。',
     nextChapter: { 0: 'startWorkAfterOffer' },
+    passages: { 0: '看文汇报闻明帅口述，英语差一分、进入就业群及最终签约的段落', 1: '看成都大学对车梦婷的访谈，决定二战、两次报考方向、在家备考及录取结果' },
     choices: [
-      ['放下再考的打算，进求职群找机会', null, '老师给你推荐了岗位。几轮碰壁之后，你继续投递面试，最后签下设备管理岗。']
+      ['放下再考的打算，进求职群找机会', null, '老师给你推荐了岗位。几轮碰壁之后，你继续投递面试，最后签下设备管理岗。'],
+      ['在家备考，再报一次原来的学校和专业', null, '在家复习时容易被手机分心，你学习时把手机放在另一间屋里。第二次考试后，你考取了四川大学汉语言文字学专业硕士研究生。', 'repeatShuExam']
     ]
   },
   walkFromCloserRoom: {
@@ -1321,7 +1328,7 @@ export const experiencePacks: Record<string, Pack> = {
   pregnancyWork: {
     title: '怀孕和返岗，怎样跟工作安排接上？',
     tracks: [
-      ['pregnantCommute', '怀孕了，每天还是跨城通勤', '同一人后来还要想怎么向父母交代工作变化。'],
+      ['pregnantCommute', '怀孕了，上班路还是很长', '跟着两位当事人，看辞职和继续通勤各自遇到什么。'],
       ['returnFromLeave', '返岗了，公司没有母婴室', '对照实际用过的车内和闲置会议室。']
     ],
     related: ['childcare', 'pickup']
@@ -1390,7 +1397,7 @@ export const experiencePacks: Record<string, Pack> = {
     title: '独自住，以后需要帮忙怎么办？',
     tracks: [
       ['elderTrust', '现在已有帮手，要谈正式托付吗', '对照沿用紧急联系人和提前找亲属及社区律师。'],
-      ['careHomeRoom', '八十岁时考虑搬进机构', '跟一位独居长者看搬家要一起考虑的日常安排。'],
+      ['careHomeRoom', '八十岁独居，照护怎么安排', '两位独居长者分别选择入住机构及留在家里。'],
       ['latePartner', '有了新伴侣，怎样安排共同生活', '先合住与登记分别涉及亲友、收入或住房的安排。']
     ]
   },
@@ -1412,10 +1419,14 @@ export const experiencePacks: Record<string, Pack> = {
   },
   pet: {
     title: '捡到小猫以后，怎么把它养下来？',
-    tracks: [['takeKitten', '从留下还走不稳的小猫开始', '跟同一人走到后来遇到小猫难产时的决定。']]
+    tracks: [['takeKitten', '遇到还没断奶的小猫', '看自己留下和帮忙找领养的两种亲历。']]
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  takeKitten: ['两名学生送来一只还走不稳的小猫。', '流浪母猫在院子里生了五只，你可以先照看这窝小猫。'],
+  pregnantCommute: ['怀孕初期已有身体不适，复诊时医生让你停下来休息。', '从深圳龙岗去南山上班，有一条经过多个区的高快巴士线路。'],
+  careHomeRoom: ['女儿平时会来帮忙。你希望吃穿安排方便些，院里有单间可住。', '两个儿子都在外地。邻居曾帮你叫过急救，青岛当地可签约居家养老服务。'],
+  jobAfterRetakeExam: ['闻明帅的英语离报考专业的分数线差一分。春招已开始，校就业中心还开着求职群。', '车梦婷第一次考川大失利，写毕业论文时重新明确了自己想做语言文字研究。'],
   leave: ['你下班后在做手机游戏。'],
   rail: ['原来五点半下班，还能赶上六点半那趟。现在合适的晚班车只在周五和周日开。', '从十堰去襄阳，还有能赶上上班的普速车。'],
   schoolTrack: ['你试过数字媒体，原本就有兴趣。', '在旅游专业试读一周，发现专业课没跟上。'],
