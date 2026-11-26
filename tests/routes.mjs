@@ -79,7 +79,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 233,
-  directory: 274, endings: 467, prefixes: 1097 });
+  directory: 274, endings: 474, prefixes: 1104 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -92,6 +92,9 @@ for (const [id, person] of [
   ['campusParcelOfficeClosed', 'campusParcelWithHelp'],
   ['flexShift', 'returnWithLateCare'],
   ['sendGraduateAwardHome', 'fundPrototypeTests'],
+  ['borrowPC', 'schoolCodingLab'],
+  ['readHandout', 'requestSlidesBeforeClass'],
+  ['publishNextGameAlone', 'pitchNextGame'],
 ]) {
   const opening = [{ jump: id }];
   assert.deepEqual(locate(opening).picks, [0, 1], id);
@@ -102,6 +105,13 @@ for (const [id, person] of [
   assert.equal(scenes[id].nextChapter?.[1], undefined, id);
   assert.ok(scenes[id].passages?.[1], id);
 }
+assert.equal(locate([{ jump: 'borrowPC' }, { pick: 0 }]).id, 'tryContest');
+assert.deepEqual(locate([{ jump: 'blindHighSchool' }, { pick: 0 }]).picks, [0, 1]);
+assert.equal(afterEndScene('readHandout', 0), 'acceptDoctoralRoommate');
+const fromRegistration = [{ jump: 'marriage' }, { pick: 0 }];
+assert.deepEqual(locate(fromRegistration).picks, [0, 1, 2]);
+assert.equal(locate([...fromRegistration, { pick: 2 }]).steps.at(-1).who, 'travelAfterRegistration');
+assert.equal(afterEndScene('ceremony', 2), null);
 assert.deepEqual(locate([{ jump: 'chooseStudyAfterRetakes' }, { pick: 0 }]).picks, [0, 1]);
 assert.deepEqual(locate([{ jump: 'majorTalk' }, { pick: 0 }]).picks, [0, 1]);
 assert.deepEqual(locate([{ jump: 'firstCampusTrip' }, { pick: 2 }]).picks, [0, 1]);

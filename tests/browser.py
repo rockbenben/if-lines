@@ -809,6 +809,12 @@ class TrialTests(unittest.TestCase):
              "https://static.nfnews.com/content/202306/22/c7819459.html"),
             ("大学与深造", "sendGraduateAwardHome", "研究生国家奖学金", "几轮户外测试",
              "https://finance.sina.cn/2025-09-09/detail-infpvyaw0701396.d.html?wm=3049_0015"),
+            ("童年与小学", "borrowPC", "学校有机房", "追梦营云南分营获得了一等奖",
+             "https://edu.cri.cn/2021-12-06/797d349d-8045-2d39-dac0-24d1947ff3ba.html"),
+            ("大学与深造", "readHandout", "提前联系授课老师", "胡子彤帮你",
+             "https://news.fudan.edu.cn/2023/0112/c1247a133737/page.htm"),
+            ("工作与转向", "publishNextGameAlone", "只有早期原型", "项目暂停",
+             "https://www.resetera.com/threads/surviving-2023-a-behind-the-scenes-look-at-the-state-of-the-industry-from-an-indie-studios-perspective.799461/"),
         ]
         for stage, scene, condition, outcome, source in cases:
             with self.subTest(scene=scene):
@@ -822,6 +828,20 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
+    def test_registration_travel_shows_the_person_change_and_its_own_source(self):
+        self.page.goto(PAGE)
+        self.open_entry("伴侣与家庭", "marriage")
+        self.choose(0)
+        option = self.part("options").get_by_role("button", name="省下婚宴，领证后去旅行")
+        expect(option).to_contain_text("另一位当事人")
+        expect(option).to_contain_text("装修和蜜月")
+        option.click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("第二天就飞往杭州")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://m.thepaper.cn/newsDetail_forward_20382169")
 
     def test_campus_bedding_alternative_is_playable_from_the_pack(self):
         self.page.goto(PAGE)

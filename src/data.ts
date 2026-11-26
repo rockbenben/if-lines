@@ -92,6 +92,10 @@ export const people: Record<string, Person> = {
   selfPublish: ['创作 · 自主发行的小团队', 'https://eastshade.com/postmortem-eastshade/', '团队自己安排发售，请外部伙伴做公关和移植。发布前暴雪停电，恢复供电后才赶在发售前传上最新版本。'],
   simpleWedding: ['结婚 · 先登记后来简办仪式的一对', 'https://www.zaobao.com.sg/news/china/story20240505-3491610?ai-allowed=1', '两人登记后原本没打算办婚礼。父母多次催促后，他们商量办一场简约婚礼，省去堵门、接亲和闹洞房。'],
   photoWedding: ['结婚 · 登记日只请跟拍的一对', 'https://www.zaobao.com.sg/news/china/story20240505-3491610?ai-allowed=1', '两人领证当天请人拍摄从民政局领证的过程，作为仪式记录。受访时说原本就没打算办婚礼。'],
+  travelAfterRegistration: ['结婚 · 领证后去旅行的刘念', 'https://m.thepaper.cn/newsDetail_forward_20382169', '刘念和伴侣把钱留给装修和旅行。两人在陕西领证，第二天飞往杭州，旅行了两周。'],
+  schoolCodingLab: ['求学 · 在学校机房练编程的肖婷', 'https://edu.cri.cn/2021-12-06/797d349d-8045-2d39-dac0-24d1947ff3ba.html', '肖婷上五年级时参加了学校创客小组，常在午间去机房练习。她做的游戏获得追梦营云南分营一等奖。'],
+  requestSlidesBeforeClass: ['求学 · 提前向老师要课件的朱苓君', 'https://news.fudan.edu.cn/2023/0112/c1247a133737/page.htm', '朱苓君在复旦读社会工作硕士时，用提前要到的课件预习，也请同学转换无法用软件读取的图表。'],
+  pitchNextGame: ['独立游戏 · 再次寻找发行商的 Marco Guardia', 'https://www.resetera.com/threads/surviving-2023-a-behind-the-scenes-look-at-the-state-of-the-industry-from-an-indie-studios-perspective.799461/', 'Marco Guardia 为新作签了发行合同，拿到资助后成立小团队。发行商后来停了资助，他重新找资金，到 2023 年底暂停了项目。'],
   noCertificate: ['伴侣 · 办了仪式继续共同生活的一对', 'https://huacheng.gz-cmc.com/pages/2025/04/09/4ebe7f5e45b446418b337c5b4f2ecedf.html', '婚礼之后，两人在共同生活中商量决定不领证，后来把这个安排告诉了双方父母。'],
   separateHoliday: ['婚后过年 · 各回自己家的一对', 'https://m.bjnews.com.cn/detail/1773555202019164.html', '两人延续恋爱时谈过的安排。她飞上海见朋友，再坐高铁到泰州陪父母，他留在成都和父母过年。'],
   togetherHoliday: ['婚后过年 · 带两边父母到祖宅的一对', 'https://m.thepaper.cn/newsDetail_forward_26389704', '一家人去了邯郸祖宅过除夕。初一跟着跑亲戚，又碰到了在天津过年时没有经历过的拜年方式。'],
@@ -1000,9 +1004,12 @@ export const scenes: Record<string, Scene> = {
     who: 'simpleWedding',
     title: '已经领证，想给仪式留多大地方？',
     text: '你们原来打算领了证就算结婚，没有把传统婚礼排进计划。\n家里人盼着办一场，你们也想给这一天留点记录。办到哪一步，要两个人商量。',
+    compareAfter: ['marriage'],
+    passages: { 2: '看刘念讲述两人把钱留给装修和蜜月，以及圣诞节领证后出发旅行的段落' },
     choices: [
       ['和父母商量，办一场简单婚礼', null, '家人有机会到场，你们省掉接亲、堵门等流程，还是给这一天留了一场聚会。'],
-      ['只请人跟拍领证当天', null, '摄像师记录了去民政局的过程。领证的照片留下了，也没有为了筹办婚礼另占一大块休息时间。', 'photoWedding']
+      ['只请人跟拍领证当天', null, '摄像师记录了去民政局的过程。领证的照片留下了，也没有为了筹办婚礼另占一大块休息时间。', 'photoWedding'],
+      ['省下婚宴，领证后去旅行', null, '你们在陕西登记，第二天就飞往杭州，旅行了两个星期。', 'travelAfterRegistration']
     ]
   },
   holiday: {
@@ -1209,7 +1216,7 @@ export const experiencePacks: Record<string, Pack> = {
   learning: {
     title: '想学的东西，眼下从哪儿找帮助？',
     tracks: [
-      ['borrowPC', '想学编程，家里还没有电脑', '表哥手上有一台旧电脑。跟这位学生走到自己练习和参加竞赛。'],
+      ['borrowPC', '想学编程，家里还没有电脑', '两名学生分别找到家里和学校的练习机会，后来各自参加了竞赛。'],
       ['examReturn', '竞赛不顺，要追回文化课', '对照自己记下题目和开口问同学两种起步办法。']
     ]
   },
@@ -1429,6 +1436,10 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  borrowPC: ['天津的孩子原先要去表哥家才有电脑可用，表哥淘来了一台旧电脑。', '肖婷在云南沧源读五年级，家里没有电脑，学校有机房和创客兴趣小组。'],
+  readHandout: ['黄莺拿到的有些材料可以自己转成文本，有些只能请同学口述。', '朱苓君在复旦读社会工作硕士，可以提前联系授课老师，有同学能帮她转换图表。'],
+  publishNextGameAlone: ['旧作曾因发行商违规操作下架。旧作回归后，新作也已做完。', 'Marco Guardia 的首作由 Square Enix 发行，没能收回成本。下一款只有早期原型，还没有团队。'],
+  ceremony: ['双方父母几次提起婚礼，两人愿意办一场简化的聚会。', '两人原本就没打算办婚礼，还是想把领证过程记录下来。', '刘念和伴侣要付装修和蜜月的开销，手里的钱要在几件事之间分配。'],
   campusParcelOfficeClosed: ['西安交大当晚快递站已经关门，校园封闭，出不了校门买被褥。', '晚上七点半到江苏大学。当地还能取件，但你不认识路，也难搬动寄来的物品。'],
   flexShift: ['送完孩子才能开工。服装厂有一个能提前离岗的灵活班组。', '杜蕾的孩子三岁，已经上幼儿园。她准备到化妆品公司返岗，有延时托管可用。'],
   sendGraduateAwardHome: ['研二拿到企业合作项目奖金两万元。补贴和助学金够你生活，弟弟也要交学费。', '李沁徽拿到的是研究生国家奖学金。她的安全井盖设计已经有原型，此前因为缺钱和测试渠道停了下来。'],
