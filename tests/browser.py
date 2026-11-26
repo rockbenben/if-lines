@@ -138,7 +138,7 @@ class TrialTests(unittest.TestCase):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
         self.assertEqual(self.page.locator("[data-pack]").count(), 33)
-        self.assertEqual(self.page.locator("[data-entry]").count(), 276)
+        self.assertEqual(self.page.locator("[data-entry]").count(), 277)
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
         self.choose(0)
@@ -613,6 +613,10 @@ class TrialTests(unittest.TestCase):
         self.open_tools()
         expect(self.part("journal")).to_contain_text("1 段已完成")
         self.advance()
+        expect(self.part("question")).to_have_text("重新聊过之后，还想保持联系吗？")
+        expect(self.page.locator(".chapter-cut")).to_have_count(1)
+        self.choose(0)
+        self.advance()
         expect(self.part("question")).to_have_text("泰山下山要不要坐索道")
 
     def test_single_track_shows_its_last_result_and_can_pause_earlier(self):
@@ -831,6 +835,10 @@ class TrialTests(unittest.TestCase):
              "https://www.thepaper.cn/newsDetail_forward_4179955"),
             ("伴侣与家庭", "acceptPartnerSalary", "每月另交一部分家用", "把工资单交给你",
              "https://www.qingdaonews.com/content/2009-10/14/content_8169730.htm"),
+            ("童年与小学", "mealAtSchool", "葵花籽酱", "还能另外拿个苹果",
+             "https://www.reddit.com/r/Celiac/comments/1taj1cr/comment/olbdvhq/"),
+            ("照护家人", "quitForCare", "四位子女可以轮班", "继续各自上班",
+             "https://www.scribd.com/document/829530982/中国失能老年人家庭护理者支持政策研究-姜腊"),
         ]
         for stage, scene, condition, outcome, source in cases:
             with self.subTest(scene=scene):
@@ -844,6 +852,30 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
+    def test_holiday_rotation_shows_what_changed_in_the_second_year(self):
+        self.page.goto(PAGE)
+        self.open_entry("伴侣与家庭", "firstHoliday")
+        option = self.part("options").get_by_role("button", name="今年轮到我家")
+        expect(option).to_contain_text("第一年去了丈夫家")
+        option.click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("你也回了娘家")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://news.qingdaonews.com/zhongguo/2014-01/24/content_10247201.htm")
+
+    def test_reconnect_pack_has_a_choice_after_the_first_messages(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="reconnect"]').click()
+        self.choose(1)
+        expect(self.part("question")).to_contain_text("还想保持联系吗")
+        self.choose(1)
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("联系后来淡下去")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://www.reddit.com/r/Millennials/comments/1i8ziu4/comment/m8ykbni/")
 
     def test_application_after_employment_stays_on_the_same_persons_route(self):
         self.page.goto(PAGE)

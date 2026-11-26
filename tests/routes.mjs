@@ -78,8 +78,8 @@ for (const id of directory) walk([{ jump: id }]);
 
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
-assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 235,
-  directory: 276, endings: 500, prefixes: 1134 });
+assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 236,
+  directory: 277, endings: 508, prefixes: 1143 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -101,6 +101,9 @@ for (const [id, person] of [
   ['communityWard', 'palliativeAtHome'],
   ['cubeRace', 'helpTeachCube'],
   ['unexpectedBaby', 'sendPregnancyTestPhoto'],
+  ['mealAtSchool', 'packLunchWithSchoolFruit'],
+  ['quitForCare', 'workAndRotateElderCare'],
+  ['reconnectAfterReply', 'stopContactAfterMessages'],
 ]) {
   const opening = [{ jump: id }];
   assert.deepEqual(locate(opening).picks, [0, 1], id);
@@ -125,6 +128,7 @@ for (const [previous, id, continuation] of [
   ['searchAfterQuitting', 'acceptQuickOffer', 'searchWhileEmployed'],
   ['negotiateCommute', 'delayCommuteMove', 'moveCloserToWork'],
   ['artRide', 'nearHighSchool', 'earlyExam'],
+  ['hireAide', 'quitForCare', 'noonJob'],
 ]) {
   const branch = [{ jump: previous }, { pick: 0 }];
   assert.equal(locate(branch).id, id);
@@ -134,6 +138,9 @@ for (const [previous, id, continuation] of [
   assert.notEqual(alternate.who, alternate.following, id);
 }
 const cubeCourse = [{ jump: 'retireClass' }, { pick: 1 }];
+assert.deepEqual(locate([{ jump: 'schoolMeal' }, { pick: 2 }]).picks, [0, 1]);
+assert.equal(locate([{ jump: 'firstHoliday' }, { pick: 2 }]).steps[0].who, 'splitAfterHolidayRotation');
+assert.equal(locate([{ jump: 'reconnectAfterReply' }, { pick: 0 }]).steps[0].who, 'keepContactAfterMessages');
 assert.equal(locate(cubeCourse).id, 'cubeRace');
 assert.deepEqual(locate(cubeCourse).picks, [0, 1]);
 const mountain = [{ jump: 'mountain' }];

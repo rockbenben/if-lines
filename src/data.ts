@@ -89,6 +89,11 @@ export const people: Record<string, Person> = {
   sendPregnancyTestPhoto: ['伴侣 · 发了试纸照片的花花', 'https://www.thepaper.cn/newsDetail_forward_4179955', '花花发现可能怀孕，先把试纸照片发给男友。她到两家医院检查确认后，和男友当面商量。'],
   keepSeparateSalaryCard: ['家庭 · 让丈夫保留工资卡的赵蓉蓉', 'https://www.qingdaonews.com/content/2009-10/14/content_8169730.htm', '赵蓉蓉不收丈夫的工资卡。丈夫每月交部分工资和工资单，家里有急用再另外商量。'],
   bikeToBusForWork: ['通勤 · 骑车接公交的 MMACH 5', 'https://www.bikeforums.net/16394116-post3.html', '换工作后骑全程太累，夫妻又只有一辆车。答主把周二、周四留作休息日，需要时骑到公交站再换乘。'],
+  packLunchWithSchoolFruit: ['小学午饭 · 从家里带午饭的家庭', 'https://www.reddit.com/r/Celiac/comments/1taj1cr/comment/olbdvhq/', '家长说，试过一次学校提供的无麸质午餐，后来由家里准备午饭，孩子还会在学校拿苹果。'],
+  splitAfterHolidayRotation: ['春节 · 第二年各自回家的严女士', 'https://news.qingdaonews.com/zhongguo/2014-01/24/content_10247201.htm', '夫妇婚前约好轮流去两家过年，第一年去了丈夫家。第二年丈夫临时想回自己家，严女士坚持回娘家，两人分开过年。'],
+  workAndRotateElderCare: ['照护 · 与兄弟姐妹轮流照护的受访者 N8', 'https://www.scribd.com/document/829530982/中国失能老年人家庭护理者支持政策研究-姜腊', '老人有两个儿子、两个女儿。子女继续上班，也轮流照顾老人，并请了一位护工分担。'],
+  keepContactAfterMessages: ['老同学 · 恢复联系后常聊天的答主', 'https://www.reddit.com/r/Millennials/comments/1i8ziu4/comment/m8xur2b/', '大学时认识的人开始在社交平台发来音乐视频和图片。两人发现还喜欢同一些乐队，后来一直保持联系。'],
+  stopContactAfterMessages: ['老同学 · 重新联系后减少往来的答主', 'https://www.reddit.com/r/Millennials/comments/1i8ziu4/comment/m8ykbni/', '答主主动尝试恢复与大学同学的联系。聊了一段时间，她发现很难接上对方的话题，渐渐停止聊天，也觉得遗憾。'],
   piano: ['退休后学习 · 六十二岁报名学琴的人', 'https://opt.cas.cn/ltb/dx/zpzs/wx/202601/t20260109_8099172.html', '照护家人的时间松一些以后，从五线谱入门。写下经历时已经坚持六年。'],
   taiChiJob: ['退休后教学 · 社区学堂的兼职老师', 'https://china.zjol.com.cn/gnxw/202503/t20250319_30887495.shtml?v=1.0', '参加社区学堂招募，经过面试，在养老服务中心教太极入门。'],
   taiChiVolunteer: ['退休后教学 · 进学校带社团的志愿者', 'https://www.ningshan.gov.cn/Content-2960820.html', '和学校老师配合，长期教小学社团练太极剑。之后志愿团队也接了中学选修课的辅导。'],
@@ -1186,7 +1191,7 @@ export const entryGroups: [name: string, ids: string[]][] = [
   ["中学", ["artSchool", "schoolTrack", "migrantSchool", "blindHighSchool", "nearHighSchool", "examAccess", "examReturn", "artRide", "earlyExam", "tryContest", "undercut", "retrieveNovel", "highSchoolAfterExam", "studyForNovel", "planHighSchoolReentry"]],
   ["大学与深造", ["major", "collegeTime", "collegeChange", "applyLoan", "askInterpreter", "readHandout", "delayCourse", "extendStudy", "reapplyAfterWorking", "afterPhD", "changeAdvisor", "gradExam", "abroadWork", "planMakeupStudyAfterSigning", "newYearShift", "selfTuition", "clubRole", "retakeClasses", "majorTalk", "leaveCollege", "assignInterpreter", "askGroup", "coverInterpreter", "commuteStudy", "accessibleGradExam", "coverPhd", "graduateWork", "firstCampusTrip", "stayAfterTransfer", "retakeAfterTransfer", "reviewBiology", "prepareRetakes", "explainRetake", "canteenJob", "weekendFlyers", "campusOrders", "campusRideFromStation", "askCampusDirections", "retakeMorning", "handInPhysicsWork", "askForPhysicsPaper", "sitLinearAlgebraExams", "coordinateClashingRetakes", "planAfterSchoolRetakes", "raiseGraduateExamTarget", "considerProductRoleAtHiringFair", "takeOpticsRetakeExams", "recordOpticsRetakeExperience", "sitCalculusFinalAfterMissedQuiz", "chooseStudyAfterRetakes", "jobAfterRetakeExam", "campusParcelOfficeClosed", "campusCheckInWithVolunteers", "uninstallCollegeGames", "campusFirstMeal", "chooseLiberalArtsCollege", "seekMoreInterpretingSupport", "listenToResearchPapers", "applyForDoctorateAfterPractice", "acceptDoctoralRoommate", "filmScreenReaderWithRoommate", "prepareForGraduateExamOnOneTry", "sendGraduateAwardHome"]],
   ["工作与转向", ["leave", "firstLayoff", "afterHometown", "hometownIncome", "signPublisher", "launchGame", "payInternRent", "backAfterIntern", "dontTellGrandma", "hometownBus", "secondLayoff", "exploreYoga", "learnGame", "portGame", "waitRelist", "relistGame", "launchOutage", "launchUpdate", "tryModel", "startBrand", "runway", "publish", "salesAfterDebt", "moveSalesJob", "restartBusiness", "quitAfterTenYears", "saveBeforeLeaving", "searchAfterQuitting", "acceptQuickOffer", "searchWhileEmployed", "leaveOrSearch", "budgetAfterFirstQuit", "organizeInWorkSearch", "takeNewJobOffer", "lookForWorkInShanghai", "interviewWeekForShanghai", "growIntoFoodPlanning", "takeMediaRoleInHuizhou", "returnToLocalNewsroom", "writePromotionForLocalRestaurant", "widenFreelanceJobSearch", "startWorkAfterOffer", "restartSearchAfterStaying", "learnNewJobFromRecords", "searchAfterShanghaiLayoff", "askPeersAfterMentorLeaves", "takeRenewedAuditOffer", "publishNextGameAlone", "maintainGameAfterSale", "hireAfterRestartingBusiness"]],
-  ["日常与关系", ["reconnect", "mountain", "mountainBusAfterWalking", "takeKitten", "catSurgery", "courseRefund", "postAboutCatsRecovery"]],
+  ["日常与关系", ["reconnect", "reconnectAfterReply", "mountain", "mountainBusAfterWalking", "takeKitten", "catSurgery", "courseRefund", "postAboutCatsRecovery"]],
   ["伴侣与家庭", ["marriage", "firstHoliday", "parenthood", "careWork", "returnFromLeave", "pregnantCommute", "unexpectedBaby", "flexShift", "afterCeremony", "ceremony", "hideQuit", "holiday", "extraWeddingCost", "leaveAfterWedding", "quitForChild", "returnAfterCare", "hireAfterReturn", "takeDaycarePlace", "splitDaycareDropoffAndPickup", "sendChildToHalfDayCare", "settleNewNurseryAtDoor", "askTeacherAfterNurseryPickup", "takeChildHomeForNurseryNap", "grandparentsFirst", "rentForThree", "sendBackAfterRent", "separateChildcare", "leaveSharedCare", "returnSharedCare", "limitFamilySupport", "routeFamilyRequests", "acceptPartnerSalary", "splitHouseholdCosts", "replaceCitySitter", "changeLocalNursery", "tryOfficeNursery", "respondToDaycareRefundTerms", "describeSignedDaycareTerms", "settleNurseryRefundThroughMediation", "grandparentChangesCity", "interviewAfterChildcare", "signChildUpForLego", "studyBetweenChildcare", "takeInPartnersChildren", "shareHomeAfterHospital", "recordChildsCodingLesson"]],
   ["安家与两地生活", ["rentRoom", "mortgage", "debt", "twoHomes", "home", "settle", "weekly", "daily", "weather", "rail", "pickup", "visits", "distance", "work", "waitForFridayRide", "buyCommuteCar", "negotiateCommute", "delayCommuteMove", "moveCloserToWork", "moveOutForRent", "commuteKeepOrMove", "moveAgainWithNewJob", "commuteAfterJobChange", "rebuildEastCommute", "shareSongjiangCar", "takeNextJobNearJingan", "buyInSongjiangAndReturnOnWeekends", "liveWithSpouseInJinshan", "rerouteAfterSijingClosure", "boardLineTwoAtXujing", "driveAfterDongjingWait", "walkFromCloserRoom", "findHomeForBoth", "busAfterFootPain", "getPickedUpAfterOvertime", "learnToCookAtHome", "stayInSharedRoom", "answerLandlordsMessage", "reportLateNightBanging", "meetSpareRoomTenant", "changeSpendingAfterCardDebt", "dividePayForDebt", "rentAgainAfterLandlordSells", "moveWithRoommateForSafety", "subletBeforeYunnan", "rentDirectAfterSickLeave", "closeSpendingAccounts", "leaveDiscountedBagInFavorites"]],
   ["照护家人", ["fatherCare", "neighborCare", "elderDay", "communityWard", "sortKeepsakes", "hireAide", "quitForCare", "noonJob", "family", "bringMotherToCity", "jobWithCareTime", "acceptRelativeCare", "bringMotherAgain", "siblingsNeedHelp", "hireSharedCareAide", "moveIntoCareCenter", "rehabAfterStroke", "learnFromCareVisits", "arrangeHomeDoctorVisit", "visitMotherAtCenter", "keepNearbyCareVisits", "visitAfterCloserCareMove", "visitFatherAfterCareIncident", "raiseMealConcernAtCareCenter", "askForHomeCareWorker", "studyLanguageWhileCaring"]],
@@ -1349,7 +1354,7 @@ export const experiencePacks: Record<string, Pack> = {
   },
   holiday: {
     title: '两边家都想团圆，除夕去哪？',
-    tracks: [['firstHoliday', '各回各家，还是一起去伴侣老家', '两家有各自的交通和长辈安排。']]
+    tracks: [['firstHoliday', '两边父母都等着，除夕去哪家', '看看怎么一起过、怎么各自回，以及轮流约定改变后怎么走。']]
   },
   parenthood: {
     title: '还沿用当初的生育决定吗？',
@@ -1445,7 +1450,10 @@ export const experiencePacks: Record<string, Pack> = {
   },
   reconnect: {
     title: '怎么和多年没见的同学重新联系？',
-    tracks: [['reconnect', '从一条生日消息或婚礼邀请开始', '两位当事人借着当下不同的机会，主动开了口。']]
+    tracks: [
+      ['reconnect', '从一条生日消息或婚礼邀请开始', '两位当事人借着当下不同的机会，主动开了口。'],
+      ['reconnectAfterReply', '已经重新聊上了，还要继续联系吗', '两位当事人重新聊过之后，一位保持往来，一位渐渐停下。']
+    ]
   },
   outing: {
     title: '去爬泰山，行程里要不要排索道？',
@@ -1457,6 +1465,10 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
+  reconnectAfterReply: ['大学时认识的人开始在 Instagram 发来音乐视频，你们发现仍喜欢相似的音乐。', '你主动找回一位大学同学，聊过以后发觉如今很难接上她常聊的话题。'],
+  firstHoliday: ['你们商量好各自陪自己的父母，晚些时候还可以视频。', '双方父母可以一起去邯郸，伴侣家在那边有祖宅。', '严女士和丈夫婚前约好一年轮一家，第一年去了丈夫家。第二年婆婆想让儿子再回去。'],
+  quitForCare: ['护工已经到家，父亲有些事还是等你回家才肯让你帮忙。晚上也需要人起来照看。', '受访者的家庭有四位子女可以轮班，也能请一名护工帮忙。'],
+  mealAtSchool: ['长辈已经送过一段时间。老师来电说，食堂可以给皓皓单独准备不裹面粉的菜。', '另一位家长说，学校能提供无麸质午餐，孩子也可以带饭。那次试餐拿到的是两份水果和一小包葵花籽酱。'],
   extendStudy: ['罗凯学软件工程，想跨专业读统计。疫情期间出国申请遇阻，还需要补相关课程和研究经历。', 'John 学自动化，拿到英国硕士的有条件录取，但到本科毕业时仍没有达到雅思要求。'],
   unexpectedBaby: ['你和伴侣异地，工作常出差，原先没有生育计划。', '花花和男友原先有避孕。她在家测了试纸，结果超出两人的预料。'],
   acceptPartnerSalary: ['在一起第三年，伴侣主动提议让你代管工资。你自己的收入够日常开销。', '赵蓉蓉想知道丈夫有多少收入，也要留出日常家用。'],
