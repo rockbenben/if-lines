@@ -6,7 +6,6 @@ import {
   BookMarked,
   BookOpen,
   ChevronDown,
-  Compass,
   GitBranch,
   GitCompareArrows,
   History,
@@ -175,8 +174,6 @@ const endings = computed(() => {
   return results;
 });
 
-const relatedTracks = computed(() => state.closed || atEnd.value
-  ? pack.value?.tracks.filter(([id]) => id !== start.value) ?? [] : []);
 function uniquePaths(paths: RoutePath[]) {
   return new Map(paths.map(path => [JSON.stringify(path), path]));
 }
@@ -187,14 +184,8 @@ const journal = computed(() => Array.from(
 ));
 const continuation = computed(() => {
   if (!atEnd.value || state.closed || !start.value || !last.value) return null;
-  const steps = [...completedSteps.value, ...route.value.steps];
-  const played = new Set(steps.map(step => step.id));
-  const playedPeople = new Set(steps.map(step => step.who));
-  const previousPacks = new Set([
-    ...state.previousPacks,
-    ...state.completed.flatMap(({ pack, path }) => packIdsForExperience(pack, path[0].jump!)),
-  ]);
-  return nextExperience(last.value, packIdsForExperience(state.pack, start.value), previousPacks, played, playedPeople);
+  const played = new Set([...completedSteps.value, ...route.value.steps].map(step => step.id));
+  return nextExperience(last.value, packIdsForExperience(state.pack, start.value), played);
 });
 const nextPreview = computed(() => {
   const next = continuation.value;
@@ -204,18 +195,7 @@ const nextPreview = computed(() => {
   const title = nextScene.play?.title ?? nextScene.title;
   const samePerson = afterEndScene(step.id, step.pick) === next.id;
   if (samePerson) return { title, samePerson, relation: '同一位当事人接下来遇到的事', person: '' };
-  const person = people[nextScene.who][0];
-  if (scenes[step.id].nextChapter?.[step.pick] === next.id) {
-    return { title, samePerson, relation: '相关处境 · 另一个人的经历', person };
-  }
-  const currentPacks = packIdsForExperience(state.pack, start.value!);
-  const nextPack = next.packId;
-  const relation = nextPack && currentPacks.includes(nextPack) ? '这个经验包的另一个开局'
-    : nextPack && currentPacks.some(id => experiencePacks[id].related?.includes(nextPack))
-      ? '相关经验包 · ' + experiencePacks[nextPack].title
-    : entryById.get(step.id)?.stage === entryById.get(next.id)?.stage ? '同一人生阶段的另一段经历'
-    : '经验目录里的另一段经历';
-  return { title, samePerson, relation, person };
+  return { title, samePerson, relation: '相关处境 · 另一个人的经历', person: people[nextScene.who][0] };
 });
 
 const comparisonTitle = computed(() => {
@@ -406,13 +386,6 @@ function beginComparison(id: string, fork: number) {
   state.closed = false;
 }
 
-function switchTrack(id: string) {
-  if (!start.value) return;
-  beginComparison(start.value, 0);
-  state.path = [{ jump: id }];
-  updateRoute();
-}
-
 function switchChoice(step: Step, index: number, pick: number) {
   beginComparison(step.id, index);
   state.path = [...state.path.slice(0, step.position), { pick }];
@@ -513,7 +486,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <div class="story-meta">
             <span class="step-badge" data-part="step-count">{{ stepCounter }}</span>
             <span v-if="chapterCut" class="chapter-pill">另一个开局</span>
-            <span v-else-if="atEnd && !state.closed" class="chapter-pill chapter-pill--end">
+            <span v-else-if="nextPreview" class="chapter-pill chapter-pill--end">
               {{ nextPreview?.samePerson ? '这一幕的结果' : '本段记录到这里' }}
             </span>
             <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
@@ -568,7 +541,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               </button>
             </div>
             <p v-else class="journey-end-note" data-part="journey-end">
-              目录里的场景都走过了。你还可以回看路线，试试当时的其他走法。
+              这条经历的记录到这里。
             </p>
             <div class="story-actions">
               <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
@@ -710,22 +683,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               <Undo2 :size="15" aria-hidden="true" />
               <span>退回上一题</span>
             </button>
-          </div>
-        </details>
-
-        <details v-if="relatedTracks.length" class="tool-section">
-          <summary>
-            <span class="tool-summary-title">
-              <Compass class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>这个问题的其他亲历</span>
-            </span>
-            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
-          </summary>
-          <div class="tool-content">
-            <div class="options">
-              <ChoiceCard v-for="[id, label, detail] in relatedTracks" :key="id" variant="track" :label="label"
-                :detail="detail" @click="switchTrack(id)" />
-            </div>
           </div>
         </details>
 

@@ -9,21 +9,20 @@ export const packStages = new Map(packIds.map(id => [
   id, [...new Set(experiencePacks[id].tracks.map(([start]) => entryById.get(start)!.stage))],
 ]));
 
-const routesByStart = new Map<string, { scenes: Set<string>; people: Set<string> }>();
+const routesByStart = new Map<string, Set<string>>();
 
 function reachableRoute(start: string) {
   const cached = routesByStart.get(start);
   if (cached) return cached;
-  const found = { scenes: new Set<string>(), people: new Set<string>() };
+  const found = new Set<string>();
   const states = new Set<string>();
   function visit(sceneId: string, who: string | null = null, previous: string | null = null) {
     const key = [sceneId, who, previous].join(':');
     if (states.has(key)) return;
     states.add(key);
-    found.scenes.add(sceneId);
+    found.add(sceneId);
     for (const pick of eligiblePicks(sceneId, who, previous)) {
       const person = choicePerson(scenes[sceneId], pick);
-      found.people.add(person);
       const next = nextScene(sceneId, pick);
       if (next) visit(next, person, sceneId);
       const later = afterEndScene(sceneId, pick);
@@ -36,12 +35,12 @@ function reachableRoute(start: string) {
 }
 
 function isUnplayedRoute(id: string, played: Set<string>) {
-  for (const scene of reachableRoute(id).scenes) if (played.has(scene)) return false;
+  for (const scene of reachableRoute(id)) if (played.has(scene)) return false;
   return true;
 }
 
 const packageScenes = new Map(packIds.map(id => [
-  id, new Set(experiencePacks[id].tracks.flatMap(([start]) => [...reachableRoute(start).scenes])),
+  id, new Set(experiencePacks[id].tracks.flatMap(([start]) => [...reachableRoute(start)])),
 ]));
 
 export function packsForScene(sceneId: string) {
@@ -53,8 +52,7 @@ export function packIdsForExperience(pack: string | null, start: string) {
 }
 
 export function nextExperience(
-  ending: Pick<Step, 'id' | 'pick'>, currentPacks: string[], previousPacks: Set<string>,
-  played: Set<string>, playedPeople = new Set<string>(),
+  ending: Pick<Step, 'id' | 'pick'>, currentPacks: string[], played: Set<string>,
 ) {
   const later = afterEndScene(ending.id, ending.pick);
   if (later && isUnplayedRoute(later, played)) return { id: later, packId: currentPacks[0] ?? null };
@@ -65,26 +63,8 @@ export function nextExperience(
     return { id: chapter, packId: currentPacks.find(id => chapterPacks.includes(id)) ?? chapterPacks[0] ?? null };
   }
 
-  const related = new Set(currentPacks.flatMap(id => experiencePacks[id].related ?? []));
-  const relatedPacks = [...related].filter(id => !previousPacks.has(id) && !currentPacks.includes(id));
-  const openings = [...currentPacks, ...relatedPacks].flatMap(packId =>
-    experiencePacks[packId].tracks.flatMap(([id]) => played.has(id) ? [] : [{ id, packId }]));
-  const stage = entryById.get(ending.id)?.stage;
-  const index = Math.max(0, entryGroups.findIndex(([name]) => name === stage));
-  const directory = [...entryGroups.slice(index), ...entryGroups.slice(0, index)].flatMap(([, ids]) => ids);
-  const candidates = [
-    ...openings.filter(({ id }) => entryById.get(id)?.stage === stage),
-    ...entryGroups[index][1].map(id => ({ id, packId: null })),
-    ...openings,
-    ...directory.map(id => ({ id, packId: null })),
-  ].filter(({ id }) => isUnplayedRoute(id, played));
-  const freshPeople = candidates.find(({ id }) =>
-    ![...reachableRoute(id).people].some(person => playedPeople.has(person)));
-  if (freshPeople) return freshPeople;
-  if (candidates.length) return candidates[0];
-
-  const remainingEntry = directory.find(id => !played.has(id));
-  return openings[0] ?? (remainingEntry ? { id: remainingEntry, packId: null } : null);
+  // Directory entries are separate openings, even when their pack or stage matches.
+  return null;
 }
 
 function normalizeSearch(value: string) {
