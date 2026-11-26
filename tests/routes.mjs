@@ -79,7 +79,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 236,
-  directory: 277, endings: 516, prefixes: 1151 });
+  directory: 277, endings: 518, prefixes: 1153 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -142,12 +142,17 @@ for (const [previous, id, continuation] of [
 }
 const vacancy = [{ jump: 'searchAfterQuitting' }, { pick: 0 }];
 assert.equal(locate(vacancy).id, 'acceptQuickOffer');
-assert.deepEqual(locate(vacancy).picks, [0, 1, 2]);
+assert.deepEqual(locate(vacancy).picks, [0, 1, 2, 3]);
 assert.equal(locate([...vacancy, { pick: 0 }]).id, 'searchWhileEmployed');
 assert.equal(locate([...vacancy, { pick: 1 }]).steps.at(-1).who, 'declineLowOffer');
 assert.equal(locate([...vacancy, { pick: 2 }]).steps.at(-1).who, 'declineRelocationOffer');
 assert.equal(locate([...vacancy, { pick: 2 }]).id, null);
 assert.ok(scenes.acceptQuickOffer.passages?.[2]);
+const oneDayOffer = locate([...vacancy, { pick: 3 }]);
+assert.equal(oneDayOffer.steps.at(-1).who, 'declineOneDayOffer');
+assert.equal(oneDayOffer.steps.at(-1).following, locate(vacancy).steps.at(-1).who);
+assert.equal(oneDayOffer.id, null);
+assert.ok(scenes.acceptQuickOffer.passages?.[3]);
 const cubeCourse = [{ jump: 'retireClass' }, { pick: 1 }];
 assert.deepEqual(locate([{ jump: 'schoolMeal' }, { pick: 2 }]).picks, [0, 1]);
 assert.equal(locate([{ jump: 'firstHoliday' }, { pick: 2 }]).steps[0].who, 'splitAfterHolidayRotation');

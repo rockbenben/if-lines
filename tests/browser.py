@@ -871,6 +871,20 @@ class TrialTests(unittest.TestCase):
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://www.reddit.com/r/careerguidance/comments/1tymtel/unsure_if_i_should_reach_out_again_after/")
 
+    def test_same_day_offer_keeps_the_rejection_and_later_outcome_together(self):
+        self.page.goto(PAGE)
+        self.open_entry("工作与转向", "searchAfterQuitting")
+        self.choose(0)
+        option = self.part("options").get_by_role("button", name="谢绝当天发来的录用")
+        expect(option).to_contain_text("最多给 24 小时考虑")
+        expect(option).to_contain_text("另一位当事人")
+        option.click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("有一段时间，你没有收到新的录用")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://www.askamanager.org/2022/08/open-thread-august-26-27-2022.html#comment-3985781")
+
     def test_post_debt_engineering_route_shows_the_interview_and_followup(self):
         self.page.goto(PAGE)
         self.open_entry("工作与转向", "restartBusiness")
