@@ -1,0 +1,62 @@
+export type Choice = [label: string, next: string | null, result: string, person?: string];
+export type Person = [label: string, url: string, ending: string, otherLinks?: [label: string, url: string][]];
+export type Track = [scene: string, label: string, detail: string];
+
+export interface Scene {
+  who: string;
+  title: string;
+  text: string;
+  choices: Choice[];
+  afterEnd?: Partial<Record<number, string>>;
+  nextChapter?: Partial<Record<number, string>>;
+  chapterOpening?: string;
+  actionLabels?: Partial<Record<number, string>>;
+  compareAfter?: string[];
+  closingTitle?: string;
+  ending?: string;
+  passages?: Partial<Record<number, string>>;
+  play?: {
+    place: string;
+    title?: string;
+    legacyFirstChoice?: true;
+  };
+}
+
+export interface Pack {
+  title: string;
+  tracks: Track[];
+  related?: string[];
+}
+
+export type RoutePath = ({ jump: string; pick?: never } | { pick: number; jump?: never })[];
+
+export interface Step {
+  id: string;
+  position: number;
+  pick: number;
+  picks: number[];
+  label: string;
+  consequence: string;
+  who: string;
+  following: string | null;
+}
+
+export interface AlternateRoute {
+  path: RoutePath;
+  closed: boolean;
+  fork: number;
+  id: string;
+}
+
+export interface Experience {
+  path: RoutePath;
+  pack: string | null;
+  alternateRoute: AlternateRoute | null;
+}
+
+export interface Playthrough extends Experience {
+  closed: boolean;
+  stage: number;
+  previousPacks: string[];
+  completed: Experience[];
+}

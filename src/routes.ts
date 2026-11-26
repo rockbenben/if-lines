@@ -1,0 +1,82 @@
+import { choiceConditions, scenes } from './data.ts';
+import type { RoutePath, Scene, Step } from './types.ts';
+
+export function choicePerson(scene: Scene, pick: number) {
+  return scene.choices[pick][3] ?? scene.who;
+}
+
+export function nextScene(id: string, pick: number) {
+  const scene = scenes[id];
+  const next = scene.choices[pick][1];
+  return next && scenes[next]?.who === choicePerson(scene, pick) ? next : null;
+}
+
+export function afterEndScene(id: string, pick: number) {
+  const scene = scenes[id];
+  const next = scene.afterEnd?.[pick];
+  return next && scene.choices[pick][1] === null && scenes[next]?.who === choicePerson(scene, pick) ? next : null;
+}
+
+export function eligiblePicks(id: string | null, who: string | null, previousId: string | null) {
+  if (!id) return [];
+  const scene = scenes[id];
+  // Mid-route comparisons are authored for specific preceding scenes.
+  const compare = previousId !== null && scene.compareAfter?.includes(previousId);
+  return scene.choices.flatMap((_, pick) => !who || compare || choicePerson(scene, pick) === who ? [pick] : []);
+}
+
+export function choiceDetail(id: string, pick: number) {
+  return choiceConditions[id]?.[pick] ?? '';
+}
+
+export function actionLabel(id: string, pick: number) {
+  return scenes[id].actionLabels?.[pick] ?? scenes[id].choices[pick][0];
+}
+
+export function locate(route: RoutePath) {
+  let id = route[0]?.jump ?? null;
+  let following: string | null = null;
+  let previousId: string | null = null;
+  const steps: Step[] = [];
+  const visited = new Set<string>();
+
+  for (let position = 1; position < route.length && id; position++) {
+    const { pick } = route[position];
+    if (pick === undefined) break;
+    const scene = scenes[id];
+    const [label, , consequence] = scene.choices[pick];
+    const who = choicePerson(scene, pick);
+    const picks = eligiblePicks(id, following, previousId);
+    previousId = id;
+    steps.push({ id, position, pick, picks, label, consequence, who, following });
+    visited.add(id);
+    const next = nextScene(id, pick);
+    id = next && !visited.has(next) ? next : null;
+    following = who;
+  }
+
+  return { id, steps, picks: eligiblePicks(id, following, previousId), following };
+}
+
+export function restorePath(savedPath: readonly { jump?: unknown; pick?: number }[], labels?: string[]) {
+  const start = savedPath[0]?.jump;
+  if (typeof start !== 'string' || !Object.hasOwn(scenes, start)) return [];
+  const route: RoutePath = [{ jump: start }];
+  for (let position = 1; position < savedPath.length; position++) {
+    const entry = savedPath[position];
+    const pick = entry?.pick;
+    const { id, steps, picks } = locate(route);
+    if (!id || entry?.jump !== undefined || pick === undefined || !picks.includes(pick)) break;
+    const savedLabel = labels?.[steps.length];
+    if (savedLabel && scenes[id].choices[pick][0] !== savedLabel) break;
+    route.push({ pick });
+  }
+  return route;
+}
+
+export function storyRoute(path: RoutePath, closed: boolean) {
+  const route = locate(path);
+  if (closed) return { ...route, revealed: null };
+  const last = route.steps.at(-1);
+  return { ...route, revealed: !route.id && last?.picks.length === 1 ? last : null };
+}

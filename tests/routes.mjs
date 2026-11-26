@@ -1,0 +1,238 @@
+import assert from 'node:assert/strict';
+import { experiencePacks, people, scenes } from '../src/data.ts';
+import { entries, nextExperience, packIdsForExperience } from '../src/directory.ts';
+import { afterEndScene, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
+import { restore } from '../src/storage.ts';
+
+const directory = new Set(entries.map(({ id }) => id));
+assert.equal(directory.size, entries.length);
+assert.deepEqual([...directory].sort(), Object.keys(scenes).sort());
+for (const [id, scene] of Object.entries(scenes)) {
+  assert.ok(Object.hasOwn(people, scene.who), id);
+  assert.equal(typeof scene.title, 'string', id);
+  assert.equal(typeof scene.text, 'string', id);
+  if (scene.ending !== undefined) assert.equal(typeof scene.ending, 'string', id);
+  assert.ok(Array.isArray(scene.choices) && scene.choices.length > 0, id);
+  for (const [pick, [label, target, result]] of scene.choices.entries()) {
+    assert.equal(typeof label, 'string', id);
+    assert.equal(typeof result, 'string', id);
+    assert.ok(target === null || Object.hasOwn(scenes, target), id);
+    assert.equal(nextScene(id, pick), target, id);
+    assert.ok(Object.hasOwn(people, choicePerson(scene, pick)), id);
+  }
+  for (const previous of scene.compareAfter ?? []) {
+    assert.ok(directory.has(previous), id);
+  }
+  for (const [pick, target] of Object.entries(scene.afterEnd ?? {})) {
+    assert.equal(afterEndScene(id, Number(pick)), target, id);
+  }
+  for (const [pick, target] of Object.entries(scene.nextChapter ?? {})) {
+    assert.equal(scene.choices[Number(pick)][1], null, id);
+    assert.ok(directory.has(target) && scenes[target].chapterOpening, id);
+    assert.notEqual(scenes[target].who, choicePerson(scene, Number(pick)), id);
+  }
+  for (const [pick, passage] of Object.entries(scene.passages ?? {})) {
+    assert.ok(Object.hasOwn(scene.choices, pick), id);
+    assert.equal(typeof passage, 'string', id);
+  }
+}
+
+const packs = Object.values(experiencePacks);
+const starts = packs.flatMap(pack => pack.tracks.map(([id]) => id));
+for (const { related = [] } of packs) {
+  for (const id of related) assert.ok(Object.hasOwn(experiencePacks, id), id);
+}
+const packScenes = new Set();
+let prefixes = 0;
+let endings = 0;
+
+function walk(route, reached) {
+  const { id, steps, picks } = locate(route);
+  if (reached && id) reached.add(id);
+  if (!reached) {
+    prefixes++;
+    const restored = restorePath(route, steps.map(step => step.label));
+    assert.deepEqual(restored, route);
+  }
+  if (!id) {
+    if (!reached) {
+      endings++;
+      const played = new Set(steps.map(step => step.id));
+      const next = nextExperience(steps.at(-1), packIdsForExperience(null, route[0].jump), new Set(), played);
+      assert.ok(next && !played.has(next.id), route[0].jump);
+    }
+    return;
+  }
+  assert.ok(picks.length > 0, id);
+  for (const pick of picks) {
+    assert.ok(!steps.some(step => step.id === nextScene(id, pick)), id);
+    walk([...route, { pick }], reached);
+  }
+}
+
+for (const id of starts) {
+  assert.ok(directory.has(id), id);
+  walk([{ jump: id }], packScenes);
+}
+for (const id of directory) walk([{ jump: id }]);
+
+const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
+  directory: directory.size, endings, prefixes };
+assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 233,
+  directory: 274, endings: 447, prefixes: 1077 });
+
+const start = { jump: 'firstCampusTrip' };
+assert.equal(restorePath([{ pick: 0 }]).length, 0);
+assert.deepEqual(restorePath([start, { pick: 99 }]), [start]);
+assert.deepEqual(restorePath([start, { jump: 'home' }]), [start]);
+assert.deepEqual(storyRoute([start, { pick: 0 }], false).picks, [0, 1]);
+assert.equal(storyRoute([start, { pick: 1 }], false).id, 'askCampusDirections');
+assert.equal(storyRoute([start, { pick: 1 }], false).revealed, null);
+assert.equal(storyRoute([start, { pick: 0 }, { pick: 1 }], false).id, 'campusCheckInWithVolunteers');
+assert.equal(storyRoute([start, { pick: 2 }], false).id, 'campusParcelOfficeClosed');
+const fromDorm = { id: 'askCampusDirections', pick: 0 };
+assert.deepEqual(nextExperience(fromDorm, ['campus'], new Set(), new Set(['askCampusDirections'])),
+  { id: 'campusFirstMeal', packId: 'campus' });
+assert.deepEqual(nextExperience(fromDorm, ['campus'], new Set(), new Set(['askCampusDirections', 'campusFirstMeal'])),
+  { id: 'collegeTime', packId: 'campusTime' });
+for (const [id, pick, continuation] of [
+  ['work', 1, 'visits'],
+  ['relistGame', 0, 'publishNextGameAlone'],
+  ['publishNextGameAlone', 0, 'maintainGameAfterSale'],
+  ['leaveCollege', 0, 'planHighSchoolReentry'],
+  ['accessibleGradExam', 0, 'listenToResearchPapers'],
+  ['listenToResearchPapers', 0, 'applyForDoctorateAfterPractice'],
+  ['coverInterpreter', 0, 'seekMoreInterpretingSupport'],
+  ['readHandout', 0, 'acceptDoctoralRoommate'],
+  ['acceptDoctoralRoommate', 0, 'filmScreenReaderWithRoommate'],
+  ['campusOrders', 0, 'prepareForGraduateExamOnOneTry'],
+  ['prepareForGraduateExamOnOneTry', 0, 'sendGraduateAwardHome'],
+  ['dividePayForDebt', 0, 'leaveDiscountedBagInFavorites'],
+  ['catSurgery', 0, 'postAboutCatsRecovery'],
+  ['careWork', 0, 'signChildUpForLego'],
+  ['signChildUpForLego', 0, 'recordChildsCodingLesson'],
+  ['careWork', 1, 'studyBetweenChildcare'],
+  ['careWork', 2, 'takeInPartnersChildren'],
+  ['takeInPartnersChildren', 0, 'shareHomeAfterHospital'],
+  ['rentRoom', 0, 'stayInSharedRoom'],
+  ['rentRoom', 1, 'answerLandlordsMessage'],
+  ['answerLandlordsMessage', 0, 'rentAgainAfterLandlordSells'],
+  ['rentRoom', 2, 'reportLateNightBanging'],
+  ['reportLateNightBanging', 0, 'moveWithRoommateForSafety'],
+  ['moveWithRoommateForSafety', 0, 'subletBeforeYunnan'],
+  ['subletBeforeYunnan', 0, 'rentDirectAfterSickLeave'],
+  ['rentDirectAfterSickLeave', 0, 'answerLandlordsMessage'],
+  ['abroadWork', 0, 'planMakeupStudyAfterSigning'],
+  ['graduateWork', 1, 'planMakeupStudyAfterSigning'],
+  ['work', 0, 'waitForFridayRide'],
+  ['pickup', 1, 'waitForFridayRide'],
+  ['mortgage', 1, 'meetSpareRoomTenant'],
+  ['debt', 0, 'changeSpendingAfterCardDebt'],
+  ['family', 1, 'studyLanguageWhileCaring'],
+  ['planHighSchoolReentry', 0, 'chooseLiberalArtsCollege'],
+  ['hometownBus', 0, 'learnToCookAtHome'],
+  ['restartBusiness', 0, 'hireAfterRestartingBusiness'],
+]) {
+  const currentPacks = packIdsForExperience(null, id);
+  assert.equal(afterEndScene(id, pick), continuation);
+  assert.deepEqual(nextExperience({ id, pick }, currentPacks, new Set(), new Set([id])),
+    { id: continuation, packId: currentPacks[0] ?? null });
+}
+for (const [id, pick, pack, chapter, chapterPack] of [
+  ['examReturn', 0, 'learning', 'planHighSchoolReentry', 'chooseMajor'],
+  ['examReturn', 1, 'learning', 'planHighSchoolReentry', 'chooseMajor'],
+  ['retrieveNovel', 1, 'schoolLife', 'examReturn', 'learning'],
+  ['studyForNovel', 0, 'schoolLife', 'examReturn', 'learning'],
+  ['mortgage', 0, 'household', 'twoHomes', 'commute'],
+  ['pickupSchool', 1, 'pickup', 'renewAfterschoolCare', null],
+  ['schoolSchedule', 0, 'pickup', 'waitAtSchoolGate', null],
+  ['debt', 1, 'debt', 'dividePayForDebt', null],
+  ['flexShift', 0, 'pickup', 'careWork', 'pickup'],
+  ['seekMoreInterpretingSupport', 0, 'access', 'readHandout', 'access'],
+  ['hireAfterRestartingBusiness', 0, 'debt', 'publish', null],
+  ['studyBetweenChildcare', 0, 'pickup', 'interviewAfterChildcare', 'childcare'],
+  ['stayInSharedRoom', 0, 'renting', 'commuteKeepOrMove', 'moveForCommute'],
+  ['meetSpareRoomTenant', 0, 'household', 'rentRoom', 'renting'],
+  ['changeSpendingAfterCardDebt', 0, 'debt', 'closeSpendingAccounts', null],
+  ['studyLanguageWhileCaring', 0, 'commute', 'jobWithCareTime', 'care'],
+  ['waitAtSchoolGate', 0, null, 'renewAfterschoolCare', null],
+  ['renewAfterschoolCare', 0, null, 'schoolMeal', 'schoolLife'],
+  ['graduateWork', 0, 'chooseMajor', 'startWorkAfterOffer', 'jobGap'],
+]) {
+  assert.equal(afterEndScene(id, pick), null);
+  const currentPacks = packIdsForExperience(pack, id);
+  assert.deepEqual(nextExperience({ id, pick }, currentPacks, new Set(), new Set([id])), { id: chapter, packId: chapterPack });
+  assert.notEqual(nextExperience({ id, pick }, currentPacks, new Set(), new Set([id, chapter]))?.id, chapter);
+}
+const playedRetakes = new Set(['retakeMorning', 'coordinateClashingRetakes', 'planAfterSchoolRetakes',
+  'raiseGraduateExamTarget', 'stayAfterTransfer', 'retakeAfterTransfer', 'reviewBiology']);
+assert.deepEqual(nextExperience({ id: 'reviewBiology', pick: 0 }, ['college'], new Set(['college']), playedRetakes),
+  { id: 'prepareRetakes', packId: 'college' });
+const playedInterpreterAndDorm = new Set(['seekMoreInterpretingSupport', 'readHandout',
+  'acceptDoctoralRoommate', 'filmScreenReaderWithRoommate']);
+assert.deepEqual(nextExperience({ id: 'filmScreenReaderWithRoommate', pick: 0 }, ['access'],
+  new Set(['access']), playedInterpreterAndDorm), { id: 'commuteStudy', packId: 'access' });
+assert.deepEqual(nextExperience({ id: 'weather', pick: 0 }, ['commute'], new Set(), new Set(['weather'])),
+  { id: 'home', packId: 'commute' });
+assert.deepEqual(nextExperience({ id: 'askForPhysicsPaper', pick: 0 }, ['college'], new Set(),
+  new Set(['askForPhysicsPaper'])), { id: 'collegeChange', packId: 'college' });
+const laterRentAlreadyPlayed = new Set(['moveWithRoommateForSafety', 'answerLandlordsMessage']);
+assert.notEqual(nextExperience({ id: 'moveWithRoommateForSafety', pick: 0 }, ['renting'], new Set(),
+  laterRentAlreadyPlayed, new Set(['directRent'])).id, 'subletBeforeYunnan');
+const weekendVisits = { id: 'visits', pick: 0 };
+const previousCommutes = new Set(['settle', 'visits']);
+assert.equal(nextExperience(weekendVisits, ['commute'], new Set(), previousCommutes).id, 'home');
+assert.equal(nextExperience(weekendVisits, ['commute'], new Set(), previousCommutes,
+  new Set(['bj', 'sj'])).id, 'weekly');
+const savedStation = { version: 3, pack: 'campus', path: [start, { pick: 0 }] };
+assert.deepEqual(restore({ privateContent: savedStation }).path, [start, { pick: 0 }, { pick: 0 }]);
+assert.deepEqual(restore({ privateContent: { ...savedStation, playerChoices: true } }).path, savedStation.path);
+
+const gameOpening = [{ jump: 'collegeTime' }, { pick: 1 }];
+assert.equal(storyRoute(gameOpening, false).id, 'uninstallCollegeGames');
+assert.equal(storyRoute([...gameOpening, { pick: 0 }], false).id, 'retakeClasses');
+const oldStudyPath = [...gameOpening, { pick: 0 }, { pick: 1 }];
+const oldStudyLabels = [scenes.collegeTime.choices[1][0], scenes.retakeClasses.choices[0][0],
+  scenes.retakeMorning.choices[1][0]];
+const oldStudySave = { version: 3, pack: 'campusTime', path: oldStudyPath, playerChoices: true,
+  alternateRoute: { id: 'retakeMorning', fork: 2, path: [...gameOpening, { pick: 0 }, { pick: 0 }], closed: false } };
+const restoredStudy = restore({ privateContent: oldStudySave, modelContent: { choices: oldStudyLabels } });
+assert.deepEqual(locate(restoredStudy.path).steps.map(step => step.label),
+  [oldStudyLabels[0], scenes.uninstallCollegeGames.choices[0][0], ...oldStudyLabels.slice(1)]);
+assert.equal(restoredStudy.alternateRoute.fork, 3);
+assert.equal(locate(restoredStudy.alternateRoute.path).id, 'coordinateClashingRetakes');
+const oldFinishedStudy = [...gameOpening, ...Array.from({ length: 5 }, () => ({ pick: 0 }))];
+const restoredJournal = restore({ privateContent: { ...oldStudySave, path: [{ jump: 'courseRefund' }],
+  alternateRoute: null, completed: [{ path: oldFinishedStudy, pack: 'campusTime', alternateRoute: null }] } });
+assert.equal(restoredJournal.completed.length, 1);
+assert.equal(locate(restoredJournal.completed[0].path).steps.length, 7);
+const newStudy = { ...oldStudySave, collegeTimeIncludesGameReset: true, alternateRoute: null,
+  path: [...gameOpening, { pick: 0 }] };
+assert.equal(locate(restore({ privateContent: newStudy }).path).id, 'retakeClasses');
+console.log('Route baseline verified', baseline);
+
+for (const { id: start } of entries) {
+  let next = { id: start, packId: null };
+  const played = new Set();
+  const playedPeople = new Set();
+  const previousPacks = new Set();
+  while (next) {
+    assert.ok(!played.has(next.id), next.id);
+    const path = [{ jump: next.id }];
+    let route = storyRoute(path, false);
+    while (route.id) {
+      path.push({ pick: route.picks[0] });
+      route = storyRoute(path, false);
+    }
+    for (const step of route.steps) {
+      played.add(step.id);
+      playedPeople.add(step.who);
+    }
+    const currentPacks = packIdsForExperience(next.packId, next.id);
+    const candidate = nextExperience(route.steps.at(-1), currentPacks, previousPacks, played, playedPeople);
+    for (const pack of currentPacks) previousPacks.add(pack);
+    next = candidate;
+  }
+  assert.equal(played.size, directory.size, start);
+}
+console.log('Continuous play reaches the full catalog from all directory entries');
