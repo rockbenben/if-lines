@@ -65,6 +65,9 @@ export const people: Record<string, Person> = {
   quitTeacher: ['离职 · 在同一家幼儿园工作十年的答主', 'https://www.zhihu.com/question/2091789808389583318/answer/2098360775173726582', '第一次辞职后，花了几个月才缓过来。后来再换工作时，她先确定住处、留够储备金。'],
   quitJobSearch: ['离职 · 辞职后在招聘网站找工作的答主', 'https://www.zhihu.com/question/2091789808389583318/answer/2104176600933782525', '裸辞两个月后先接了面试即录用的工作。后来再找工作改成在职投递，不到一个月有回音。'],
   moveNearJob: ['租房 · 把通勤放进谈薪的答主', 'https://www.zhihu.com/question/9681816989/answer/106364322314', '新工作做了一个多月后搬家。房租涨了，通勤时间至少缩短一半。'],
+  moveBeforeStarting: ['租房 · 入职前从上海搬到苏州的主播', 'https://www.xiaoyuzhoufm.com/episode/69bcf7c43c625cc5ae48c5f6', '她在入职前签下离公司不远的房子，冒雨搬进新家。搬运中几次被临时加价，后来办完了入职。'],
+  declineLowOffer: ['求职 · 在门店面试后拒绝低薪录用的答主', 'https://www.reddit.com/r/jobs/comments/11k5hj6/comment/jb8ga8g/', '答主拒绝了实际时薪低于招聘广告的门店工作。一周后，另一家公司给了时薪高一倍的录用机会。'],
+  hospitalDaycareAfterFamily: ['家庭 · 把孩子送到医院托班的董武松', 'https://paper.people.com.cn/rmrb/pc/content/202505/30/content_30076327.html', '夫妻都在宜昌工作。岳母要回老家帮农忙，女儿在医院的托育中心上托班，董武松上下班接送。'],
   moveFarForRent: ['租房 · 从市区搬到房山的答主', 'https://zhuanlan.zhihu.com/p/2058850448698824409', '房租每月少付约两千二。地铁时间变长，写下这段经历时开始考虑要不要离开北京。'],
   schoolUniform: ['小学 · 到校服循环驿站取衣服的学生', 'https://zjnews.zjol.com.cn/zjnews/202412/t20241213_30707030.shtml?mode=m2pc', '孩子午休时到学校的循环驿站，领到合身的冲锋衣和棉袄。报道记录到领衣服当天。'],
   groupUniform: ['小学 · 在家长群买旧校服的家长', 'https://news.qq.com/rain/a/20250818A02JS900', '家长在群里低价买了几套校服，拿回家洗过再用。'],
@@ -96,6 +99,7 @@ export const people: Record<string, Person> = {
   schoolCodingLab: ['求学 · 在学校机房练编程的肖婷', 'https://edu.cri.cn/2021-12-06/797d349d-8045-2d39-dac0-24d1947ff3ba.html', '肖婷上五年级时参加了学校创客小组，常在午间去机房练习。她做的游戏获得追梦营云南分营一等奖。'],
   requestSlidesBeforeClass: ['求学 · 提前向老师要课件的朱苓君', 'https://news.fudan.edu.cn/2023/0112/c1247a133737/page.htm', '朱苓君在复旦读社会工作硕士时，用提前要到的课件预习，也请同学转换无法用软件读取的图表。'],
   pitchNextGame: ['独立游戏 · 再次寻找发行商的 Marco Guardia', 'https://www.resetera.com/threads/surviving-2023-a-behind-the-scenes-look-at-the-state-of-the-industry-from-an-indie-studios-perspective.799461/', 'Marco Guardia 为新作签了发行合同，拿到资助后成立小团队。发行商后来停了资助，他重新找资金，到 2023 年底暂停了项目。'],
+  partnerForSandrock: ['独立游戏 · 《沙石镇时光》的帕斯亚团队', 'https://www.focus-entmt.com/en/news/focus-entertainment-partners-up-with-pathea-games-and-becomes-the-publisher-of-my-time-at-sandrock-on-pc', '帕斯亚在抢先体验阶段与 Focus Entertainment 合作发行《沙石镇时光》亚洲以外的 PC 版，随后推出正式版。', [['正式版发售公告', 'https://www.focus-entmt.com/en/news/my-time-at-sandrock-full-release-is-now-live-with-multiplayer-on-pc'], ['帕斯亚的前作主机版更新说明', 'https://www.reddit.com/r/mytimeatportia/comments/mlyppq/'], ['前作的发行和主机移植记录', 'https://pinglestudio.com/cases/my-time-at-portia/']]],
   noCertificate: ['伴侣 · 办了仪式继续共同生活的一对', 'https://huacheng.gz-cmc.com/pages/2025/04/09/4ebe7f5e45b446418b337c5b4f2ecedf.html', '婚礼之后，两人在共同生活中商量决定不领证，后来把这个安排告诉了双方父母。'],
   separateHoliday: ['婚后过年 · 各回自己家的一对', 'https://m.bjnews.com.cn/detail/1773555202019164.html', '两人延续恋爱时谈过的安排。她飞上海见朋友，再坐高铁到泰州陪父母，他留在成都和父母过年。'],
   togetherHoliday: ['婚后过年 · 带两边父母到祖宅的一对', 'https://m.thepaper.cn/newsDetail_forward_26389704', '一家人去了邯郸祖宅过除夕。初一跟着跑亲戚，又碰到了在天津过年时没有经历过的拜年方式。'],
@@ -796,10 +800,13 @@ export const scenes: Record<string, Scene> = {
   },
   acceptQuickOffer: {
     who: 'quitJobSearch',
-    title: '有公司面试后马上录用，还继续等吗？',
-    text: '你拿到一个录用机会，心里对这份工作还没把握。此时距离开始找工作已经过了两个月。',
+    title: '找了一阵工作，接下眼前这份录用吗？',
+    text: '已经找了一阵，眼前终于有份录用，但条件还没到自己原先的期待。先接下来，还是再找？',
+    compareAfter: ['searchAfterQuitting'],
+    passages: { 0: '看投简历两个月、接工作，以及下次在职求职的段落', 1: '看 sixstring480 对门店实际时薪、拒绝及一周后拿到另一份录用的自述' },
     choices: [
-      ['先接下这份工作', 'searchWhileEmployed', '你结束了这一段空档。回想辞职时想自己慢慢挑，最后还是在压力下接了眼前的机会。']
+      ['先接下这份工作', 'searchWhileEmployed', '你结束了这一段空档。回想辞职时想自己慢慢挑，最后还是在压力下接了眼前的机会。'],
+      ['拒绝降了时薪的录用，接着找', null, '一周后，你收到另一份录用，时薪是门店那份的两倍，方向也更接近你想做的工作。', 'declineLowOffer']
     ]
   },
   searchWhileEmployed: {
@@ -822,9 +829,12 @@ export const scenes: Record<string, Scene> = {
   delayCommuteMove: {
     who: 'moveNearJob',
     title: '刚接下工作，先搬还是做一阵再看？',
-    text: '你还没过试用期，担心工作有变化。现在从家里去公司，要先坐一段摩的，再换乘地铁。',
+    text: '新工作离现在的住处远。要在上班前把住处定下来，还是先看看这份工作能不能做下去？',
+    compareAfter: ['negotiateCommute'],
+    passages: { 0: '看谈薪、试用期通勤与搬家后的段落', 1: '看播客单集简介的「跨城找房搬家」，以及随后办入职的段落' },
     choices: [
-      ['先从原住处继续通勤', 'moveCloserToWork', '每天早早出门，路上要换两条地铁线。工作一个多月以后，你已经很难维持这趟往返。']
+      ['先从原住处继续通勤', 'moveCloserToWork', '每天早早出门，路上要换两条地铁线。工作一个多月以后，你已经很难维持这趟往返。'],
+      ['先在苏州签房，搬过去再入职', null, '第一次看中的两套都被别人签走。你又跑一趟苏州，定下离公司近的房子。搬运被临时加价几次，最后还是在入职前搬进去了。', 'moveBeforeStarting']
     ]
   },
   moveCloserToWork: {
@@ -1438,7 +1448,10 @@ export const experiencePacks: Record<string, Pack> = {
 export const choiceConditions: Record<string, string[]> = {
   borrowPC: ['天津的孩子原先要去表哥家才有电脑可用，表哥淘来了一台旧电脑。', '肖婷在云南沧源读五年级，家里没有电脑，学校有机房和创客兴趣小组。'],
   readHandout: ['黄莺拿到的有些材料可以自己转成文本，有些只能请同学口述。', '朱苓君在复旦读社会工作硕士，可以提前联系授课老师，有同学能帮她转换图表。'],
-  publishNextGameAlone: ['旧作曾因发行商违规操作下架。旧作回归后，新作也已做完。', 'Marco Guardia 的首作由 Square Enix 发行，没能收回成本。下一款只有早期原型，还没有团队。'],
+  publishNextGameAlone: ['旧作曾因发行商违规操作下架。旧作回归后，新作也已做完。', 'Marco Guardia 的首作由 Square Enix 发行，没能收回成本。下一款只有早期原型，还没有团队。', '帕斯亚的前作《波西亚时光》由 Team17 发行，主机版更新曾延期。续作《沙石镇时光》已在 Steam 开放抢先体验。'],
+  sendBackAfterRent: ['两边老人轮流帮带了半年，三代同住的房租和生活费都涨了。外公外婆仍能在山东照顾孩子。', '董武松和伴侣都在宜昌上班，帮带孩子的岳母农忙时要回老家。董武松工作的医院在门诊楼旁开了托班。'],
+  acceptQuickOffer: ['辞职后找了两个月，投递和面试大多没有回音。现在这家公司面试后就录用了你。', '答主找想做的工作找了一年左右，也投了门店。直到面试末尾，对方才说实际时薪约 12 美元，低于广告的约 16 美元。'],
+  delayCommuteMove: ['眼下还在试用期，从原住处去公司要先坐摩的，再换地铁。', '主播在上海租住三年，收到苏州的录用时，离入职还有五天。'],
   ceremony: ['双方父母几次提起婚礼，两人愿意办一场简化的聚会。', '两人原本就没打算办婚礼，还是想把领证过程记录下来。', '刘念和伴侣要付装修和蜜月的开销，手里的钱要在几件事之间分配。'],
   campusParcelOfficeClosed: ['西安交大当晚快递站已经关门，校园封闭，出不了校门买被褥。', '晚上七点半到江苏大学。当地还能取件，但你不认识路，也难搬动寄来的物品。'],
   flexShift: ['送完孩子才能开工。服装厂有一个能提前离岗的灵活班组。', '杜蕾的孩子三岁，已经上幼儿园。她准备到化妆品公司返岗，有延时托管可用。'],

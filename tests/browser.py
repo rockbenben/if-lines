@@ -815,6 +815,12 @@ class TrialTests(unittest.TestCase):
              "https://news.fudan.edu.cn/2023/0112/c1247a133737/page.htm"),
             ("工作与转向", "publishNextGameAlone", "只有早期原型", "项目暂停",
              "https://www.resetera.com/threads/surviving-2023-a-behind-the-scenes-look-at-the-state-of-the-industry-from-an-indie-studios-perspective.799461/"),
+            ("伴侣与家庭", "sendBackAfterRent", "岳母农忙时要回老家", "下班再接回家",
+             "https://paper.people.com.cn/rmrb/pc/content/202505/30/content_30076327.html"),
+            ("工作与转向", "acceptQuickOffer", "低于广告的约 16 美元", "一周后，你收到另一份录用",
+             "https://www.reddit.com/r/jobs/comments/11k5hj6/comment/jb8ga8g/"),
+            ("安家与两地生活", "delayCommuteMove", "离入职还有五天", "在入职前搬进去了",
+             "https://www.xiaoyuzhoufm.com/episode/69bcf7c43c625cc5ae48c5f6"),
         ]
         for stage, scene, condition, outcome, source in cases:
             with self.subTest(scene=scene):
@@ -828,6 +834,20 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
+
+    def test_next_game_can_follow_another_team_through_release(self):
+        self.page.goto(PAGE)
+        self.open_entry("工作与转向", "relistGame")
+        self.choose(0)
+        self.advance()
+        option = self.part("options").get_by_role("button", name="为抢先体验中的新作换一家发行伙伴")
+        expect(option).to_contain_text("帕斯亚")
+        option.click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("11 月 2 日推出正式版")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link", name="正式版发售公告")).to_have_attribute(
+            "href", "https://www.focus-entmt.com/en/news/my-time-at-sandrock-full-release-is-now-live-with-multiplayer-on-pc")
 
     def test_registration_travel_shows_the_person_change_and_its_own_source(self):
         self.page.goto(PAGE)

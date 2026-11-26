@@ -79,7 +79,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 91, packScenes: 233,
-  directory: 274, endings: 474, prefixes: 1104 });
+  directory: 274, endings: 482, prefixes: 1112 });
 
 for (const [id, person] of [
   ['takeKitten', 'kittenFoster'],
@@ -94,7 +94,9 @@ for (const [id, person] of [
   ['sendGraduateAwardHome', 'fundPrototypeTests'],
   ['borrowPC', 'schoolCodingLab'],
   ['readHandout', 'requestSlidesBeforeClass'],
-  ['publishNextGameAlone', 'pitchNextGame'],
+  ['sendBackAfterRent', 'hospitalDaycareAfterFamily'],
+  ['acceptQuickOffer', 'declineLowOffer'],
+  ['delayCommuteMove', 'moveBeforeStarting'],
 ]) {
   const opening = [{ jump: id }];
   assert.deepEqual(locate(opening).picks, [0, 1], id);
@@ -104,6 +106,27 @@ for (const [id, person] of [
   assert.equal(afterEndScene(id, 1), null, id);
   assert.equal(scenes[id].nextChapter?.[1], undefined, id);
   assert.ok(scenes[id].passages?.[1], id);
+}
+const newGame = [{ jump: 'publishNextGameAlone' }];
+assert.deepEqual(locate(newGame).picks, [0, 1, 2]);
+for (const [pick, person] of [[1, 'pitchNextGame'], [2, 'partnerForSandrock']]) {
+  const alternate = locate([...newGame, { pick }]);
+  assert.equal(alternate.steps[0].who, person);
+  assert.equal(alternate.id, null);
+  assert.equal(afterEndScene('publishNextGameAlone', pick), null);
+  assert.ok(scenes.publishNextGameAlone.passages?.[pick]);
+}
+for (const [previous, id, continuation] of [
+  ['rentForThree', 'sendBackAfterRent', null],
+  ['searchAfterQuitting', 'acceptQuickOffer', 'searchWhileEmployed'],
+  ['negotiateCommute', 'delayCommuteMove', 'moveCloserToWork'],
+]) {
+  const branch = [{ jump: previous }, { pick: 0 }];
+  assert.equal(locate(branch).id, id);
+  assert.deepEqual(locate(branch).picks, [0, 1], id);
+  assert.equal(locate([...branch, { pick: 0 }]).id, continuation, id);
+  const alternate = locate([...branch, { pick: 1 }]).steps.at(-1);
+  assert.notEqual(alternate.who, alternate.following, id);
 }
 assert.equal(locate([{ jump: 'borrowPC' }, { pick: 0 }]).id, 'tryContest');
 assert.deepEqual(locate([{ jump: 'blindHighSchool' }, { pick: 0 }]).picks, [0, 1]);
