@@ -111,8 +111,8 @@ export const people: Record<string, Person> = {
   writer: ['工作和创作 · 辞掉前台的编剧', 'https://m.jiemian.com/article/4851303.html', '俱乐部邀请她做小编剧后，她辞掉前台工作。其后一段时间依靠母亲帮忙付房租和生活费，继续写段子和上台。'],
   kitchen: ['工作和照护 · 离职后接厨活的人', 'https://huacheng.gz-cmc.com/pages/2023/01/30/56243d54b85241dcacb7e3c9c7d2b67a.html', '父亲还需要自己照顾，她和伴侣商量后离开原工作。午间去做两小时厨活，常到下午两点以后才顾得上吃自己的饭。'],
   selfPublish: ['创作 · 自主发行的小团队', 'https://eastshade.com/postmortem-eastshade/', '团队自己安排发售，请外部伙伴做公关和移植。发布前暴雪停电，恢复供电后才赶在发售前传上最新版本。'],
-  simpleWedding: ['结婚 · 先登记后来简办仪式的一对', 'https://www.zaobao.com.sg/news/china/story20240505-3491610?ai-allowed=1', '两人登记后原本没打算办婚礼。父母多次催促后，他们商量办一场简约婚礼，省去堵门、接亲和闹洞房。'],
-  photoWedding: ['结婚 · 登记日只请跟拍的一对', 'https://www.zaobao.com.sg/news/china/story20240505-3491610?ai-allowed=1', '两人领证当天请人拍摄从民政局领证的过程，作为仪式记录。受访时说原本就没打算办婚礼。'],
+  simpleWedding: ['结婚 · 先登记后来简办仪式的一对', 'https://www.zaobao.com.sg/news/china/story20240505-3491610', '两人登记后原本没打算办婚礼。父母多次催促后，他们商量办一场简约婚礼，省去堵门、接亲和闹洞房。'],
+  photoWedding: ['结婚 · 登记日只请跟拍的一对', 'https://www.zaobao.com.sg/news/china/story20240505-3491610', '两人领证当天请人拍摄从民政局领证的过程，作为仪式记录。受访时说原本就没打算办婚礼。'],
   travelAfterRegistration: ['结婚 · 领证后去旅行的刘念', 'https://m.thepaper.cn/newsDetail_forward_20382169', '刘念和伴侣把钱留给装修和旅行。两人在陕西领证，第二天飞往杭州，旅行了两周。'],
   schoolCodingLab: ['求学 · 在学校机房练编程的肖婷', 'https://edu.cri.cn/2021-12-06/797d349d-8045-2d39-dac0-24d1947ff3ba.html', '肖婷上五年级时参加了学校创客小组，常在午间去机房练习。她做的游戏获得追梦营云南分营一等奖。'],
   requestSlidesBeforeClass: ['求学 · 提前向老师要课件的朱苓君', 'https://news.fudan.edu.cn/2023/0112/c1247a133737/page.htm', '朱苓君在复旦读社会工作硕士时，用提前要到的课件预习，也请同学转换无法用软件读取的图表。', [['入职后上第一堂课的报道', 'https://www.globalpeople.com.cn/waphtml/channel/166/118848.html']]],
@@ -120,7 +120,7 @@ export const people: Record<string, Person> = {
   pitchNextGame: ['独立游戏 · 再次寻找发行商的 Marco Guardia', 'https://www.resetera.com/threads/surviving-2023-a-behind-the-scenes-look-at-the-state-of-the-industry-from-an-indie-studios-perspective.799461/', 'Marco Guardia 为新作签了发行合同，拿到资助后成立小团队。发行商后来停了资助，他重新找资金，到 2023 年底暂停了项目。'],
   partnerForSandrock: ['独立游戏 · 《沙石镇时光》的帕斯亚团队', 'https://www.focus-entmt.com/en/news/focus-entertainment-partners-up-with-pathea-games-and-becomes-the-publisher-of-my-time-at-sandrock-on-pc', '帕斯亚在抢先体验阶段与 Focus Entertainment 合作发行《沙石镇时光》亚洲以外的 PC 版，随后推出正式版。', [['正式版发售公告', 'https://www.focus-entmt.com/en/news/my-time-at-sandrock-full-release-is-now-live-with-multiplayer-on-pc'], ['帕斯亚的前作主机版更新说明', 'https://www.reddit.com/r/mytimeatportia/comments/mlyppq/'], ['前作的发行和主机移植记录', 'https://pinglestudio.com/cases/my-time-at-portia/']]],
   noCertificate: ['伴侣 · 办了仪式继续共同生活的一对', 'https://huacheng.gz-cmc.com/pages/2025/04/09/4ebe7f5e45b446418b337c5b4f2ecedf.html', '婚礼之后，两人在共同生活中商量决定不领证，后来把这个安排告诉了双方父母。'],
-  separateHoliday: ['婚后过年 · 各回自己家的一对', 'https://m.bjnews.com.cn/detail/1773555202019164.html', '两人延续恋爱时谈过的安排。她飞上海见朋友，再坐高铁到泰州陪父母，他留在成都和父母过年。'],
+  separateHoliday: ['婚后过年 · 各回自己家的一对', 'https://m.bjnews.com.cn/detail/1773555202019164.html', '两人延续恋爱时谈过的安排。她飞上海，计划见完朋友再坐高铁到泰州，他留在成都和父母过年。'],
   togetherHoliday: ['婚后过年 · 带两边父母到祖宅的一对', 'https://m.thepaper.cn/newsDetail_forward_26389704', '一家人去了邯郸祖宅过除夕。初一跟着跑亲戚，又碰到了在天津过年时没有经历过的拜年方式。'],
   twoPeople: ['共同生活 · 维持两人生活的一对', 'https://www.thepaper.cn/newsDetail_forward_10445301', '两人维持不生育的选择。受访者从三十岁开始关注养老机构，并开了一个账户每月存钱。'],
   reconsider: ['共同生活 · 重新考虑生育的受访者', 'https://www.huxiu.com/article/4828686.html', '她原先选择不生，旅行和养狗是日常。亲人和宠物离世后，她重新考虑，后来选择生育。'],
@@ -329,6 +329,7 @@ export const scenes: Record<string, Scene> = {
     who: 'commuteMoveNear',
     title: '搬到新住处后，下班怎样回来？',
     text: '主卧租下后，新公司的距离不到四公里。坐公交只要约十五分钟，走回去也可行。',
+    passages: { 0: '看界面新闻张圆口述末尾，新单位不到四公里、上班公交十五分钟及下班走路锻炼' },
     choices: [
       ['上班坐公交，下班有时走回家', null, '你把下班的这段路当成锻炼。多付了房租，回家时也多了一种自己能安排的走法。']
     ]
@@ -338,6 +339,10 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['moveAgainWithNewJob'],
     title: '同住后再找房，先顾通勤还是多留些空间？',
     text: '已经住在一起，下次租房还是要算两个人的上班路。要留给家里多少空间，也会影响选哪里。',
+    passages: {
+      0: '看狗空蓝自述「通勤五」开头，搬到石佛营附近及两人分别上班的用时',
+      1: '看三联采访第 3 节末尾，添了孩子、老人帮忙后换到更远更大的住处及丽君的通勤',
+    },
     choices: [
       ['一起搬到石佛营附近，兼顾双方通勤', 'busAfterFootPain', '对象骑车约二十五分钟到公司，你地铁加骑行通常要四十五分钟左右。'],
       ['到离市区更远的地方，租一套更大的房', 'getPickedUpAfterOvertime', '房子更大，房租还低了一点。你上班要先骑电动车再乘地铁，往返约一百分钟。', 'roomForChildcare']
@@ -347,6 +352,7 @@ export const scenes: Record<string, Scene> = {
     who: 'commuteMoveTogether',
     title: '脚疼时，地铁加骑行这条路还怎么走？',
     text: '搬到石佛营后，你因运动过量脚疼。平时那条通勤路线需要不少步行，现在得找另一条路。',
+    passages: { 0: '看狗空蓝自述「通勤五」末尾，脚底不适后改坐公交，约五十五分钟且大多没有堵车' },
     choices: [
       ['改坐公交去公司', null, '公交大概五十五分钟，比平时的路线慢一点。你那段时间搭车，大多没遇到堵车。']
     ]
@@ -355,9 +361,10 @@ export const scenes: Record<string, Scene> = {
     who: 'roomForChildcare',
     title: '住得更远，加班太晚怎么回来？',
     text: '换到更大的房子后，老人可以一起住、搭手带孩子。你平日骑车接地铁，有时又要加班到很晚。',
-    actionLabels: { 0: '加班太晚时，让伴侣来接' },
+    actionLabels: { 0: '加班太晚时，由伴侣接你回家' },
+    passages: { 0: '看三联采访第 3 节末尾，丽君平时骑电动车接地铁，亮亮有时在她加班太晚后去接她' },
     choices: [
-      ['加班太晚时，由亮亮来接', null, '平日还是骑电动车接地铁。偶尔加班到很晚，伴侣可以来接你。']
+      ['加班太晚时，由亮亮来接', null, '平日还是骑电动车接地铁。有时加班太晚，伴侣会来接你。']
     ]
   },
   startWorkAfterOffer: {
@@ -515,6 +522,7 @@ export const scenes: Record<string, Scene> = {
     who: 'commuteStayEast',
     title: '去新公司，原来的换乘线路怎么改？',
     text: '起点仍是东五环附近的合租房。旧的地铁换乘路线是去上一家公司的，现在得重新接上新地点。',
+    passages: { 0: '看界面新闻小周口述末尾，换公司但没搬家，改用共享单车接地铁六号线、八号线再转公交' },
     choices: [
       ['骑共享单车接地铁，换线后再转公交', null, '先到 6 号线，再换 8 号线，之后还要坐一段公交。换工作后单程仍在一个小时以上。']
     ]
@@ -524,7 +532,10 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['commuteAfterJobChange'],
     title: '和伴侣住到松江后，上班一起开车还是各走各的？',
     text: '住下来以后，工作地点决定了每天怎么出门。双方公司离得近可以同行，也有人靠地铁去市区上班。',
-    passages: { 1: '看新闻晨报顾筝原报第 7 版后半，艾猛介绍从泗泾到陆家嘴的日常通勤。' },
+    passages: {
+      0: '看南方周末金萱口述后半，第二份工作地点离丈夫的公司很近，两人一起开车通勤',
+      1: '看新闻晨报顾筝原报第 7 版后半，艾猛介绍从泗泾到陆家嘴的日常通勤。'
+    },
     choices: [
       ['和丈夫一起开车通勤', 'takeNextJobNearJingan', '你和丈夫的公司离得近，平日可以一起开车。之后你又遇到了一次换工作的机会。'],
       ['平日从泗泾坐 9 号线，再换乘去陆家嘴', 'rerouteAfterSijingClosure', '地铁通勤要一个多小时。一个早晨，没出门就收到同事的消息，常坐的区段因结冰停运。', 'sijingMetro']
@@ -535,6 +546,10 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['shareSongjiangCar'],
     title: '已经走过长通勤，下一份工作选在哪里？',
     text: '继续往市区找工作，可能有更高的收入。把工作找回离家近的地方，生活和上班的安排也会变。',
+    passages: {
+      0: '看南方周末金萱口述后半，换到静安寺附近的第三家公司及薪资、通勤时间的变化',
+      1: '看南方周末采访转载中汪家昊多次面试金山公司，到二〇二〇年结婚时决定回去',
+    },
     choices: [
       ['跳到静安寺附近的第三家公司', 'buyInSongjiangAndReturnOnWeekends', '月薪涨到一万多，单程通勤约一小时。你说七点半起床仍来得及，比从金山出远门时宽松。'],
       ['把求职地点放回金山，去面试本地公司', 'liveWithSpouseInJinshan', '你面过不少金山的公司。到 2020 年结婚时，你终于决定把工作和住处一起搬回金山。', 'workInJinshanAgain']
@@ -544,6 +559,7 @@ export const scenes: Record<string, Scene> = {
     who: 'commuteSongjiang',
     title: '在市区上班后，工作日和周末住哪里？',
     text: '夫妻俩原来在松江租房。两个人上班和孩子上学的安排，都要在安家时一起考虑。',
+    passages: { 0: '看南方周末金萱段落末尾，夫妻为了上班和孩子上学在松江买房，平日与周末分开安排' },
     choices: [
       ['在松江买房过工作日，周末再回金山', null, '工作日孩子留在金山，由父母照看。到了周末，夫妻俩也回金山生活。']
     ]
@@ -552,6 +568,7 @@ export const scenes: Record<string, Scene> = {
     who: 'workInJinshanAgain',
     title: '结婚后在金山工作，住处怎么安排？',
     text: '以前在市区换过几份工作，时而住在公司附近，时而回朱泾镇的家。现在可以和妻子在金山同住。',
+    passages: { 0: '看南方周末采访转载中汪家昊结婚回金山与妻子同住，单程半小时与到手工资的段落' },
     choices: [
       ['回金山和妻子同住，从家出发上班', null, '通勤缩到单程约半小时，也不必再在市区租房。每月到手约六千元，比在市区挣得最多时少一些。']
     ]
@@ -755,6 +772,10 @@ export const scenes: Record<string, Scene> = {
     title: '上班路太长，换住处还是换走法？',
     text: '想省房租，住处就离公司远，早上要换好几段交通。要少花钱，还是少在路上耗一段？',
     chapterOpening: '北京昌平，一位租客住在合租房，上下班来回要两个半小时。靠近公司有间更小的房，每月要多花七百元。\n搬近一些，还是留在便宜的住处，先从交通上想办法？',
+    passages: {
+      0: '看界面新闻第 3 位受访者张圆讲搬到海淀、房租由一千一涨到一千八以及一趟公交上班',
+      1: '看界面新闻第 4 位受访者小周讲在东五环合租、望京房租偏高，以及冬天坐十元电三轮去地铁站',
+    },
     choices: [
       ['多付一笔房租，搬近公司', 'moveAgainWithNewJob', '你从昌平搬去了海淀。房间更小，月租从一千一到一千八，上班只要坐一趟公交。'],
       ['保留合租住处，先换去地铁站的交通', 'commuteAfterJobChange', '望京附近房租太高，你继续住在东五环附近。冬天共享单车少了，你改付十元坐电三轮接地铁，上班路还是要一个多小时。', 'commuteStayEast']
@@ -766,6 +787,10 @@ export const scenes: Record<string, Scene> = {
     title: '已经搬近公司一次，下一间房还要选在公司附近吗？',
     text: '你已经有过一段住在公司附近的日子。生活安排又变了，重新找住处时，短通勤还是唯一标准吗？',
     chapterOpening: '北京，一位租客换了工作，收入涨了，想在新公司附近换间大一些的主卧。也有人已经住得离公司很近，重新找房是想和伴侣住到一起。',
+    passages: {
+      0: '看界面新闻张圆口述末尾，换工作后收入增加、换租三千一百元主卧及离新公司不到四公里',
+      1: '看狗空蓝自述「通勤四」，离开光熙门附近的房子，搬到传媒大学附近与伴侣同住',
+    },
     choices: [
       ['提高租金预算，换到大一点的主卧', 'walkFromCloserRoom', '你继续选在离公司不远的地方，新房间每月三千一。'],
       ['搬去和伴侣同住，接受上班路变长', 'findHomeForBoth', '你离开了离公司约二十分钟的房子，搬到伴侣住的小区。你的通勤回到约一小时。', 'commuteMoveTogether']
@@ -776,6 +801,10 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['commuteKeepOrMove'],
     title: '换工作时，要连住处一起换掉吗？',
     text: '前一份工作已经走过一段长通勤，之前靠换乘把路撑下来。现在工作要变，住处、租金和上班路线又要一起算。',
+    passages: {
+      0: '看界面新闻小周口述末尾，所在公司欠薪两个月、换到区块链创业公司但没搬家',
+      1: '看南方周末金萱口述后半，从金山开往市区的通勤结束、辞职后和丈夫搬到松江租房',
+    },
     choices: [
       ['接受新工作，继续住在原处', 'rebuildEastCommute', '工资比原先高，合租的起点保留下来。去新公司的路要重新排。'],
       ['辞职后和伴侣搬去更靠近市区的松江租房', 'shareSongjiangCar', '你离开了住了多年的金山区。之后靠之前的经历找到第二份工作，地点离丈夫公司很近。', 'commuteSongjiang']
@@ -891,6 +920,7 @@ export const scenes: Record<string, Scene> = {
     title: '新工作离家远，谈薪时要把通勤算进去吗？',
     text: '上份工作单程一个半小时，一个多月就撑不住了。这次面试前你先查地图，真要搬家，开销也得算进去。',
     chapterOpening: '去面试前，一位求职者先打开了地图。上一份工作单程要一个半小时，做了一个多月就撑不住了。\n这家公司也离家远，搬过去要多花的钱，该不该在谈薪时说？',
+    passages: { 0: '看童先生谈面试前查通勤、把距离用作谈薪条件、接下录用后因试用期顾虑先不搬' },
     choices: [
       ['谈薪时把通勤和搬家成本提出来', 'delayCommuteMove', '公司给出了你能接受的报价。你接了工作，但还在顾虑试用期，住处没立即定。']
     ]
@@ -900,7 +930,7 @@ export const scenes: Record<string, Scene> = {
     title: '刚接下工作，先搬还是做一阵再看？',
     text: '新工作离现在的住处远。要在上班前把住处定下来，还是先看看这份工作能不能做下去？',
     compareAfter: ['negotiateCommute'],
-    passages: { 0: '看谈薪、试用期通勤与搬家后的段落', 1: '看播客单集简介的「跨城找房搬家」，以及随后办入职的段落' },
+    passages: { 0: '看童先生说先从原住处出发、坐摩的换地铁和工作一个多月后无法继续通勤的段落', 1: '看播客单集简介的「跨城找房搬家」，以及随后办入职的段落' },
     choices: [
       ['先从原住处继续通勤', 'moveCloserToWork', '每天早早出门，路上要换两条地铁线。工作一个多月以后，你已经很难维持这趟往返。'],
       ['先在苏州签房，搬过去再入职', null, '第一次看中的两套都被别人签走。你又跑一趟苏州，定下离公司近的房子。搬运被临时加价几次，最后还是在入职前搬进去了。', 'moveBeforeStarting']
@@ -910,6 +940,7 @@ export const scenes: Record<string, Scene> = {
     who: 'moveNearJob',
     title: '这段路撑了一个多月，愿意多付房租吗？',
     text: '继续住在原处可以少花房租，但每天来回所耗的时间已经影响到你。',
+    passages: { 0: '看童先生说通勤一个多月后搬家，房租上涨与用时至少减半的段落' },
     choices: [
       ['搬到离工作更近的住处', null, '每月房租涨了不少，通勤时间至少缩短了一半。']
     ]
@@ -920,6 +951,7 @@ export const scenes: Record<string, Scene> = {
     guidedTitle: '房山的房租低，上班却更远',
     text: '你在北京工作，结婚后租了两居。两年下来，房租花了十三万多。房山有便宜不少的两居，路上要多花时间。',
     chapterOpening: '一对在北京租两居的夫妻算了笔账，两年房租花了十三万多。房山也有两居，一个月能省两千多，上班的路却要走得更久。',
+    passages: { 0: '看《北漂十年，我从三环一步步搬到六环房山》中两处两居室的月租价格和搬家后的通勤' },
     choices: [
       ['把家搬到六环房山', null, '月租从五千五降到三千三，每月留下约两千二。通勤却长了不少，你开始重新考虑要不要留在北京。']
     ]
@@ -1091,6 +1123,10 @@ export const scenes: Record<string, Scene> = {
     title: '领证和结婚仪式，想先做哪一步？',
     text: '两个人准备共同生活。有一对先去登记，觉得仪式可以以后再说。另一对早就安排了婚礼，登记这件事仍在商量。',
     chapterOpening: '两个人商量登记，双方父母也关心婚礼怎么安排。也有一对已经定了婚礼，领证的日子还没商量好。',
+    passages: {
+      0: '看《联合早报》开头，冯琳芮谈领证后一直没打算办婚礼，以及父母后来催促',
+      1: '看「无证婚姻」一节开头，宋怡回忆买房装修、筹备并办完婚礼，以及那时还没领证',
+    },
     choices: [
       ['先领证，仪式以后再考虑', 'ceremony', '登记先办完了，但双方父母还是关心有没有婚礼。这件事过了一阵又被提起来。'],
       ['先办仪式，登记的事两个人再谈', 'afterCeremony', '宾客看到的是婚礼。仪式结束以后，你们还得自己商量登记和怎么向家里开口。', 'noCertificate']
@@ -1101,10 +1137,14 @@ export const scenes: Record<string, Scene> = {
     title: '已经领证，想给仪式留多大地方？',
     text: '你们原来打算领了证就算结婚，没有把传统婚礼排进计划。\n家里人盼着办一场，你们也想给这一天留点记录。办到哪一步，要两个人商量。',
     compareAfter: ['marriage'],
-    passages: { 2: '看刘念讲述两人把钱留给装修和蜜月，以及圣诞节领证后出发旅行的段落' },
+    passages: {
+      0: '看冯琳芮反复同父母和婚庆公司沟通，删掉接亲、堵门等流程，在鞍山简办婚礼的段落',
+      1: '看杨子羽谈只请跟拍摄像师记录民政局领证过程和希望保留休息时间的段落',
+      2: '看刘念讲述两人把钱留给装修和蜜月，以及圣诞节领证后出发旅行的段落',
+    },
     choices: [
       ['和父母商量，办一场简单婚礼', null, '家人有机会到场，你们省掉接亲、堵门等流程，还是给这一天留了一场聚会。'],
-      ['只请人跟拍领证当天', null, '摄像师记录了去民政局的过程。领证的照片留下了，也没有为了筹办婚礼另占一大块休息时间。', 'photoWedding'],
+      ['只请人跟拍领证当天', null, '摄像师拍下了两人在民政局办理登记的过程。这段影像就成了你们的仪式记录。', 'photoWedding'],
       ['省下婚宴，领证后去旅行', null, '你们在陕西登记，第二天就飞往杭州，旅行了两个星期。', 'travelAfterRegistration']
     ]
   },
@@ -1112,8 +1152,9 @@ export const scenes: Record<string, Scene> = {
     who: 'separateHoliday',
     title: '两边父母都想见你们，过年回哪家？',
     text: '两边父母住在不同地方，过年都想见你们。\n能不能一起走，要把值班、路上的时间和长辈的安排放在一起算。',
+    passages: { 0: '看「各回各家，各找各妈」开头，米妮从成都飞上海、计划转高铁回泰州，丈夫留在成都过年' },
     choices: [
-      ['两个人各回自己父母家', null, '你绕去上海见朋友，再坐高铁回泰州。伴侣留在成都陪父母，两个人分别过节。'],
+      ['两个人各回自己父母家', null, '你从成都飞上海，计划见完朋友再坐高铁回泰州。伴侣留在成都陪父母。'],
       ['带自己父母一起去伴侣老家', null, '两家人一起到了邯郸的祖宅。你们能一起吃除夕饭，第二天还要跟着伴侣学当地的拜年礼节。', 'togetherHoliday']
     ]
   },
@@ -1355,7 +1396,8 @@ const [separateLabel, separateNext, separateResult] = scenes.holiday.choices[0];
 const [videoLabel, videoNext, videoResult] = scenes.firstHoliday.choices[0];
 scenes.firstHoliday.choices.push([separateLabel, separateNext, separateResult, 'separateHoliday']);
 scenes.holiday.choices.push([videoLabel, videoNext, videoResult, 'videoHoliday'], scenes.firstHoliday.choices[2]);
-scenes.holiday.passages = { ...scenes.holiday.passages, 3: scenes.firstHoliday.passages?.[2] };
+scenes.firstHoliday.passages = { ...scenes.firstHoliday.passages, 3: scenes.holiday.passages?.[0] };
+scenes.holiday.passages = { ...scenes.holiday.passages, 2: scenes.firstHoliday.passages[0], 3: scenes.firstHoliday.passages[2] };
 
 export const entryGroups: [name: string, ids: string[]][] = [
   ["童年与小学", ["homeRadio", "playOutside", "textbook", "borrowPC", "submitCodingCampGame", "uniform", "pickupSchool", "schoolMeal", "mealAtSchool", "schoolSchedule", "waitAtSchoolGate", "renewAfterschoolCare"]],
@@ -1636,7 +1678,7 @@ export const experiencePacks: Record<string, Pack> = {
   }
 };
 export const choiceConditions: Record<string, string[]> = {
-  gradExam: ['白天要上班，主要靠下班后和周末。', '在职备考已拖了一段时间，辞职后可用整块白天复习。'],
+  gradExam: ['白天要上班，主要靠下班后和周末。', '毕业三年，想过边工作边备考，但一直没找到合适的办法。'],
   twoHomes: ['深圳城中村每月租金两千八，惠州房贷六千。', '已经摇到了深圳车牌，惠州的房子也能入住。'],
   reconnect: ['六年没有联络，正好遇到对方生日。', '毕业后五年没有联络。婚期已定，你从其他同学那里问到了室友的号码。'],
   afterPhD: ['已经做过实习，也在准备硕士答辩。', '打算换研究方向，需要重新找合适的项目。'],
@@ -1690,19 +1732,19 @@ export const choiceConditions: Record<string, string[]> = {
   payInternRent: ['在杭州只租三个月，房东把月租从一千提到一千五。你手里有上一份实习攒下的钱。', '在广州实习，和室友按月住一间酒店标间。酒店把月租从三千九提到四千五。'],
   takeKitten: ['两名学生送来一只还走不稳的小猫。', '流浪母猫在院子里生了五只，你可以先照看这窝小猫。'],
   pregnantCommute: ['怀孕初期已有身体不适，复诊时医生让你停下来休息。', '从深圳龙岗去南山上班，有一条经过多个区的高快巴士线路。'],
-  careHomeRoom: ['女儿平时会来帮忙。你希望吃穿安排方便些，院里有单间可住。', '两个儿子都在外地。邻居曾帮你叫过急救，青岛当地可签约居家养老服务。'],
+  careHomeRoom: ['你希望吃穿方便些，也不想让女儿操劳。院里有单间可住，你能预付两年的费用。', '两个儿子都在外地。邻居曾帮你叫过急救，青岛当地可签约居家养老服务。'],
   jobAfterRetakeExam: ['你的英语离报考专业的分数线差一分。春招已开始，校就业中心还开着求职群。', '你第一次考川大失利，写毕业论文时重新明确了自己想做语言文字研究。'],
   leave: ['你下班后在做手机游戏。', '已有小编剧邀约，辞职会失去前台的固定工资。', '电商工作做了一年多，想先留时间学街舞。'],
   rail: ['原来五点半下班，还能赶上六点半那趟。现在合适的晚班车只在周五和周日开。', '从十堰去襄阳，还有能赶上上班的普速车。'],
   schoolTrack: ['你试过数字媒体，原本就有兴趣。', '在旅游专业试读一周，发现专业课没跟上。'],
   examAccess: ['你事先了解到当年可以申请考试便利。', '你还没有收到过关于延时申请的信息。'],
   abroadWork: ['手里有在日本做过的美妆内容。', '在英国纽卡斯尔大学毕业，准备回国就业。'],
-  afterHometown: ['隔壁城区有岗位，还能坐跨市公交。', '你以前在大城市工作过，也能再去找机会。'],
+  afterHometown: ['隔壁城区有岗位，还能坐跨市公交。', '两次国考没通过，重庆的过渡工作又占了休息和备考时间。你以前在北京工作过。'],
   rentRoom: ['刚辞职，身边有能一起分摊的固定室友。', '病休期间收入少了，房东有空出来的次卧。', '工作常要出门跑采访，回家还得有地方写稿。'],
   mortgage: ['手里能拨出一笔积蓄。', '收入不稳，家里有一间空着的次卧。'],
   debt: ['父母还有可能帮你一起处理欠款。', '你可以转到销售岗试着提高收入。'],
   careWork: ['外婆膝盖不好，伴侣能四点半下班。', '你们已经试过轮班，也有老人能帮上一阵。', '孩子要送去上学，可你现在的工作得早到。'],
-  latePartner: ['在相亲角认识的伴侣愿意先一起住。', '你还有店在经营，也有打算留给子女的房子。'],
+  latePartner: ['你曾常去相亲角，后来认识了现任男友，两人愿意一起生活。', '你还有店在经营，也有打算留给女儿的房子。'],
   elderTrust: ['前妻是紧急联系人，平时有社区志愿者上门。', '亲属愿意一起谈，社区律师可以帮忙。'],
   hometownIncome: ['你还能留在县城准备考试。', '手里有一间可以动手改造的老房，可以试着接拍摄商单。'],
   signPublisher: ['合同写明交付失败会失去知识产权。', '你之前把试玩片段发到了网上。'],
