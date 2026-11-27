@@ -600,13 +600,15 @@ function captureProgress(): JourneyProgress {
   return { ...copyExperience(state), closed: state.closed, completed: state.completed.map(copyExperience) };
 }
 
-function rewindToChoice(index: number, onAlternate: boolean) {
-  const alternate = onAlternate ? state.alternateRoute : null;
+function rewindToChoice(index: number, onAlternate: boolean, onSaved = false) {
+  const progress = onSaved ? state.returnPoint : state;
+  if (!progress) return;
+  const alternate = onAlternate ? progress.alternateRoute : null;
   if (onAlternate && !alternate) return;
-  let segment = state.completed.length;
-  let experience: Experience = state;
+  let segment = progress.completed.length;
+  let experience: Experience = progress;
   if (!onAlternate) {
-    for (const [segmentIndex, earlier] of state.completed.entries()) {
+    for (const [segmentIndex, earlier] of progress.completed.entries()) {
       const count = locate(earlier.path).steps.length;
       if (index < count) {
         segment = segmentIndex;
@@ -622,18 +624,44 @@ function rewindToChoice(index: number, onAlternate: boolean) {
   const prefix = sourcePath.slice(0, step.position);
   if (locate(prefix).id !== step.id) return;
 
-  if (!state.returnPoint) {
+  if (onSaved || !state.returnPoint) {
     state.returnPoint = captureProgress();
-    state.replaying = true;
+    state.replaying = !onSaved || !state.replaying;
   }
-  state.completed = state.completed.slice(0, segment);
-  state.path = prefix;
-  state.pack = experience.pack;
+  openEarlierScene(prefix, experience.pack, progress.completed.slice(0, segment));
+}
+
+function openEarlierScene(path: RoutePath, packId: string | null, completed: Experience[]) {
+  state.completed = completed;
+  state.path = path;
+  state.pack = packId;
   state.closed = false;
   state.alternateRoute = null;
   canvasMapOpen.value = false;
   clearFlowMotion();
   updateRoute();
+}
+
+function enterRecordedVisit(index: number) {
+  const visit = state.visits[index];
+  if (!visit) return;
+  const path = visit.chosen ? visit.path.slice(0, -1) : [...visit.path];
+  if (!locate(path).id) return;
+  const prefixKey = JSON.stringify(path);
+  if (!state.closed && prefixKey === JSON.stringify(state.path)) {
+    closeCanvasMap();
+    return;
+  }
+  const live = [...state.completed, state];
+  const segment = live.findIndex(({ path: candidate }) => JSON.stringify(candidate.slice(0, path.length)) === prefixKey);
+  if (!state.returnPoint) {
+    state.returnPoint = captureProgress();
+    state.replaying = true;
+  }
+  const previous = visit.previousPath;
+  const completed = segment >= 0 ? state.completed.slice(0, segment)
+    : previous && !locate(previous).id ? [{ path: [...previous], pack: null, alternateRoute: null }] : [];
+  openEarlierScene(path, live[segment]?.pack ?? null, completed);
 }
 
 function switchSavedProgress() {
@@ -773,7 +801,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         </button>
       </div>
       <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-      <div class="options track-options" data-part="options" aria-label="选择开局">
+      <div class="options track-options" data-part="options" aria-label="从哪一幕开始">
         <ChoiceCard v-for="[id, label, detail] in trackPack.tracks" :key="id" variant="track" :label="label"
           :badge="trackStages.length > 1 ? entryById.get(id)?.stage : undefined"
           :detail="detail" @click="startRoute(trackPackId, id)" />
@@ -933,6 +961,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           @branch="switchChoice"
           @switch-route="switchRoute"
           @rewind="rewindToChoice"
+          @enter-visit="enterRecordedVisit"
           @resume-saved="switchSavedProgress"
         />
 

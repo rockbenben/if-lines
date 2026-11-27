@@ -17,7 +17,11 @@ const query = computed(() => search.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
 const featuredIds = ['campus', 'childcare', 'college'];
-const illustratedPacks = new Set(['campus', 'campusTime']);
+const packOpenings: Record<string, string> = {
+  campus: '准室友和你坐同一班车，家里却想把你送到学校。',
+  childcare: '产假结束要返岗。找人接手、请长辈帮忙，还是自己带？',
+  college: '重修和必修课撞在一起，想转系又有资格门槛。',
+};
 
 const packsByStage = entryGroups
   .map(([title]) => ({
@@ -72,22 +76,8 @@ function submitSearch() {
   }
 }
 
-function entryDetail(id: string, stageName?: string) {
-  return [stageName, scenes[id].choices.length === 1 ? '亲历' : null].filter(Boolean).join(' · ');
-}
-
 function packDetail(id: string) {
-  const { tracks } = experiencePacks[id];
-  if (tracks.length === 1) return tracks[0][1];
-  const preview = tracks.slice(0, 2).map(([, label]) => label).join(' · ');
-  return tracks.length > 2 ? `${preview} 等` : preview;
-}
-
-function packBadge(id: string) {
-  const { tracks } = experiencePacks[id];
-  if (tracks.length > 1) return `${tracks.length} 个开局`;
-  if (illustratedPacks.has(id)) return '含插图';
-  return undefined;
+  return packOpenings[id] ?? experiencePacks[id].tracks.slice(0, 2).map(([, label]) => label).join(' · ');
 }
 </script>
 
@@ -131,7 +121,6 @@ function packBadge(id: string) {
             <span>{{ query ? '查看 ' + matches.length + ' 个抉择' : '按阶段找抉择（' + entries.length + '）' }}</span>
           </span>
           <span class="drawer-meta">
-            <span v-if="!query" class="drawer-hint">直达全部单幕入口</span>
             <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
           </span>
         </summary>
@@ -144,14 +133,13 @@ function packBadge(id: string) {
             <ul data-part="search-results" aria-label="抉择搜索结果" :hidden="!matches.length">
               <li v-for="entry in matches" :key="entry.id">
                 <ChoiceCard variant="entry" :data-entry="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
-                  :detail="entryDetail(entry.id, entry.stage)" @click="emit('scene', entry.id)" />
+                  :detail="entry.stage" @click="emit('scene', entry.id)" />
               </li>
             </ul>
             <ul v-for="([name, ids], index) in entryGroups" :key="name" :aria-label="name"
               :data-stage-index="index" :hidden="!!query || index !== stage">
               <li v-for="id in ids" :key="id">
-                <ChoiceCard variant="entry" :data-entry="id" :label="scenes[id].title"
-                  :detail="entryDetail(id)" @click="emit('scene', id)" />
+                <ChoiceCard variant="entry" :data-entry="id" :label="scenes[id].title" @click="emit('scene', id)" />
               </li>
             </ul>
           </nav>
@@ -178,11 +166,10 @@ function packBadge(id: string) {
         :class="{ 'pack-group--featured': group.featured }">
         <header v-if="group.title" class="pack-group-head">
           <h3>{{ group.title }}</h3>
-          <span class="text-muted pack-group-count">{{ group.ids.length }} 个经验包</span>
         </header>
         <div v-if="group.ids.length" class="pack-list" :class="{ 'pack-list--featured': group.featured }">
           <ChoiceCard v-for="id in group.ids" :key="id" variant="pack" :data-pack="id"
-            :label="experiencePacks[id].title" :badge="packBadge(id)" :detail="packDetail(id)"
+            :label="experiencePacks[id].title" :detail="packDetail(id)"
             @click="emit('pack', id)" />
         </div>
       </section>

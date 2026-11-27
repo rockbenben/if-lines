@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import gsap from 'gsap';
-import { ArrowRight, Check, ChevronDown, Crosshair, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from 'lucide-vue-next';
+import { ArrowRight, Check, ChevronDown, Crosshair, Eye, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from 'lucide-vue-next';
+import FlowEdgeAccent from './FlowEdgeAccent.vue';
 import FlowReplayStory from './FlowReplayStory.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
-import { comparisonNotes, people, scenes } from './data.ts';
+import { comparisonNotes, scenes } from './data.ts';
 import { entryById } from './directory.ts';
 import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, locate, narrativeForScene } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
@@ -15,7 +16,6 @@ interface ChoicePreview {
   pick: number;
   label: string;
   detail: string;
-  handoff?: string;
 }
 
 const props = defineProps<{
@@ -44,7 +44,8 @@ const emit = defineEmits<{
   advance: [index: number];
   branch: [step: Step, index: number, pick: number];
   'switch-route': [];
-  rewind: [index: number, onAlternate: boolean];
+  rewind: [index: number, onAlternate: boolean, onSaved?: boolean];
+  'enter-visit': [index: number];
   'resume-saved': [];
 }>();
 
@@ -78,6 +79,7 @@ interface ReviewTarget {
 
 interface CanvasEdge {
   key: string;
+  target: string;
   d: string;
   kind: 'walked' | 'branch' | 'upcoming' | 'alternate' | 'saved';
   label?: string;
@@ -109,6 +111,8 @@ let replayDeadline = 0;
 let replayRemaining = 0;
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const dragging = ref(false);
+const hoveredNodeKey = ref<string>();
+const keyboardNodeKey = ref<string>();
 let dragStartX = 0;
 let dragStartY = 0;
 let dragOriginX = 0;
@@ -205,6 +209,7 @@ const routeGraph = computed(() => {
       const prev = spineSlots[idx - 1];
       edges.push({
         key: `spine-${idx}`,
+        target: `walked-${idx}-${step.id}`,
         d: makeEdgePath(prev.x + NODE_W, prev.y + NODE_H / 2, x, y + NODE_H / 2),
         kind: 'walked',
         label: trimText(actionLabel(prev.step!.id, prev.step!.pick), 14),
@@ -219,7 +224,6 @@ const routeGraph = computed(() => {
         const bx = PAD_X + branchCol * (NODE_W + COL_GAP);
         const by = row * (NODE_H + ROW_GAP);
         const altLabel = actionLabel(step.id, altPick);
-        const altPerson = scene.choices[altPick]?.[3];
         const nextSceneId = scene.choices[altPick]?.[1] ?? step.id;
         const branchAtmo = sceneAtmosphere(nextSceneId, stage);
 
@@ -230,15 +234,16 @@ const routeGraph = computed(() => {
           y: by,
           sceneId: nextSceneId,
           title: altLabel,
-          subtitle: altPerson ? `换至 ${people[altPerson]?.[0] ?? altPerson}` : '试试这条 IF 线',
+          subtitle: trimText(choiceDetail(step.id, altPick), 24),
           badge: 'IF 分支',
-          hasArtwork: Boolean(getSceneArtwork(nextSceneId)),
+          hasArtwork: nextSceneId !== step.id && Boolean(getSceneArtwork(nextSceneId)),
           atmoStyle: branchAtmo.style,
           atmoPaths: branchAtmo.paths,
           branchTarget: { step, index: currentIndex, pick: altPick },
         });
         edges.push({
           key: `branch-edge-${currentIndex}-${altPick}`,
+          target: `branch-${currentIndex}-${altPick}`,
           d: makeEdgePath(x + NODE_W, y + NODE_H / 2, bx, by + NODE_H / 2),
           kind: 'branch',
         });
@@ -280,6 +285,7 @@ const routeGraph = computed(() => {
     const prev = spineSlots[spineSlots.length - 1];
     edges.push({
       key: 'spine-current',
+      target: `current-${activeSceneId}`,
       d: makeEdgePath(prev.x + NODE_W, prev.y + NODE_H / 2, activeX, activeY + NODE_H / 2),
       kind: 'walked',
       label: trimText(actionLabel(prev.step!.id, prev.step!.pick), 14),
@@ -320,6 +326,7 @@ const routeGraph = computed(() => {
         });
         edges.push({
           key: `alt-edge-${idx}`,
+          target: `alt-${idx}-${step.id}`,
           d: makeEdgePath(prevAltX + NODE_W, prevAltY + NODE_H / 2, ax, ay + NODE_H / 2),
           kind: 'alternate',
         });
@@ -349,15 +356,15 @@ const routeGraph = computed(() => {
         y: cy,
         sceneId: nextId,
         title: choice.label,
-        subtitle: choice.handoff ? `另一位当事人 · ${choice.handoff}` : trimText(choice.detail || '点击流入这一幕', 24),
-        badge: `选择 ${idx + 1}`,
-        hasArtwork: Boolean(getSceneArtwork(nextId)),
+        subtitle: trimText(choice.detail, 24),
+        hasArtwork: nextId !== activeSceneId && Boolean(getSceneArtwork(nextId)),
         atmoStyle: choiceAtmo.style,
         atmoPaths: choiceAtmo.paths,
         actionPick: choice.pick,
       });
       edges.push({
         key: `upcoming-edge-${choice.pick}`,
+        target: `upcoming-${choice.pick}`,
         d: makeEdgePath(activeX + NODE_W, activeY + NODE_H / 2, cx, cy + NODE_H / 2),
         kind: 'upcoming',
       });
@@ -377,6 +384,7 @@ const routeGraph = computed(() => {
     });
     edges.push({
       key: `continuation-edge-${index}`, kind: 'upcoming',
+      target: `continuation-${index}`,
       d: makeEdgePath(activeX + NODE_W, activeY + NODE_H / 2, x, y + NODE_H / 2),
     });
     maxCol = Math.max(maxCol, activeCol + 1);
@@ -434,7 +442,7 @@ const routeGraph = computed(() => {
           title: step ? target.play?.title ?? target.title : endpointTitle ?? target.title,
           subtitle: step ? trimText(actionLabel(id, step.pick), 24) : '继续试玩',
           badge: step ? undefined : parkedLabel,
-          review: step ? reviewForStep(step, savedSteps[shared + index - 1]) : undefined,
+          review: step ? reviewForStep(step, savedSteps[shared + index - 1], shared + index) : undefined,
           hasArtwork: Boolean(getSceneArtwork(id)),
           atmoStyle: atmo.style,
           atmoPaths: atmo.paths,
@@ -442,6 +450,7 @@ const routeGraph = computed(() => {
         if (previous) {
           edges.push({
             key: `saved-edge-${index}`,
+            target: `saved-${index}-${id}`,
             kind: 'saved',
             d: makeEdgePath(previous.x + NODE_W, previous.y + NODE_H / 2, x, rowY + NODE_H / 2),
           });
@@ -488,6 +497,7 @@ function visitGraph(visits: CanvasVisit[], allowUpcoming = false) {
     const preceding = nodes.at(-1);
     if (preceding) edges.push({
       key: `record-edge-${index}`, kind: 'walked',
+      target: `record-${index}`,
       visitIndex: index,
       d: makeEdgePath(preceding.x + NODE_W, rowY + NODE_H / 2, x, rowY + NODE_H / 2),
     });
@@ -508,6 +518,7 @@ function visitGraph(visits: CanvasVisit[], allowUpcoming = false) {
       nodes.push({ ...node, x, y });
       edges.push({
         key: `record-upcoming-${index}`, kind: 'upcoming',
+        target: node.key,
         d: makeEdgePath(last.x + NODE_W, rowY + NODE_H / 2, x, y + NODE_H / 2),
       });
     }
@@ -547,6 +558,8 @@ const currentNode = computed(() => routeGraph.value.nodes.find(node => node.kind
 const savedNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'resume'));
 const contextNode = computed(() => locatedNode.value
   ?? (showingHistory.value ? historyGraph.value.last : currentNode.value));
+const accentedNodeKey = computed(() => playbackNode.value?.key
+  ?? hoveredNodeKey.value ?? keyboardNodeKey.value ?? contextNode.value?.key);
 const previousNode = computed(() => {
   if (showingHistory.value) return historyGraph.value.nodes[(contextNode.value?.visitIndex ?? 0) - 1];
   return graph.value.nodes.find(node => node.routeIndex === (contextNode.value?.routeIndex ?? 0) - 1);
@@ -708,16 +721,17 @@ function onPointerUp(event: PointerEvent) {
 function handleNodeClick(node: CanvasNode) {
   if (node.kind === 'resume') {
     emit('resume-saved');
-  } else if (resumesProgress(node)) {
+  } else if (node.kind === 'current') {
     emit('close');
-  } else if (node.review) {
-    if (node.visitIndex !== undefined) {
+  } else if (node.visitIndex !== undefined) {
+    if (playbackIndex.value === undefined) {
+      emit('enter-visit', node.visitIndex);
+    } else {
       pauseReplay();
-      replayIndex.value = node.visitIndex;
-      if (playbackIndex.value !== undefined && playbackIndex.value !== node.visitIndex) showPlaybackFrame(node.visitIndex);
+      if (playbackIndex.value !== node.visitIndex) showPlaybackFrame(node.visitIndex);
     }
-    reviewing.value = node;
-    void nextTick(() => reviewDialog.value?.showModal());
+  } else if (node.review?.rewindIndex !== undefined) {
+    emit('rewind', node.review.rewindIndex, node.kind === 'alternate', node.kind === 'saved');
   } else if (node.kind === 'choice' && node.actionPick !== undefined) {
     emit('choose', node.actionPick);
   } else if (node.kind === 'continuation' && node.actionPick !== undefined) {
@@ -727,11 +741,22 @@ function handleNodeClick(node: CanvasNode) {
   }
 }
 
+function openReview(node: CanvasNode) {
+  if (node.visitIndex !== undefined) {
+    pauseReplay();
+    replayIndex.value = node.visitIndex;
+    if (playbackIndex.value !== undefined && playbackIndex.value !== node.visitIndex) showPlaybackFrame(node.visitIndex);
+  }
+  reviewing.value = node;
+  void nextTick(() => reviewDialog.value?.showModal());
+}
+
 function showHistory(enabled: boolean) {
   endReplay();
   showingHistory.value = enabled;
   focusedRouteIndex.value = undefined;
   replayIndex.value = undefined;
+  hoveredNodeKey.value = keyboardNodeKey.value = undefined;
   void nextTick(() => focusCard());
 }
 
@@ -871,6 +896,7 @@ watch(
     else if (hasEarlier && !hadEarlier && !props.savedProgress) showingHistory.value = true;
     focusedRouteIndex.value = props.routeFocus?.index;
     replayIndex.value = undefined;
+    hoveredNodeKey.value = keyboardNodeKey.value = undefined;
     void nextTick(() => focusCard());
   },
 );
@@ -905,6 +931,7 @@ watch(
               {
                 'flow-map-edge--replay-pending': playbackIndex !== undefined && (edge.visitIndex ?? Infinity) > playbackIndex,
                 'flow-map-edge--replay-arrival': playbackIndex !== undefined && edge.visitIndex === playbackIndex,
+                'flow-map-edge--accented': edge.target === accentedNodeKey,
               },
             ]">
             <path class="flow-map-edge-bed" :d="edge.d" />
@@ -912,49 +939,62 @@ watch(
             <circle v-if="playbackIndex === undefined" class="flow-map-particle" r="3.2">
               <animateMotion :dur="edge.kind === 'walked' ? '2.4s' : '3.1s'" repeatCount="indefinite" :path="edge.d" />
             </circle>
-            <circle v-else-if="edge.visitIndex === playbackIndex" class="flow-map-replay-spark" r="3.8">
-              <animateMotion dur=".7s" fill="freeze" :path="edge.d" />
-            </circle>
+            <FlowEdgeAccent v-if="edge.target === accentedNodeKey" :key="edge.d" :path="edge.d" />
           </g>
         </svg>
 
-        <button
+        <div
           v-for="node in graph.nodes"
           :key="node.key"
-          type="button"
-          class="flow-node"
-          :class="[
-            `flow-node--${node.kind}`,
-            {
-              'flow-node--located': playbackIndex === undefined && locatedNode?.key === node.key,
-              'flow-node--replay-current': playbackIndex !== undefined && node.visitIndex === playbackIndex,
-              'flow-node--replay-pending': playbackIndex !== undefined && (node.visitIndex ?? Infinity) > playbackIndex,
-            },
-          ]"
+          class="flow-node-position"
           :style="{ left: `${node.x}px`, top: `${node.y}px` }"
-          :aria-current="playbackIndex !== undefined && node.visitIndex === playbackIndex ? 'step' : undefined"
-          :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
-            : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
-          :aria-haspopup="node.review && !resumesProgress(node) ? 'dialog' : undefined"
-          @click="handleNodeClick(node)"
+          @pointerenter="hoveredNodeKey = node.key"
+          @pointerleave="hoveredNodeKey = undefined"
         >
-          <div class="flow-node-visual" :style="node.atmoStyle">
-            <svg class="flow-node-contours" viewBox="0 0 1280 440" preserveAspectRatio="none" aria-hidden="true">
-              <path v-for="(d, idx) in node.atmoPaths" :key="idx" :d="d" />
-            </svg>
-            <SceneImage v-if="node.hasArtwork" :scene-id="node.sceneId" mode="thumb" />
-            <span v-if="node.badge && playbackIndex === undefined" class="flow-node-badge">{{ node.badge }}</span>
-          </div>
-          <div class="flow-node-body">
-            <strong class="flow-node-title">{{ node.title }}</strong>
-            <span v-if="playbackIndex === undefined || (node.visitIndex ?? Infinity) < playbackIndex
-              || (node.visitIndex === playbackIndex && playbackPhase > 0)" class="flow-node-sub">
-              <GitCompareArrows v-if="node.kind === 'alternate'" :size="12" aria-hidden="true" />
-              <ArrowRight v-else-if="node.kind === 'choice' || node.kind === 'branch' || node.kind === 'continuation'" :size="12" aria-hidden="true" />
-              <span>{{ node.subtitle }}</span>
-            </span>
-          </div>
-        </button>
+          <button
+            type="button"
+            class="flow-node"
+            :class="[
+              `flow-node--${node.kind}`,
+              {
+                'flow-node--located': playbackIndex === undefined && locatedNode?.key === node.key,
+                'flow-node--replay-current': playbackIndex !== undefined && node.visitIndex === playbackIndex,
+                'flow-node--replay-pending': playbackIndex !== undefined && (node.visitIndex ?? Infinity) > playbackIndex,
+                'flow-node--accented': node.key === accentedNodeKey,
+              },
+            ]"
+            :aria-current="playbackIndex !== undefined && node.visitIndex === playbackIndex ? 'step' : undefined"
+            :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
+              : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
+            @focus="keyboardNodeKey = node.key"
+            @blur="keyboardNodeKey = undefined"
+            @click="handleNodeClick(node)"
+          >
+            <div class="flow-node-visual" :style="node.atmoStyle">
+              <svg class="flow-node-contours" viewBox="0 0 1280 440" preserveAspectRatio="none" aria-hidden="true">
+                <path v-for="(d, idx) in node.atmoPaths" :key="idx" :d="d" />
+              </svg>
+              <SceneImage v-if="node.hasArtwork" :scene-id="node.sceneId" mode="thumb"
+                :accented="node.key === accentedNodeKey" />
+              <span v-if="node.badge && playbackIndex === undefined" class="flow-node-badge">{{ node.badge }}</span>
+            </div>
+            <div class="flow-node-body">
+              <strong class="flow-node-title">{{ node.title }}</strong>
+              <span v-if="node.subtitle && (playbackIndex === undefined || (node.visitIndex ?? Infinity) < playbackIndex
+                || (node.visitIndex === playbackIndex && playbackPhase > 0))" class="flow-node-sub">
+                <GitCompareArrows v-if="node.kind === 'alternate'" :size="12" aria-hidden="true" />
+                <ArrowRight v-else-if="node.kind === 'choice' || node.kind === 'branch' || node.kind === 'continuation'" :size="12" aria-hidden="true" />
+                <span>{{ node.subtitle }}</span>
+              </span>
+            </div>
+          </button>
+          <button v-if="node.review && (playbackIndex === undefined || node.visitIndex === playbackIndex)"
+            type="button" class="flow-node-review"
+            :aria-label="`回看 ${node.title}`" aria-haspopup="dialog" title="回看选择和结果"
+            @focus="keyboardNodeKey = node.key" @blur="keyboardNodeKey = undefined" @click="openReview(node)">
+            <Eye :size="14" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <div ref="dockRef" class="flow-map-dock">
@@ -1098,7 +1138,7 @@ watch(
             @click="emit('switch-route')">切到这条路线</button>
           <button type="button" class="btn btn-soft" @click="emit('close')">回到当前进度</button>
           <button v-if="review.rewindIndex !== undefined" type="button" class="btn btn-primary"
-            @click="emit('rewind', review.rewindIndex, reviewing?.kind === 'alternate')">从这里重新选</button>
+            @click="emit('rewind', review.rewindIndex, reviewing?.kind === 'alternate', reviewing?.kind === 'saved')">从这里重新选</button>
         </footer>
       </template>
     </dialog>

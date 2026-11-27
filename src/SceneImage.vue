@@ -5,6 +5,7 @@ import { getSceneArtwork } from './sceneVisuals.ts';
 const props = withDefaults(defineProps<{
   sceneId: string;
   mode?: 'stage' | 'thumb';
+  accented?: boolean;
 }>(), {
   mode: 'stage',
 });
@@ -25,7 +26,7 @@ watch(() => props.sceneId, () => {
     class="scene-image"
     :class="[
       mode === 'thumb' ? 'scene-image--thumb' : 'scene-image--stage',
-      { 'is-loaded': loaded },
+      { 'is-loaded': loaded, 'is-accented': accented },
     ]"
     :data-part="mode === 'thumb' ? undefined : 'scene-image'"
     :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
@@ -81,15 +82,23 @@ watch(() => props.sceneId, () => {
   object-position: center;
 }
 
-@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .scene-image--stage.is-loaded img {
-    animation: scene-ambient-drift 22s ease-in-out infinite alternate;
-    will-change: transform;
+    animation: scene-ambient-drift 10s cubic-bezier(.15, .55, .28, 1) both;
+  }
+
+  .scene-image--thumb.is-accented.is-loaded img {
+    animation: scene-thumb-push 4.8s cubic-bezier(.17, .45, .26, 1) both;
   }
 
   @keyframes scene-ambient-drift {
-    from { transform: scale(1) translate3d(0, 0, 0); }
-    to { transform: scale(1.045) translate3d(-0.8%, -0.6%, 0); }
+    from { transform: translate3d(.35%, .4%, 0) scale(1.06); }
+    to { transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  @keyframes scene-thumb-push {
+    from { transform: scale(1); }
+    to { transform: translate3d(-.35%, -.3%, 0) scale(1.06); }
   }
 }
 
