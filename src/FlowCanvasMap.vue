@@ -431,6 +431,8 @@ const locatedNode = computed(() => {
   const index = focusedRouteIndex.value;
   return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
 });
+const currentNode = computed(() => graph.value.nodes.find(node => node.kind === 'current'));
+const savedNode = computed(() => graph.value.nodes.find(node => node.kind === 'resume'));
 
 function resumesProgress(node: CanvasNode) {
   return node.kind === 'resume'
@@ -465,31 +467,27 @@ function animateCamera(targetX: number, targetY: number, targetZoom: number, imm
   });
 }
 
-function fitCanvas(focusNode = false, immediate = false) {
-  const vp = viewportRef.value;
-  if (!vp) return;
-  const rect = vp.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
+function focusCard(node = locatedNode.value ?? currentNode.value, immediate = false) {
+  const rect = viewportRef.value?.getBoundingClientRect();
+  if (!node || !rect?.width || !rect.height) return;
+  const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W);
+  const tx = Math.round(rect.width / 2 - (node.x + NODE_W / 2) * targetZoom);
+  const ty = Math.round(rect.height * 0.44 - (node.y + NODE_H / 2) * targetZoom);
+  animateCamera(tx, ty, targetZoom, immediate);
+}
 
-  if (focusNode) {
-    const node = locatedNode.value ?? graph.value.nodes.find(node => node.kind === 'current');
-    if (!node) return;
-    const targetZoom = rect.width < 520 ? 0.72 : 0.88;
-    const tx = Math.round(rect.width / 2 - (node.x + NODE_W / 2) * targetZoom);
-    const ty = Math.round(rect.height * 0.44 - (node.y + NODE_H / 2) * targetZoom);
-    animateCamera(tx, ty, targetZoom, immediate);
-    return;
-  }
-
+function showOverview() {
+  const rect = viewportRef.value?.getBoundingClientRect();
+  if (!rect?.width || !rect.height) return;
   const targetZoom = overviewZoom(rect);
   const tx = Math.round((rect.width - graph.value.width * targetZoom) / 2);
   const ty = Math.round((rect.height - graph.value.height * targetZoom) / 2);
-  animateCamera(tx, ty, targetZoom, immediate);
+  animateCamera(tx, ty, targetZoom);
 }
 
 function locateStart() {
   focusedRouteIndex.value = 0;
-  fitCanvas(true);
+  focusCard();
 }
 
 function adjustZoom(delta: number) {
@@ -564,7 +562,7 @@ function clearReview() {
 }
 
 onMounted(() => {
-  void nextTick(() => fitCanvas(!props.savedProgress || Boolean(props.routeFocus), true));
+  void nextTick(() => focusCard(undefined, true));
   window.addEventListener('keydown', handleEscape);
 });
 
@@ -577,7 +575,7 @@ watch(
   () => [props.routeFocus, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length],
   () => {
     focusedRouteIndex.value = props.routeFocus?.index;
-    void nextTick(() => fitCanvas(true));
+    void nextTick(() => focusCard());
   },
 );
 </script>
@@ -657,7 +655,7 @@ watch(
           <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
             <ZoomIn :size="14" aria-hidden="true" />
           </button>
-          <button type="button" class="flow-map-btn" @click="fitCanvas(true)">
+          <button type="button" class="flow-map-btn" @click="focusCard()">
             <Crosshair :size="14" aria-hidden="true" />
             <span>定位</span>
           </button>
@@ -665,9 +663,13 @@ watch(
             <Flag :size="14" aria-hidden="true" />
             <span>起点</span>
           </button>
-          <button type="button" class="flow-map-btn" @click="fitCanvas(false)">
+          <button type="button" class="flow-map-btn" @click="showOverview">
             <Focus :size="14" aria-hidden="true" />
             <span>全局</span>
+          </button>
+          <button v-if="savedNode" type="button" class="flow-map-btn" @click="focusCard(savedNode)">
+            <Crosshair :size="14" aria-hidden="true" />
+            <span>定位{{ savedNode.badge }}</span>
           </button>
         </div>
       </div>
