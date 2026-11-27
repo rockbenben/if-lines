@@ -1030,6 +1030,181 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '照护结束后的晚上，一名家人在家中翻语言资料，旁边放着电脑。',
     focalPoint: '50% 25%',
   },
+  payInternRent: {
+    file: 'payInternRent',
+    alt: '一名实习生坐在临时住处的小桌前，看着手边的短租材料。',
+    focalPoint: '50% 25%',
+  },
+  rentAfterHotelInternship: {
+    file: 'rentAfterHotelInternship',
+    alt: '江江和同住的人站在两居室门边，准备看看房间。',
+    focalPoint: '35% 25%',
+  },
+  backAfterIntern: {
+    file: 'backAfterIntern',
+    alt: '实习快结束时，一名女子坐在杭州短租的小房间里，手边是电脑和旅行包。',
+    focalPoint: '47% 25%',
+  },
+  dontTellGrandma: {
+    file: 'dontTellGrandma',
+    alt: '年轻人站在乡镇家门口，屋里的长辈仍坐在窗边。',
+    focalPoint: '50% 25%',
+  },
+  hometownBus: {
+    file: 'hometownBus',
+    alt: '一名通勤者在家乡的候车处，看着路上远处的公交车。',
+    focalPoint: '44% 25%',
+  },
+  quitAfterTenYears: {
+    file: 'quitAfterTenYears',
+    alt: '一名老师坐在幼儿园收拾过的教室里，桌前放着自己的工作本。',
+    focalPoint: '50% 25%',
+  },
+  saveBeforeLeaving: {
+    file: 'saveBeforeLeaving',
+    alt: '一名还在上班的人回到家，摊开住房资料和存钱用的账本。',
+    focalPoint: '50% 25%',
+  },
+  searchAfterQuitting: {
+    file: 'searchAfterQuitting',
+    alt: '离职后，一名求职者坐在桌前，笔记本电脑旁放着旧简历。',
+    focalPoint: '58% 25%',
+  },
+  acceptQuickOffer: {
+    file: 'acceptQuickOffer',
+    alt: '一名求职者坐在桌前看录用资料，手机还放在一旁。',
+    focalPoint: '50% 25%',
+  },
+  searchWhileEmployed: {
+    file: 'searchWhileEmployed',
+    alt: '下班后，一名求职者坐在桌前，工牌旁放着待整理的简历。',
+    focalPoint: '50% 25%',
+  },
+  leaveOrSearch: {
+    file: 'leaveOrSearch',
+    alt: '一名上班族坐在下班后的工位上，手边放着自己的求职资料。',
+    focalPoint: '50% 25%',
+  },
+  budgetAfterFirstQuit: {
+    file: 'budgetAfterFirstQuit',
+    alt: '离职后，一名住户在家中摊开账本和准备排日程用的纸。',
+    focalPoint: '50% 25%',
+  },
+  organizeInWorkSearch: {
+    file: 'organizeInWorkSearch',
+    alt: '仍在上班的求职者在家中整理简历，桌上有分开放的几份材料。',
+    focalPoint: '50% 25%',
+  },
+  takeNewJobOffer: {
+    file: 'takeNewJobOffer',
+    alt: '一名在职求职者坐在桌前，对照手中的两份录用资料。',
+    focalPoint: '50% 25%',
+  },
+  lookForWorkInShanghai: {
+    file: 'lookForWorkInShanghai',
+    alt: '离开原工作后，一名求职者在家中把简历和出行资料放到一起。',
+    focalPoint: '48% 25%',
+  },
+  interviewWeekForShanghai: {
+    file: 'interviewWeekForShanghai',
+    alt: '求职者坐在临时住处的桌前，正在核对一周面试的时间。',
+    focalPoint: '50% 25%',
+  },
+  growIntoFoodPlanning: {
+    file: 'growIntoFoodPlanning',
+    alt: '一名做美食内容的人在桌边看稿纸，旁边放着几张菜品资料。',
+    focalPoint: '48% 25%',
+  },
+  takeMediaRoleInHuizhou: {
+    file: 'takeMediaRoleInHuizhou',
+    alt: '一名求职者拿着资料，在惠州一处商业楼内等候。',
+    focalPoint: '46% 25%',
+  },
+  returnToLocalNewsroom: {
+    file: 'returnToLocalNewsroom',
+    alt: '一名返乡求职者站在编辑部的门外，手里拿着做内容时积累的材料。',
+    focalPoint: '44% 25%',
+  },
+  writePromotionForLocalRestaurant: {
+    file: 'writePromotionForLocalRestaurant',
+    alt: '一家菜馆准备重新营业，店主和编辑在桌边看着待推广的菜单资料。',
+    focalPoint: '27% 25%',
+  },
+  widenFreelanceJobSearch: {
+    file: 'widenFreelanceJobSearch',
+    alt: '一名自由撰稿者坐在电脑前，稿纸和求职资料一起放在桌上。',
+    focalPoint: '53% 25%',
+  },
+  startWorkAfterOffer: {
+    file: 'startWorkAfterOffer',
+    alt: '新员工坐在培训桌前，旁边摆着分到手的资料。',
+    focalPoint: '50% 25%',
+  },
+  restartSearchAfterStaying: {
+    file: 'restartSearchAfterStaying',
+    alt: '仍在旧岗位的上班族坐在桌前，手边是准备重改的简历和旧录用资料。',
+    focalPoint: '50% 25%',
+  },
+  learnNewJobFromRecords: {
+    file: 'learnNewJobFromRecords',
+    alt: '换岗位后，一名员工在电脑前打开学习本，准备查阅团队旧记录。',
+    focalPoint: '50% 25%',
+  },
+  searchAfterShanghaiLayoff: {
+    file: 'searchAfterShanghaiLayoff',
+    alt: '一名员工坐在上海的工作桌边，手边放着简历草稿。',
+    focalPoint: '44% 25%',
+  },
+  askPeersAfterMentorLeaves: {
+    file: 'askPeersAfterMentorLeaves',
+    alt: '一名开发者坐在工位上，电脑旁摊开记问题用的笔记本。',
+    focalPoint: '46% 25%',
+  },
+  takeRenewedAuditOffer: {
+    file: 'takeRenewedAuditOffer',
+    alt: '一名事务所员工在办公桌边，手边放着另一家事务所的录用资料。',
+    focalPoint: '50% 25%',
+  },
+  rentRoom: {
+    file: 'rentRoom',
+    alt: '待租的卧室门开着，一名看房的人站在门边，手里夹着几份租房资料。',
+    focalPoint: '46% 25%',
+  },
+  stayInSharedRoom: {
+    file: 'stayInSharedRoom',
+    alt: '合住的主卧里，一张床上放着两套被褥，中间留着长条玩偶。',
+    focalPoint: '50% 25%',
+  },
+  answerLandlordsMessage: {
+    file: 'answerLandlordsMessage',
+    alt: '一名租住者在出差返程途中拿着手机，还没回房东的语音。',
+    focalPoint: '50% 25%',
+  },
+  reportLateNightBanging: {
+    file: 'reportLateNightBanging',
+    alt: '深夜，住户坐在室内望向关着的门，手边放着录音笔。',
+    focalPoint: '66% 25%',
+  },
+  rentAgainAfterLandlordSells: {
+    file: 'rentAgainAfterLandlordSells',
+    alt: '看房者站在隔出的房间里，阳光照到窗边和较宽的桌面。',
+    focalPoint: '50% 25%',
+  },
+  moveWithRoommateForSafety: {
+    file: 'moveWithRoommateForSafety',
+    alt: '两名看房的人来到一套两居室的门边，正打量里面尚未入住的空间。',
+    focalPoint: '30% 25%',
+  },
+  subletBeforeYunnan: {
+    file: 'subletBeforeYunnan',
+    alt: '住户坐在两居室的客厅里，出差包和准备转租的资料放在一旁。',
+    focalPoint: '50% 25%',
+  },
+  rentDirectAfterSickLeave: {
+    file: 'rentDirectAfterSickLeave',
+    alt: '一名看房者站在空次卧的窗边，窗外有一半视野被对面墙遮住。',
+    focalPoint: '54% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
