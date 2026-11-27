@@ -1,7 +1,7 @@
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entries } from './directory.ts';
 import { locate, nextScene, restorePath } from './routes.ts';
-import type { AlternateRoute, Experience, Playthrough, RoutePath } from './types.ts';
+import type { AlternateRoute, Experience, JourneyProgress, Playthrough, RoutePath } from './types.ts';
 
 const storageKey = 'ling-zou-yi-cheng:playthrough';
 const storageVersion = 3;
@@ -19,6 +19,7 @@ interface Snapshot {
     completed?: Experience[];
     archivedPaths?: RoutePath[];
     archivedJourneys?: RoutePath[][];
+    returnPoint?: JourneyProgress | null;
     playerChoices?: true;
     collegeTimeIncludesGameReset?: true;
     includesGameEngineSwitch?: true;
@@ -42,11 +43,11 @@ export function widgetHost() {
 }
 
 export function save(state: Playthrough) {
-  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys } = state;
+  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint } = state;
   const snapshot: Snapshot = {
     modelContent: { start: path[0]?.jump ?? null, choices: locate(path).steps.map(step => step.label), closed },
     privateContent: { version: storageVersion, path, pack, closed, stageName: entryGroups[stage][0],
-      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, playerChoices: true, collegeTimeIncludesGameReset: true,
+      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint, playerChoices: true, collegeTimeIncludesGameReset: true,
       includesGameEngineSwitch: true },
   };
   const serialized = JSON.stringify(snapshot);
@@ -141,7 +142,6 @@ export function restore(snapshot?: Snapshot) {
   const closed = saved.closed === true && locate(experience.path).steps.length > 0;
   const previousPacks = Array.isArray(saved.previousPacks)
     ? saved.previousPacks.filter(id => typeof id === 'string' && Object.hasOwn(experiencePacks, id)) : [];
-  const completed: Experience[] = [];
   const archivedPaths: RoutePath[] = [];
   function preserveHousingChoice(previous: RoutePath, prefix: RoutePath) {
     const housing = legacyHousingChoice(previous, prefix);
@@ -152,8 +152,10 @@ export function restore(snapshot?: Snapshot) {
   if (saved.alternateRoute && experience.alternateRoute) {
     preserveHousingChoice(saved.alternateRoute.path, experience.alternateRoute.path);
   }
-  if (experience.path.length && Array.isArray(saved.completed)) {
-    for (const entry of saved.completed.slice(0, entries.length)) {
+  function restoreCompleted(savedCompleted: Experience[] | undefined) {
+    const completed: Experience[] = [];
+    if (!Array.isArray(savedCompleted)) return completed;
+    for (const entry of savedCompleted.slice(0, entries.length)) {
       if (!Array.isArray(entry?.path)) continue;
       const restored = restoreExperience(entry, legacy, previousCollegeTime, previousGameRoute);
       const { id, steps } = locate(restored.path);
@@ -162,6 +164,19 @@ export function restore(snapshot?: Snapshot) {
       if (entry.alternateRoute && restored.alternateRoute) {
         preserveHousingChoice(entry.alternateRoute.path, restored.alternateRoute.path);
       }
+    }
+    return completed;
+  }
+  const completed = experience.path.length ? restoreCompleted(saved.completed) : [];
+  let returnPoint: JourneyProgress | null = null;
+  if (Array.isArray(saved.returnPoint?.path)) {
+    const restored = restoreExperience(saved.returnPoint, false, previousCollegeTime, previousGameRoute);
+    if (restored.path.length) {
+      returnPoint = {
+        ...restored,
+        closed: saved.returnPoint.closed === true && locate(restored.path).steps.length > 0,
+        completed: restoreCompleted(saved.returnPoint.completed),
+      };
     }
   }
   if (Array.isArray(saved.archivedPaths)) {
@@ -183,7 +198,7 @@ export function restore(snapshot?: Snapshot) {
       }
     }
   }
-  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys };
+  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint };
 }
 
 export function snapshotFromEvent(event: Event) {

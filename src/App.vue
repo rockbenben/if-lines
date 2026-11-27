@@ -34,13 +34,13 @@ import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperi
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, storyRoute } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
-import type { Playthrough, RoutePath, Step } from './types.ts';
+import type { Experience, Playthrough, RoutePath, Step } from './types.ts';
 
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
 
 const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
-  archivedJourneys: [],
+  archivedJourneys: [], returnPoint: null,
 });
 const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
@@ -542,6 +542,65 @@ function back() {
   updateRoute();
 }
 
+function copyExperience({ path, pack, alternateRoute }: Experience): Experience {
+  return {
+    path: [...path],
+    pack,
+    alternateRoute: alternateRoute && { ...alternateRoute, path: [...alternateRoute.path] },
+  };
+}
+
+function rewindToChoice(index: number, onAlternate: boolean) {
+  const alternate = onAlternate ? state.alternateRoute : null;
+  if (onAlternate && !alternate) return;
+  let segment = state.completed.length;
+  let experience: Experience = state;
+  if (!onAlternate) {
+    for (const [segmentIndex, earlier] of state.completed.entries()) {
+      const count = locate(earlier.path).steps.length;
+      if (index < count) {
+        segment = segmentIndex;
+        experience = earlier;
+        break;
+      }
+      index -= count;
+    }
+  }
+  const sourcePath = alternate?.path ?? experience.path;
+  const step = locate(sourcePath).steps[index];
+  if (!step) return;
+  const prefix = sourcePath.slice(0, step.position);
+  if (locate(prefix).id !== step.id) return;
+
+  if (!state.returnPoint) {
+    state.returnPoint = {
+      ...copyExperience(state),
+      closed: state.closed,
+      completed: state.completed.map(copyExperience),
+    };
+  }
+  state.completed = state.completed.slice(0, segment);
+  state.path = prefix;
+  state.pack = experience.pack;
+  state.closed = false;
+  state.alternateRoute = null;
+  canvasMapOpen.value = false;
+  clearFlowMotion();
+  updateRoute();
+}
+
+function returnToOriginalProgress() {
+  const point = state.returnPoint;
+  if (!point) return;
+  if (atEnd.value && !nextInJourney.value) saveFinishedJourney();
+  Object.assign(state, point, { returnPoint: null });
+  previewPackId.value = null;
+  browsingDirectory.value = false;
+  canvasMapOpen.value = false;
+  clearFlowMotion();
+  updateRoute();
+}
+
 function setClosed(closed: boolean) {
   state.closed = closed;
   updateRoute();
@@ -634,6 +693,8 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <h1 title="把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。">人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
+        <button v-if="state.returnPoint && !playing" class="btn btn-ghost" type="button"
+          @click="returnToOriginalProgress">回到原进度</button>
         <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
           :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
           <Sun v-if="isDark" :size="17" aria-hidden="true" />
@@ -679,8 +740,10 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :at-end="atEnd"
           :map-open="canvasMapOpen"
           :has-alternate="Boolean(state.alternateRoute)"
+          :has-return-point="Boolean(state.returnPoint)"
           @toggle-map="toggleCanvasMap"
           @open-map-at="openCanvasAt"
+          @return-to-progress="returnToOriginalProgress"
         />
       </div>
 
@@ -812,6 +875,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           @choose="choose"
           @branch="switchChoice"
           @switch-route="switchRoute"
+          @rewind="rewindToChoice"
         />
 
         <button v-if="!canvasMapOpen" type="button" class="stage-dock-cue" @click="scrollToDock">

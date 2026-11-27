@@ -1644,6 +1644,61 @@ class TrialTests(unittest.TestCase):
         review.get_by_role("button", name="切到这条路线").click()
         expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
 
+    def test_rewind_reopens_an_earlier_choice_and_can_restore_original_progress(self):
+        self.page.set_viewport_size({"width": 320, "height": 844})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(1)
+        self.choose(0)
+        self.advance()
+        self.choose(0)
+        title = self.part("question")
+        expect(title).to_have_text("和新同学坐到一桌")
+        read_progress = """key => {
+            const { path, pack, closed, completed, alternateRoute } = JSON.parse(localStorage.getItem(key)).privateContent;
+            return { path, pack, closed, completed, alternateRoute };
+        }"""
+        original = self.page.evaluate(read_progress, STORAGE_KEY)
+
+        self.page.locator(".flow-ribbon").get_by_role("button", name="家里想送你到学校").click()
+        self.page.locator(".flow-node--located").click()
+        review = self.part("scene-review")
+        expect(review).to_be_visible()
+        rewind = review.get_by_role("button", name="从这里重新选")
+        rewind.click()
+        expect(self.page.locator('[data-canvas="map"]')).to_have_count(0)
+        expect(title).to_have_text("家里想送你到学校")
+        expect(self.part("options").get_by_role("button")).to_have_count(3)
+        self.choose(0)
+        expect(title).to_have_text("出了站，怎么去学校？")
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+        self.page.reload()
+        expect(title).to_have_text("出了站，怎么去学校？")
+        original_button = self.page.get_by_role("button", name="回到原进度")
+        expect(original_button).to_be_visible()
+        original_button.click()
+        expect(title).to_have_text("和新同学坐到一桌")
+        expect(self.part("feedback-text")).to_contain_text("你们一起吃了饭")
+        self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), original)
+        expect(original_button).to_have_count(0)
+
+    def test_rewind_from_a_result_reopens_that_decision_before_the_action(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.open_entry("日常与关系", "courseRefund")
+        self.choose(0)
+        result = self.part("question").inner_text()
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        self.page.locator(".flow-node--current").click()
+        self.part("scene-review").get_by_role("button", name="从这里重新选").click()
+        expect(self.part("question")).to_have_text("想退课，分期怎么办")
+        expect(self.part("options").get_by_role("button")).to_have_count(2)
+        expect(self.part("feedback-text")).to_have_count(0)
+        self.page.get_by_role("button", name="回到原进度").click()
+        expect(self.part("question")).to_have_text(result)
+
     def test_flow_canvas_and_map_have_no_horizontal_overflow_on_narrow_mobile(self):
         self.page.set_viewport_size({"width": 320, "height": 844})
         self.page.goto(PAGE)

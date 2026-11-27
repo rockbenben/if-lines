@@ -56,11 +56,15 @@ export interface Experience {
   alternateRoute: AlternateRoute | null;
 }
 
-export interface Playthrough extends Experience {
+export interface JourneyProgress extends Experience {
   closed: boolean;
+  completed: Experience[];
+}
+
+export interface Playthrough extends JourneyProgress {
   stage: number;
   previousPacks: string[];
-  completed: Experience[];
   archivedPaths: RoutePath[];
   archivedJourneys: RoutePath[][];
+  returnPoint: JourneyProgress | null;
 }

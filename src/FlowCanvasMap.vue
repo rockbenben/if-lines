@@ -35,6 +35,7 @@ const emit = defineEmits<{
   choose: [pick: number];
   branch: [step: Step, index: number, pick: number];
   'switch-route': [];
+  rewind: [index: number, onAlternate: boolean];
 }>();
 
 interface CanvasNode {
@@ -61,6 +62,7 @@ interface ReviewTarget {
   previous?: Step;
   startsSegment: boolean;
   step?: Step;
+  rewindIndex?: number;
 }
 
 interface CanvasEdge {
@@ -98,8 +100,8 @@ function makeEdgePath(fromX: number, fromY: number, toX: number, toY: number): s
   return `M ${fromX} ${fromY} C ${fromX + dx} ${fromY}, ${toX - dx} ${toY}, ${toX} ${toY}`;
 }
 
-function reviewForStep(step: Step, previous?: Step): ReviewTarget {
-  return { id: step.id, picks: step.picks, step, previous, startsSegment: step.position === 1 };
+function reviewForStep(step: Step, previous: Step | undefined, rewindIndex: number): ReviewTarget {
+  return { id: step.id, picks: step.picks, step, previous, rewindIndex, startsSegment: step.position === 1 };
 }
 
 const review = computed(() => {
@@ -111,6 +113,7 @@ const review = computed(() => {
     title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
     paragraphs: narrativeForScene(id, previous, startsSegment).trim().split(/\n+/),
     note: picks.length > 1 ? comparisonNotes[id] : undefined,
+    rewindIndex: target.rewindIndex,
     choices: picks.map(pick => {
       const selected = pick === step?.pick;
       return {
@@ -161,7 +164,7 @@ const graph = computed(() => {
       key: `walked-${idx}-${step.id}`,
       kind: 'visited',
       routeIndex: idx,
-      review: reviewForStep(step, allWalked[idx - 1]),
+      review: reviewForStep(step, allWalked[idx - 1], idx),
       x,
       y,
       sceneId: step.id,
@@ -228,7 +231,7 @@ const graph = computed(() => {
   const activeScene = activeSceneId ? scenes[activeSceneId] : undefined;
   const last = allWalked.at(-1);
   const activeReview = props.atEnd && last
-    ? reviewForStep(last, allWalked.at(-2))
+    ? reviewForStep(last, allWalked.at(-2), allWalked.length - 1)
     : activeScene ? {
       id: activeSceneId, picks: props.currentPicks, previous: last, startsSegment: !props.currentSteps.length,
     } : undefined;
@@ -280,7 +283,7 @@ const graph = computed(() => {
         nodes.push({
           key: `alt-${idx}-${step.id}`,
           kind: 'alternate',
-          review: reviewForStep(step, previous),
+          review: reviewForStep(step, previous, alternateRoute.fork + idx),
           x: ax,
           y: ay,
           sceneId: step.id,
@@ -640,6 +643,8 @@ watch(
           <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
             @click="emit('switch-route')">切到这条路线</button>
           <button type="button" class="btn btn-soft" @click="emit('close')">回到当前进度</button>
+          <button v-if="review.rewindIndex !== undefined" type="button" class="btn btn-primary"
+            @click="emit('rewind', review.rewindIndex, reviewing?.kind === 'alternate')">从这里重新选</button>
         </footer>
       </template>
     </dialog>

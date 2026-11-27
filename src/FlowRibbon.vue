@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { GitBranch, Maximize2, Workflow } from 'lucide-vue-next';
+import { GitBranch, Maximize2, Undo2, Workflow } from 'lucide-vue-next';
 import { scenes } from './data.ts';
 import type { Step } from './types.ts';
 
@@ -11,11 +11,13 @@ const props = defineProps<{
   atEnd: boolean;
   mapOpen: boolean;
   hasAlternate: boolean;
+  hasReturnPoint: boolean;
 }>();
 
 const emit = defineEmits<{
   'toggle-map': [];
   'open-map-at': [stepIndex: number];
+  'return-to-progress': [];
 }>();
 
 const trailRef = ref<HTMLElement>();
@@ -79,6 +81,11 @@ watch(
 
     <div class="flow-ribbon-actions">
       <span v-if="mapOpen && hasAlternate" class="flow-ribbon-branch-badge" title="正在对照两条路线">双线对照</span>
+      <button v-if="hasReturnPoint" type="button" class="flow-ribbon-toggle"
+        @click="emit('return-to-progress')">
+        <Undo2 :size="14" aria-hidden="true" />
+        <span>回到原进度</span>
+      </button>
       <button
         type="button"
         class="flow-ribbon-toggle"
