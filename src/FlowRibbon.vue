@@ -53,18 +53,17 @@ watch(
       <template v-for="(node, idx) in trailNodes" :key="node.key">
         <button
           type="button"
-          class="flow-ribbon-node"
+          class="flow-ribbon-node flow-ribbon-node--past"
           role="listitem"
           :title="`${node.title} · ${node.action}`"
           @click="emit('open-map-at', idx)"
         >
           <span class="flow-ribbon-dot" :class="{ 'flow-ribbon-dot--fork': node.hasFork }" aria-hidden="true" />
           <span class="flow-ribbon-label">{{ node.title }}</span>
-          <GitBranch v-if="node.hasFork" class="flow-ribbon-fork-icon" :size="12" aria-hidden="true" />
+          <GitBranch v-if="node.hasFork" class="flow-ribbon-fork-icon" :size="11" aria-hidden="true" />
         </button>
-        <svg class="flow-ribbon-edge" viewBox="0 0 28 14" aria-hidden="true">
-          <path class="flow-ribbon-bed" d="M 1 7 C 10 7, 18 7, 27 7" />
-          <path class="flow-ribbon-stream" d="M 1 7 C 10 7, 18 7, 27 7" />
+        <svg class="flow-ribbon-edge" viewBox="0 0 22 10" aria-hidden="true">
+          <path class="flow-ribbon-stream" d="M 1 5 L 21 5" />
         </svg>
       </template>
 
@@ -80,7 +79,7 @@ watch(
     </div>
 
     <div class="flow-ribbon-actions">
-      <span v-if="hasAlternate" class="flow-ribbon-branch-badge" title="正在对照两条路线">双线对照中</span>
+      <span v-if="hasAlternate" class="flow-ribbon-branch-badge" title="正在对照两条路线">双线对照</span>
       <button
         type="button"
         class="flow-ribbon-toggle"
@@ -88,9 +87,9 @@ watch(
         :aria-pressed="mapOpen"
         @click="emit('toggle-map')"
       >
-        <Maximize2 v-if="mapOpen" :size="15" aria-hidden="true" />
-        <Workflow v-else :size="15" aria-hidden="true" />
-        <span>{{ mapOpen ? '回到画面' : '流向画布' }}</span>
+        <Maximize2 v-if="mapOpen" :size="14" aria-hidden="true" />
+        <Workflow v-else :size="14" aria-hidden="true" />
+        <span>{{ mapOpen ? '回到画面' : '画布' }}</span>
       </button>
     </div>
   </div>

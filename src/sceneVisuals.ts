@@ -7,7 +7,7 @@ export interface SceneArtwork {
 /**
  * 场景插图登记表：按场景 ID 关联 `public/scenes/<file>.webp`。
  * 后续补充画面时，只需把 `.webp` 图片放入 `public/scenes/`，再在这里加一行即可：
- *   mySceneId: { file: 'mySceneId', alt: '画面内容描述。', focalPoint: 'center 35%' },
+ *   mySceneId: { file: 'mySceneId', alt: '画面内容描述。', focalPoint: 'center 25%' },
  */
 export const sceneArtwork: Record<string, SceneArtwork> = {
   firstCampusTrip: {
@@ -37,10 +37,24 @@ export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwor
   return sceneArtwork[sceneId];
 }
 
+export interface FluidColors {
+  bgTop: string;
+  bgBottom: string;
+  waveA: string;
+  waveB: string;
+  waveC: string;
+  orbA: string;
+  orbB: string;
+  accent: string;
+  particle: string;
+}
+
 export interface SceneAtmosphere {
   style: Record<string, string>;
   paths: string[];
   stageLabel: string;
+  fluidColors: FluidColors;
+  seed: number;
 }
 
 interface StagePalette {
@@ -55,6 +69,7 @@ interface StagePalette {
   darkGlowA: string;
   darkGlowB: string;
   line: string;
+  fluid: FluidColors;
 }
 
 const stagePalettes: Record<string, StagePalette> = {
@@ -70,6 +85,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(92, 184, 162, 0.24)',
     darkGlowB: 'rgba(219, 165, 92, 0.16)',
     line: '#2a7b6f',
+    fluid: {
+      bgTop: '#0d1f1d',
+      bgBottom: '#15241f',
+      waveA: '#1d4d46',
+      waveB: '#2b6a5e',
+      waveC: '#80643d',
+      orbA: '#2a7567',
+      orbB: '#9e743f',
+      accent: '#7cd4c2',
+      particle: '#d7f4ec',
+    },
   },
   '中学': {
     lightTop: '#d7e7ee',
@@ -83,6 +109,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(90, 168, 198, 0.24)',
     darkGlowB: 'rgba(116, 176, 155, 0.16)',
     line: '#2a6f87',
+    fluid: {
+      bgTop: '#0b1922',
+      bgBottom: '#132026',
+      waveA: '#1a475e',
+      waveB: '#28647c',
+      waveC: '#346d68',
+      orbA: '#286e8a',
+      orbB: '#3b8277',
+      accent: '#7ec8e0',
+      particle: '#d6f0fa',
+    },
   },
   '大学与深造': {
     lightTop: '#d3e9e4',
@@ -96,6 +133,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(112, 198, 188, 0.24)',
     darkGlowB: 'rgba(214, 158, 92, 0.16)',
     line: '#1d6b64',
+    fluid: {
+      bgTop: '#0b1c1b',
+      bgBottom: '#122220',
+      waveA: '#164c47',
+      waveB: '#236b64',
+      waveC: '#7b5a36',
+      orbA: '#1f7068',
+      orbB: '#91683a',
+      accent: '#76d6c9',
+      particle: '#d8f7f2',
+    },
   },
   '工作与转向': {
     lightTop: '#dae4ec',
@@ -109,6 +157,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(104, 156, 196, 0.22)',
     darkGlowB: 'rgba(218, 154, 96, 0.18)',
     line: '#3a6885',
+    fluid: {
+      bgTop: '#0d1721',
+      bgBottom: '#161d22',
+      waveA: '#1d415c',
+      waveB: '#2d5c7a',
+      waveC: '#7a5236',
+      orbA: '#2a5b7d',
+      orbB: '#91603d',
+      accent: '#87c1e6',
+      particle: '#deeffa',
+    },
   },
   '安家与两地生活': {
     lightTop: '#d9e8e3',
@@ -122,6 +181,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(98, 182, 170, 0.22)',
     darkGlowB: 'rgba(216, 148, 86, 0.18)',
     line: '#2e746a',
+    fluid: {
+      bgTop: '#0d1c1b',
+      bgBottom: '#1a1c18',
+      waveA: '#1a4c46',
+      waveB: '#286960',
+      waveC: '#805535',
+      orbA: '#246c62',
+      orbB: '#99663c',
+      accent: '#7cd0c3',
+      particle: '#f3ebd8',
+    },
   },
   '伴侣与家庭': {
     lightTop: '#e8e2dc',
@@ -135,6 +205,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(214, 152, 102, 0.2)',
     darkGlowB: 'rgba(110, 182, 170, 0.16)',
     line: '#8e6246',
+    fluid: {
+      bgTop: '#1b1513',
+      bgBottom: '#191b1a',
+      waveA: '#5c3c2b',
+      waveB: '#7a523b',
+      waveC: '#255c54',
+      orbA: '#8a583d',
+      orbB: '#2c6c63',
+      accent: '#e3ad7f',
+      particle: '#faeadd',
+    },
   },
   '照护家人': {
     lightTop: '#dce6e2',
@@ -148,6 +229,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(104, 174, 166, 0.22)',
     darkGlowB: 'rgba(198, 152, 102, 0.16)',
     line: '#3d766f',
+    fluid: {
+      bgTop: '#0f1c1c',
+      bgBottom: '#181d1c',
+      waveA: '#204b48',
+      waveB: '#2e6660',
+      waveC: '#6e583e',
+      orbA: '#2a6660',
+      orbB: '#856947',
+      accent: '#82cbc2',
+      particle: '#e5f2ee',
+    },
   },
   '日常与关系': {
     lightTop: '#d7ebe6',
@@ -161,6 +253,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(98, 188, 172, 0.24)',
     darkGlowB: 'rgba(196, 168, 104, 0.15)',
     line: '#26786b',
+    fluid: {
+      bgTop: '#0b1d1b',
+      bgBottom: '#141e1c',
+      waveA: '#184f48',
+      waveB: '#266d63',
+      waveC: '#68603c',
+      orbA: '#217065',
+      orbB: '#807546',
+      accent: '#78d4c4',
+      particle: '#dcf5ef',
+    },
   },
   '退休与晚年': {
     lightTop: '#e3e7dc',
@@ -174,6 +277,17 @@ const stagePalettes: Record<string, StagePalette> = {
     darkGlowA: 'rgba(186, 168, 104, 0.2)',
     darkGlowB: 'rgba(102, 178, 164, 0.16)',
     line: '#6b7752',
+    fluid: {
+      bgTop: '#171913',
+      bgBottom: '#181a18',
+      waveA: '#474f32',
+      waveB: '#5c6642',
+      waveC: '#255c52',
+      orbA: '#6c7349',
+      orbB: '#2c6b60',
+      accent: '#c4cb8f',
+      particle: '#f1f2df',
+    },
   },
 };
 
@@ -212,6 +326,8 @@ export function sceneAtmosphere(sceneId: string, stage?: string): SceneAtmospher
   return {
     stageLabel: stage ?? '人生节点',
     paths: buildWaterPaths(seed),
+    fluidColors: palette.fluid,
+    seed,
     style: {
       '--atmo-light-top': palette.lightTop,
       '--atmo-light-mid': palette.lightMid,

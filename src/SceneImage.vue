@@ -11,9 +11,11 @@ const props = withDefaults(defineProps<{
 
 const artwork = computed(() => getSceneArtwork(props.sceneId));
 const failed = ref(false);
+const loaded = ref(false);
 
 watch(() => props.sceneId, () => {
   failed.value = false;
+  loaded.value = false;
 });
 </script>
 
@@ -21,7 +23,10 @@ watch(() => props.sceneId, () => {
   <figure
     v-if="artwork && !failed"
     class="scene-image"
-    :class="mode === 'thumb' ? 'scene-image--thumb' : 'scene-image--stage'"
+    :class="[
+      mode === 'thumb' ? 'scene-image--thumb' : 'scene-image--stage',
+      { 'is-loaded': loaded },
+    ]"
     :data-part="mode === 'thumb' ? undefined : 'scene-image'"
     :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
   >
@@ -31,9 +36,10 @@ watch(() => props.sceneId, () => {
       width="1080"
       height="720"
       decoding="async"
+      @load="loaded = true"
       @error="failed = true"
     >
-    <figcaption v-if="mode !== 'thumb'" class="scene-image-caption text-muted">情境插图</figcaption>
+    <figcaption v-if="mode !== 'thumb'" class="scene-image-caption">情境插图</figcaption>
   </figure>
 </template>
 
@@ -42,7 +48,7 @@ watch(() => props.sceneId, () => {
   margin: 0;
   position: relative;
   overflow: hidden;
-  background: var(--surface-muted, #e9efea);
+  background: transparent;
 }
 
 .scene-image--stage {
@@ -50,7 +56,7 @@ watch(() => props.sceneId, () => {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
+  z-index: 1;
   border-radius: 0;
 }
 
@@ -65,24 +71,37 @@ watch(() => props.sceneId, () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: var(--scene-focal, center 35%);
-  background: var(--surface-muted, #e9efea);
+  object-position: var(--scene-focal, center 25%);
+  background: transparent;
+}
+
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  .scene-image--stage.is-loaded img {
+    animation: scene-ambient-drift 22s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes scene-ambient-drift {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.045) translate3d(-0.8%, -0.6%, 0); }
+  }
 }
 
 .scene-image-caption {
   position: absolute;
-  top: .85rem;
-  inset-inline-end: .95rem;
+  top: 6.25rem;
+  inset-inline-end: clamp(.85rem, 2.5vw, 1.75rem);
   z-index: 3;
   margin: 0;
-  padding: .24rem .6rem;
+  padding: .2rem .58rem;
   border-radius: 999px;
-  background: rgba(16, 24, 23, 0.66);
+  background: rgba(10, 18, 17, 0.48);
   backdrop-filter: blur(8px);
-  color: #f3f6f4;
-  font-size: .74rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(242, 246, 244, 0.72);
+  font-size: .7rem;
   line-height: 1.3;
-  letter-spacing: .03em;
+  letter-spacing: .04em;
   pointer-events: none;
 }
 </style>

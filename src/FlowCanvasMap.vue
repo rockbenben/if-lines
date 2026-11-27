@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import gsap from 'gsap';
 import { ArrowRight, Crosshair, Focus, GitBranch, GitCompareArrows, ZoomIn, ZoomOut } from 'lucide-vue-next';
 import SceneImage from './SceneImage.vue';
 import { people, scenes } from './data.ts';
@@ -12,6 +13,7 @@ interface ChoicePreview {
   pick: number;
   label: string;
   detail: string;
+  handoff?: string;
 }
 
 const props = defineProps<{
@@ -64,9 +66,7 @@ const PAD_X = 72;
 const PAD_Y = 72;
 
 const viewportRef = ref<HTMLElement>();
-const panX = ref(0);
-const panY = ref(0);
-const zoom = ref(1);
+const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const dragging = ref(false);
 let dragStartX = 0;
 let dragStartY = 0;
@@ -140,7 +140,6 @@ const graph = computed(() => {
       });
     }
 
-    // Unchosen IF branches on the active route segment
     if (currentIndex !== undefined && step.picks.length > 1) {
       const altPicks = step.picks.filter(p => p !== step.pick);
       altPicks.forEach((altPick, altIdx) => {
@@ -176,7 +175,6 @@ const graph = computed(() => {
     }
   });
 
-  // Active current scene / ending node
   const activeCol = allWalked.length;
   const activeX = PAD_X + activeCol * (NODE_W + COL_GAP);
   const activeY = 0;
@@ -209,7 +207,6 @@ const graph = computed(() => {
     });
   }
 
-  // Alternate comparison route
   if (props.alternateRoute) {
     const altSteps = locate(props.alternateRoute.path).steps.slice(props.alternateRoute.fork);
     if (altSteps.length) {
@@ -250,7 +247,6 @@ const graph = computed(() => {
     }
   }
 
-  // Upcoming choices downstream of active node
   let maxCol = activeCol;
   if (!props.atEnd && !props.closed && props.currentChoices.length) {
     const choiceCol = activeCol + 1;
@@ -271,7 +267,7 @@ const graph = computed(() => {
         y: cy,
         sceneId: nextId,
         title: choice.label,
-        subtitle: trimText(choice.detail, 24),
+        subtitle: choice.handoff ? `另一位当事人 · ${choice.handoff}` : trimText(choice.detail || '点击流入这一幕', 24),
         badge: `选择 ${idx + 1}`,
         hasArtwork: Boolean(getSceneArtwork(nextId)),
         atmoStyle: choiceAtmo.style,
@@ -311,44 +307,65 @@ const graph = computed(() => {
   };
 });
 
-function fitCanvas(focusCurrent = false) {
+function animateCamera(targetX: number, targetY: number, targetZoom: number, immediate = false) {
+  const reduced = typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (immediate || reduced) {
+    gsap.killTweensOf(camera);
+    camera.panX = targetX;
+    camera.panY = targetY;
+    camera.zoom = targetZoom;
+    return;
+  }
+  gsap.to(camera, {
+    panX: targetX,
+    panY: targetY,
+    zoom: targetZoom,
+    duration: 0.48,
+    ease: 'power3.out',
+    overwrite: 'auto',
+  });
+}
+
+function fitCanvas(focusCurrent = false, immediate = false) {
   const vp = viewportRef.value;
   if (!vp) return;
   const rect = vp.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
 
   if (focusCurrent) {
-    const targetZoom = rect.width < 520 ? 0.74 : 0.86;
-    zoom.value = targetZoom;
-    panX.value = Math.round(rect.width / 2 - graph.value.activeCenterX * targetZoom);
-    panY.value = Math.round(rect.height * 0.42 - graph.value.activeCenterY * targetZoom);
+    const targetZoom = rect.width < 520 ? 0.72 : 0.88;
+    const tx = Math.round(rect.width / 2 - graph.value.activeCenterX * targetZoom);
+    const ty = Math.round(rect.height * 0.44 - graph.value.activeCenterY * targetZoom);
+    animateCamera(tx, ty, targetZoom, immediate);
     return;
   }
 
   const fitScale = Math.min(
-    (rect.width - 24) / graph.value.width,
-    (rect.height - 24) / graph.value.height,
+    (rect.width - 36) / graph.value.width,
+    (rect.height - 72) / graph.value.height,
     1.05,
   );
-  zoom.value = Math.max(0.45, Number(fitScale.toFixed(2)));
-  panX.value = Math.round((rect.width - graph.value.width * zoom.value) / 2);
-  panY.value = Math.round((rect.height - graph.value.height * zoom.value) / 2);
+  const targetZoom = Math.max(0.42, Number(fitScale.toFixed(2)));
+  const tx = Math.round((rect.width - graph.value.width * targetZoom) / 2);
+  const ty = Math.round((rect.height - graph.value.height * targetZoom) / 2);
+  animateCamera(tx, ty, targetZoom, immediate);
 }
 
 function adjustZoom(delta: number) {
   const vp = viewportRef.value;
-  const next = Math.min(1.45, Math.max(0.45, Number((zoom.value + delta).toFixed(2))));
-  if (!vp || next === zoom.value) {
-    zoom.value = next;
+  const next = Math.min(1.45, Math.max(0.42, Number((camera.zoom + delta).toFixed(2))));
+  if (!vp || next === camera.zoom) {
+    animateCamera(camera.panX, camera.panY, next);
     return;
   }
   const rect = vp.getBoundingClientRect();
   const cx = rect.width / 2;
   const cy = rect.height / 2;
-  const ratio = next / zoom.value;
-  panX.value = Math.round(cx - (cx - panX.value) * ratio);
-  panY.value = Math.round(cy - (cy - panY.value) * ratio);
-  zoom.value = next;
+  const ratio = next / camera.zoom;
+  const tx = Math.round(cx - (cx - camera.panX) * ratio);
+  const ty = Math.round(cy - (cy - camera.panY) * ratio);
+  animateCamera(tx, ty, next);
 }
 
 function handleWheel(event: WheelEvent) {
@@ -358,18 +375,19 @@ function handleWheel(event: WheelEvent) {
 
 function onPointerDown(event: PointerEvent) {
   if ((event.target as HTMLElement).closest('button')) return;
+  gsap.killTweensOf(camera);
   dragging.value = true;
   dragStartX = event.clientX;
   dragStartY = event.clientY;
-  dragOriginX = panX.value;
-  dragOriginY = panY.value;
+  dragOriginX = camera.panX;
+  dragOriginY = camera.panY;
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 }
 
 function onPointerMove(event: PointerEvent) {
   if (!dragging.value) return;
-  panX.value = dragOriginX + (event.clientX - dragStartX);
-  panY.value = dragOriginY + (event.clientY - dragStartY);
+  camera.panX = dragOriginX + (event.clientX - dragStartX);
+  camera.panY = dragOriginY + (event.clientY - dragStartY);
 }
 
 function onPointerUp(event: PointerEvent) {
@@ -400,11 +418,12 @@ function handleEscape(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  void nextTick(() => fitCanvas(true));
+  void nextTick(() => fitCanvas(true, true));
   window.addEventListener('keydown', handleEscape);
 });
 
 onUnmounted(() => {
+  gsap.killTweensOf(camera);
   window.removeEventListener('keydown', handleEscape);
 });
 
@@ -418,30 +437,6 @@ watch(
 
 <template>
   <section class="flow-map" data-canvas="map" aria-label="人生 IF 线流向画布">
-    <div class="flow-map-toolbar">
-      <div class="flow-map-title">
-        <GitBranch :size="16" aria-hidden="true" />
-        <span>流向画布 · 点击分支或下一步即可流入对应画面</span>
-      </div>
-      <div class="flow-map-controls">
-        <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
-          <ZoomOut :size="15" aria-hidden="true" />
-        </button>
-        <span class="flow-map-zoom">{{ Math.round(zoom * 100) }}%</span>
-        <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
-          <ZoomIn :size="15" aria-hidden="true" />
-        </button>
-        <button type="button" class="flow-map-btn" @click="fitCanvas(true)">
-          <Crosshair :size="15" aria-hidden="true" />
-          <span>定位当前</span>
-        </button>
-        <button type="button" class="flow-map-btn" @click="fitCanvas(false)">
-          <Focus :size="15" aria-hidden="true" />
-          <span>全局</span>
-        </button>
-      </div>
-    </div>
-
     <div
       ref="viewportRef"
       class="flow-map-viewport"
@@ -457,13 +452,16 @@ watch(
         :style="{
           width: `${graph.width}px`,
           height: `${graph.height}px`,
-          transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
+          transform: `translate(${camera.panX}px, ${camera.panY}px) scale(${camera.zoom})`,
         }"
       >
         <svg class="flow-map-edges" :width="graph.width" :height="graph.height" aria-hidden="true">
           <g v-for="edge in graph.edges" :key="edge.key" :class="`flow-map-edge flow-map-edge--${edge.kind}`">
             <path class="flow-map-edge-bed" :d="edge.d" />
             <path class="flow-map-edge-line" :d="edge.d" />
+            <circle class="flow-map-particle" r="3.2">
+              <animateMotion :dur="edge.kind === 'walked' ? '2.4s' : '3.1s'" repeatCount="indefinite" :path="edge.d" />
+            </circle>
           </g>
         </svg>
 
@@ -496,6 +494,30 @@ watch(
             </span>
           </div>
         </button>
+      </div>
+
+      <div class="flow-map-hud">
+        <div class="flow-map-hint">
+          <GitBranch :size="14" aria-hidden="true" />
+          <span>点击分支或下一步即可流入</span>
+        </div>
+        <div class="flow-map-controls">
+          <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
+            <ZoomOut :size="14" aria-hidden="true" />
+          </button>
+          <span class="flow-map-zoom">{{ Math.round(camera.zoom * 100) }}%</span>
+          <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
+            <ZoomIn :size="14" aria-hidden="true" />
+          </button>
+          <button type="button" class="flow-map-btn" @click="fitCanvas(true)">
+            <Crosshair :size="14" aria-hidden="true" />
+            <span>定位</span>
+          </button>
+          <button type="button" class="flow-map-btn" @click="fitCanvas(false)">
+            <Focus :size="14" aria-hidden="true" />
+            <span>全局</span>
+          </button>
+        </div>
       </div>
     </div>
   </section>

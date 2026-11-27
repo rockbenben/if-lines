@@ -1522,7 +1522,7 @@ class TrialTests(unittest.TestCase):
 
         self.action("entries").click()
         self.open_entry("大学与深造", "major")
-        expect(self.page.locator(".stage-backdrop")).to_be_visible()
+        expect(self.page.locator("canvas.fluid-canvas")).to_be_visible()
         expect(self.part("scene-image")).to_have_count(0)
 
     def test_flow_canvas_map_displays_branches_and_switches_route(self):

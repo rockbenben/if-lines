@@ -26,6 +26,7 @@ import ExperiencePack from './ExperiencePack.vue';
 import FlowCanvasMap from './FlowCanvasMap.vue';
 import FlowRibbon from './FlowRibbon.vue';
 import FlowTransitionLayer, { type FlowGhost } from './FlowTransitionLayer.vue';
+import FluidBackdrop from './FluidBackdrop.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { continuationContexts } from './continuationContexts.ts';
@@ -88,6 +89,10 @@ const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.step
 const canvasMapOpen = ref(false);
 const flowGhost = ref<FlowGhost | null>(null);
 const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 'flow-enter-branch'>('');
+const fluidSurgeKey = ref(0);
+const choiceHovering = ref(false);
+const flowViewportRef = ref<HTMLElement>();
+const storyDockRef = ref<HTMLElement>();
 let flowSeq = 0;
 let flowTimer: number | undefined;
 
@@ -373,9 +378,23 @@ function clearFlowMotion() {
   flowMotionClass.value = '';
 }
 
-function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: string) {
+function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: string, event?: MouseEvent) {
   if (!playing.value || !activeVisualSceneId.value) return;
   if (flowTimer !== undefined) window.clearTimeout(flowTimer);
+  fluidSurgeKey.value += 1;
+  choiceHovering.value = false;
+
+  let originX: number | undefined;
+  let originY: number | undefined;
+  if (event?.currentTarget instanceof HTMLElement && flowViewportRef.value) {
+    const vp = flowViewportRef.value.getBoundingClientRect();
+    const btn = event.currentTarget.getBoundingClientRect();
+    if (vp.width > 0 && vp.height > 0) {
+      originX = ((btn.left + btn.width * 0.55 - vp.left) / vp.width) * 100;
+      originY = ((btn.top + btn.height * 0.5 - vp.top) / vp.height) * 100;
+    }
+  }
+
   flowGhost.value = {
     id: ++flowSeq,
     sceneId: activeVisualSceneId.value,
@@ -383,13 +402,19 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: 
     chosenLabel,
     direction,
     stage: activeStage.value,
+    originX,
+    originY,
   };
   flowMotionClass.value = `flow-enter-${direction}`;
   flowTimer = window.setTimeout(() => {
     flowGhost.value = null;
     flowMotionClass.value = '';
     flowTimer = undefined;
-  }, 620);
+  }, 780);
+}
+
+function scrollToDock() {
+  storyDockRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function updateRoute() {
@@ -466,10 +491,10 @@ function selectStage(stage: number) {
   save(state);
 }
 
-function choose(pick: number) {
+function choose(pick: number, event?: MouseEvent) {
   const chosenLabel = route.value.id ? actionLabel(route.value.id, pick) : '';
   canvasMapOpen.value = false;
-  triggerFlow('forward', chosenLabel);
+  triggerFlow('forward', chosenLabel, event);
   state.path.push({ pick });
   updateRoute();
 }
@@ -484,11 +509,11 @@ function chooseByKey(event: KeyboardEvent) {
   choose(choice.pick);
 }
 
-function continueExperience() {
+function continueExperience(event?: MouseEvent) {
   const next = continuation.value;
   if (!next) return;
   canvasMapOpen.value = false;
-  triggerFlow('forward', nextPreview.value ?? '继续下一段');
+  triggerFlow('forward', nextPreview.value ?? '继续下一段', event);
   state.completed.push({ path: state.path, pack: state.pack, alternateRoute: state.alternateRoute });
   state.pack = next.packId;
   state.path = [{ jump: next.id }];
@@ -596,7 +621,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
 
 <template>
   <main id="commute-if" :class="{ 'is-playing': playing }">
-    <header class="masthead">
+    <header class="masthead" :class="{ 'masthead--floating': playing }">
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
         <h1 title="把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。">人生 IF 线</h1>
@@ -639,29 +664,32 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
     </section>
 
     <section v-if="playing" class="flow-workspace" data-canvas="workspace" :class="{ 'flow-workspace--map': canvasMapOpen }">
-      <FlowRibbon
-        :steps="ribbonSteps"
-        :current-title="question"
-        :current-scene-id="activeVisualSceneId"
-        :at-end="atEnd"
-        :closed="state.closed"
-        :map-open="canvasMapOpen"
-        :has-alternate="Boolean(state.alternateRoute)"
-        @toggle-map="canvasMapOpen = !canvasMapOpen"
-        @open-map-at="canvasMapOpen = true"
-      />
+      <div class="flow-top-bar">
+        <FlowRibbon
+          :steps="ribbonSteps"
+          :current-title="question"
+          :current-scene-id="activeVisualSceneId"
+          :at-end="atEnd"
+          :closed="state.closed"
+          :map-open="canvasMapOpen"
+          :has-alternate="Boolean(state.alternateRoute)"
+          @toggle-map="canvasMapOpen = !canvasMapOpen"
+          @open-map-at="canvasMapOpen = true"
+        />
+      </div>
 
-      <div class="flow-viewport">
+      <div ref="flowViewportRef" class="flow-viewport">
         <FlowTransitionLayer :ghost="flowGhost" />
 
         <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
           :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
           aria-labelledby="story-title" @keydown="chooseByKey">
-          <div class="stage-backdrop" aria-hidden="true" :style="stageAtmosphere.style">
-            <svg class="stage-contours" viewBox="0 0 1280 440" preserveAspectRatio="none">
-              <path v-for="(d, idx) in stageAtmosphere.paths" :key="idx" :d="d" />
-            </svg>
-          </div>
+          <FluidBackdrop
+            :atmosphere="stageAtmosphere"
+            :surge-key="fluidSurgeKey"
+            :hover-active="choiceHovering"
+            :subtle="hasSceneArtwork"
+          />
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy" :class="{ 'story-copy--with-result': resultStep }">
@@ -687,9 +715,16 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                   :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
               </div>
               <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
-              <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
+              <div
+                v-if="choices.length"
+                class="options story-options"
+                data-part="options"
+                aria-label="这一段的走法"
+                @mouseenter="choiceHovering = true"
+                @mouseleave="choiceHovering = false"
+              >
                 <button v-if="choices.length === 1" class="btn story-next" type="button"
-                  @click="choose(choices[0].pick)">
+                  @click="choose(choices[0].pick, $event)">
                   <span>
                     {{ choices[0].label }}
                     <span v-if="choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
@@ -698,11 +733,11 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 </button>
                 <template v-else>
                   <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-                    :detail="choice.detail" :shortcut="index + 1" @click="choose(choice.pick)" />
+                    :detail="choice.detail" :shortcut="index + 1" @click="choose(choice.pick, $event)" />
                 </template>
               </div>
               <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-                <button class="btn story-next" type="button" @click="continueExperience">
+                <button class="btn story-next" type="button" @click="continueExperience($event)">
                   <span>{{ nextPreview }}</span>
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
@@ -771,10 +806,16 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           @branch="switchChoice"
           @switch-route="switchRoute"
         />
+
+        <button v-if="!canvasMapOpen" type="button" class="stage-dock-cue" @click="scrollToDock">
+          <ChevronDown :size="14" aria-hidden="true" />
+          <span>出处与回看</span>
+        </button>
       </div>
     </section>
 
-    <ExperiencePack v-if="playing && finishedJourney" ref="activePack" :paths="journeyPaths" />
+    <div ref="storyDockRef" class="story-dock">
+      <ExperiencePack v-if="playing && finishedJourney" ref="activePack" :paths="journeyPaths" />
 
     <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">
       <button v-if="canStepBack" class="quick-btn" type="button" data-quick="back" @click="back">
@@ -998,6 +1039,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         </ol>
       </div>
     </details>
+    </div>
 
     <Directory :hidden="!home" :stage="state.stage" @pack="openPack" @scene="startRoute(null, $event)"
       @stage="selectStage" />
