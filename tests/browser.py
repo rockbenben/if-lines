@@ -616,7 +616,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("continuation")).to_have_count(0)
 
         next_stories = self.part("next-stories")
-        expect(next_stories.get_by_role("heading")).to_have_text("接下来想看哪一段？")
+        expect(next_stories.get_by_role("heading")).to_have_text("接下来")
         expect(next_stories.get_by_role("button")).to_have_count(3)
         expect(next_stories.get_by_role("button", name="毕业后，找第一份工作")).to_be_visible()
         expect(next_stories.get_by_role("button", name="读研时，安排一笔奖金")).to_be_visible()

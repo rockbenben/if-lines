@@ -608,7 +608,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </section>
           <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
             aria-labelledby="next-stories-title">
-            <h3 id="next-stories-title" class="story-continuation-title">接下来想看哪一段？</h3>
+            <h3 id="next-stories-title" class="story-continuation-title">接下来</h3>
             <div class="options">
               <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
                 :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />
