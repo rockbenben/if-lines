@@ -671,7 +671,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :map-open="canvasMapOpen"
           :has-alternate="Boolean(state.alternateRoute)"
           @toggle-map="canvasMapOpen = !canvasMapOpen"
-          @open-map-at="canvasMapOpen = true"
         />
       </div>
 

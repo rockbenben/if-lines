@@ -1534,23 +1534,13 @@ details[open] > summary .drawer-chevron {
   font: inherit;
   font-size: .75rem;
   font-weight: 500;
-  cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease, max-width 180ms ease;
 }
 
 .flow-ribbon-node--past {
   opacity: .76;
 }
 
-.flow-ribbon-node--past:hover {
-  opacity: 1;
-  border-color: rgba(124, 222, 209, 0.58);
-  color: #ffffff;
-  background: rgba(18, 36, 35, 0.72);
-}
-
 .flow-ribbon-node--active {
-  cursor: default;
   max-width: 15rem;
   border-color: rgba(124, 222, 209, 0.42);
   background: rgba(18, 42, 40, 0.62);
@@ -1613,6 +1603,7 @@ details[open] > summary .drawer-chevron {
 
 .flow-ribbon-actions {
   flex: 0 0 auto;
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: .4rem;

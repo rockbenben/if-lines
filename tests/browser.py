@@ -1536,16 +1536,24 @@ class TrialTests(unittest.TestCase):
         expect(self.part("step-links").get_by_role("link", name="李晓梅")).to_have_attribute(
             "href", "https://m.bjnews.com.cn/detail/164926030514574.html")
 
-    def test_flow_canvas_stage_and_ribbon_update_across_choices(self):
+    def test_flow_ribbon_shows_story_titles_only_in_the_canvas(self):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()
         expect(self.page.locator('[data-canvas="workspace"]')).to_be_visible()
         expect(self.page.locator('[data-canvas="stage"]')).to_be_visible()
         ribbon = self.page.locator(".flow-ribbon-trail")
-        expect(ribbon.locator(".flow-ribbon-node")).to_have_count(1)
+        toggle = self.page.locator('[data-canvas-action="toggle-map"]')
+        expect(toggle).to_have_text("流向画布")
+        expect(ribbon).to_have_count(0)
         self.choose(0)
+        expect(ribbon).to_have_count(0)
+        toggle.click()
         expect(ribbon.locator(".flow-ribbon-node")).to_have_count(2)
         expect(ribbon).to_contain_text("出了站，怎么去学校？")
+        expect(self.page.locator('[data-canvas="map"]')).to_be_visible()
+        toggle.click()
+        expect(ribbon).to_have_count(0)
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
 
         self.action("entries").click()
         self.open_entry("大学与深造", "major")
