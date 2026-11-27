@@ -1339,7 +1339,7 @@ class TrialTests(unittest.TestCase):
              "https://www.reddit.com/r/Celiac/comments/1taj1cr/comment/olbdvhq/"),
             ("照护家人", "quitForCare", "四位子女可以轮班", "继续各自上班",
              "https://www.scribd.com/document/829530982/中国失能老年人家庭护理者支持政策研究-姜腊"),
-            ("大学与深造", "clubRole", "前三年忙于策划", "开始准备考研",
+            ("大学与深造", "clubRole", "社团常有活动", "开始准备考研",
              "https://news.sciencenet.cn/sbhtmlnews/2016/9/316334.shtm?id=316334"),
             ("大学与深造", "planMakeupStudyAfterSigning", "到第四轮面试", "录用并实际入职",
              "https://tidenews.com.cn/news.html?id=3000892"),
