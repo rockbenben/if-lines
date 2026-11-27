@@ -45,7 +45,7 @@
     "advisorTalk": ["换导师没着落 · 回去沟通", "https://news.cqnews.net/1/detail/1163211006263611392/app/content_1163211006263611392.html", "说出想换导师后找不到愿意接手的人，只好请原导师谅解。报道没有交代最终结果。"],
     "countyExam": ["返乡 · 在县城继续备考的受访者", "https://m.thepaper.cn/newsDetail_forward_32281208", "你经历过一次失败，后来在家乡上班。收入比在北京时少，先削减一部分爱好开支。"],
     "ruralVideo": ["返乡 · 拍老房改造的受访者", "https://m.thepaper.cn/newsDetail_forward_32281208", "对方试拍老房改造，实际接了商单。一单需要刷墙三天、剪片一天，到手不到千元，回访时仍在考虑以后是否重返职场。"],
-    "declinePub": ["游戏收到发行邀约 · 拒签", "https://www.wanuxi.com/【独家】《咩咩启示录》开发者专访：重要的是让/", "手头缺钱，但你没有接受这份条款。原访未讲这个项目之后是否发售。"],
+    "declinePub": ["游戏收到发行邀约 · Jay Armstrong", "https://www.gamerbraves.com/exclusive-building-a-cult-following-jay-armstrong-on-games-publishers-and-giving-back/", "有份合同约定未达开发里程碑会失去游戏的知识产权。Jay Armstrong 回忆团队拒绝了这份合同，未提到这个项目后来是否发售。", [["Wanuxi 的当事人专访", "https://www.wanuxi.com/【独家】《咩咩启示录》开发者专访：重要的是让/"]]],
     "acceptPub": ["游戏收到发行邀约 · 签约", "https://www.pcgamer.com/games/fps/i-consider-it-a-millennial-shooter-the-fps-dev-making-hit-shooters-by-leaning-into-2007-core/", "他签约后改为全职开发，次年推出了作品，受访时说收入足以继续做游戏。", [["《Echo Point Nova》发售页面", "https://store.steampowered.com/app/1836730/Echo_Point_Nova/"]]],
     "publisherTeam": ["发游戏时 · 请发行商", "https://www.pcgamer.com/gaming-industry/days-after-launching-their-first-indie-game-everyone-responsible-for-publishing-it-was-laid-off-we-had-a-slack-channel-with-everyone-in-it-and-then-you-see-them-leaving-one-by-one/", "游戏发售后原发行团队遭裁撤。团队手里还有 Steam 后台，之后的大更新由原发行班底另组的团队协助。"],
     "carBreak": ["返岗后没有母婴室 · 去车里", "https://m.thepaper.cn/newsDetail_forward_23206564", "工具放在自己的车上，到了需要的时间再往返停车处。"],
@@ -76,7 +76,7 @@
     "careReturn": ["育儿 · 先辞职带娃后又上班的口述者", "https://news.qq.com/rain/a/20260215A01YUI00", "全职带娃两个月后，她接受前领导的返岗邀请。后来从住家育儿嫂转到近家的托班，伴侣早上送，她晚上接。口述时这项安排已持续九个多月。"],
     "careRural": ["育儿 · 让两边祖辈接力带娃的口述者", "https://www.lifeweek.com.cn/h5/article/detail.do?artId=251052", "她试过把孩子留在山东，也试过接老人来上海、租大一点的房子。三代同住结束后，孩子再次回到老家。采访时夫妻已计划接他回上海上幼儿园。"],
     "careParents": ["家庭照护 · 把母亲接到工作城市的自述者", "https://m.thepaper.cn/newsDetail_forward_27457887", "她先接母亲来深圳，选择便于留出照护时间的岗位。亲戚帮忙照料了八九个月后，她又把母亲接回来。写下这段经历时，母亲有了牌友，晚饭也有钟点工搭手。"],
-    "careInLaws": ["育儿 · 与公婆一起带双胞胎的自述者", "https://www.huxiu.com/article/4879390.html", "尝试协商分开养育之后，她离开一段时间。回家后夫妻接手更多日常养育。讲述截止时，双方还在磨合。"],
+    "careInLaws": ["育儿 · 与公婆一起带双胞胎的刘小云", "https://www.huxiu.com/article/4879390.html", "尝试协商分开养育之后，她离开一段时间。回家后夫妻接手更多日常养育。讲述截止时，双方还在磨合。", [["刘小云自述的可读转载", "https://telegra.ph/%E4%BB%A3%E9%99%85%E5%85%BB%E8%82%B2%E5%9B%B0%E5%B1%80%E5%85%AC%E5%A9%86%E5%85%A8%E5%8C%85%E5%85%BB%E5%A8%83%E5%90%8E%E6%88%91%E5%BD%BB%E5%BA%95%E5%A4%B1%E5%8E%BB%E8%AF%9D%E8%AF%AD%E6%9D%83-07-31"]]],
     "salarySupport": ["家庭 · 重新商量给父母多少钱的答主", "https://www.zhihu.com/answer/2006758041924686359", "工作多年后，她逐步减少替家里还账。婚后父母再来开口，她说明这也会影响夫妻相处。后来父母减少了这一类要求，她仍在过节时给礼钱。"],
     "careerRecovery": ["工作 · 创业关停后去做销售的答主", "https://www.zhihu.com/answer/88874496", "换到另一家做销售后，收入慢慢增加。答主在 2022 年更新说已还清欠款，两年后再更新说和技术合伙人重新创业，当时做了四个月，已收回投入。"],
     "budgetPartners": ["家庭 · 试过合管工资的答主", "https://www.zhihu.com/answer/2002708528733913652", "两人后来分别承担大额和日常开销，年底一起盘点。她还把手头花剩的钱交给伴侣，自己留日常花销。"],
@@ -635,11 +635,11 @@
       "text": "游戏还没做完，发行方的邀约已经来了。要不要签，关系到你怎么做完游戏，手里的权利还能不能保住。",
       "afterEnd": { "1": "releaseSeveredSteel" },
       "passages": {
-        "0": "看专访中开发者谈曾收到的合约与未达开发里程碑时的权利转移",
+        "0": "看 GamerBraves 专访「On Publishers and What Makes a Good One」末段，Jay Armstrong 回忆另一项目的里程碑条款和拒绝签约",
         "1": "看 PC Gamer 对开发者的访谈，分享试玩片段、签约和转入全职开发的段落"
       },
       "choices": [
-        ["发现交付失败会失去 IP，拒绝签约", null, "虽然项目缺钱，你没有签下这份会在交付失败时转走知识产权的合约。"],
+        ["发现交付失败会失去 IP，拒绝签约", null, "你和团队没有签下这份合约。按对方提出的条款，未达开发里程碑会失去游戏的知识产权。"],
         ["签约，然后转为全职开发", null, "签了发行合约后，你把时间改用来全职开发这个项目。", "acceptPub"]
       ]
     },
@@ -1867,11 +1867,11 @@
       "who": "careInLaws",
       "title": "公婆把带娃的事都担了，怎么把决定权谈回来？",
       "guidedTitle": "和家里重新商量孩子由谁照顾",
-      "text": "公婆照看双胞胎，也承担不少开销。你想把孩子接到自己的住处多相处，家里对怎么带、给不给看电视都有争执。",
-      "chapterOpening": "一对双胞胎平时由爷爷奶奶照看，他们也承担了不少开销。孩子妈妈想把孩子接到自己的住处多相处，可光是要不要给孩子看电视，家里就说不到一块。",
-      "passages": {"0": "看既有原文核验所记的分家协商、交涉接回孩子和伴侣反对的段落"},
+      "text": "公婆照看双胞胎，也承担不少开销。你想和伴侣多承担带娃的事，家里对怎么带、给不给看电视都有争执。",
+      "chapterOpening": "一对双胞胎平时由爷爷奶奶照看，他们也承担了不少开销。孩子妈妈想把照顾孩子的事多担一些，可光是要不要给孩子看电视，家里就说不到一块。",
+      "passages": {"0": "看刘小云自述「出走的决心」中提出分家及伴侣反对的段落"},
       "choices": [
-        ["开口商量两家分开带，让夫妻多承担日常", "leaveSharedCare", "伴侣没有同意。带孩子回自己住处的安排也没谈下来，原有分工继续。"]
+        ["开口商量两家分开带，让夫妻多承担日常", "leaveSharedCare", "伴侣没有同意，原有分工继续。"]
       ]
     },
     "leaveSharedCare": {
@@ -1879,7 +1879,7 @@
       "title": "分开带娃谈了几次，还是谈不拢，离开一阵吗？",
       "guidedTitle": "分开带娃谈不拢，先离开一阵",
       "text": "原来的安排一直在继续。一场家庭旅行后，矛盾又积到一起。你手里已经有了出国的安排，想先换个地方住一段。",
-      "passages": {"0": "看既有原文核验所记的告诉伴侣、赴泰国独居和两地沟通的段落"},
+      "passages": {"0": "看刘小云自述「后记」前两段，家庭旅行后告诉伴侣、赴泰国独居及两地沟通"},
       "choices": [
         ["把离开的决定告诉伴侣，去泰国独居一阵", "returnSharedCare", "伴侣这次没有反驳。你会想孩子，也发现隔着距离，两个人能更平静地谈具体的事情。"]
       ]
@@ -1889,7 +1889,7 @@
       "title": "在外面住过一阵，要回家重新谈分工吗？",
       "guidedTitle": "回家，再谈一次带娃分工",
       "text": "分开生活后，你和伴侣能开始就事论事。你仍在意自己能不能参与孩子的日常。",
-      "passages": {"0": "看既有原文核验所记的结束泰国旅居、回家后重新照顾双胞胎的收尾段"},
+      "passages": {"0": "看刘小云自述「后记」末尾，四月回家后夫妻接手照料孩子"},
       "choices": [
         ["结束独居，回家和伴侣一起照顾孩子", null, "家人同意让你和伴侣重新照顾孩子。你拿回了一部分养育决定权，之后具体怎么分工还有待商量。"]
       ]
@@ -1941,7 +1941,7 @@
       "afterEnd": { "0": "hireAfterRestartingBusiness" },
       "passages": {
         "0": "看答主 2024 年 11 月更新，清偿欠款后离职、找技术合伙人和谨慎投入的部分",
-        "1": "看梁文锦接受采访时谈工作、提前还完借款本金和此后对创业的打算，以及报纸回访"
+        "1": "看新京报采访开头及「一年内涨薪两次」一节，另见齐鲁晚报 A16「67.5 万元借款 提前 15 个月还完」末尾"
       },
       "choices": [
         ["和技术合伙人合作，谨慎地重新做起来", null, "你和技术合伙人重新做起了生意。这次控制投入，暂时不急着扩张。"],
