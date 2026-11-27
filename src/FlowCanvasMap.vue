@@ -113,6 +113,7 @@ let replayTimer: number | undefined;
 let replayDeadline = 0;
 let replayRemaining = 0;
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
+const viewingOverview = ref(false);
 const dragging = ref(false);
 const hoveredNodeKey = ref<string>();
 const keyboardNodeKey = ref<string>();
@@ -687,6 +688,7 @@ function animateCamera(targetX: number, targetY: number, targetZoom: number, imm
 function focusCard(node = contextNode.value, immediate = false) {
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!node || !rect?.width || !rect.height) return;
+  viewingOverview.value = false;
   const top = topClearance(rect);
   const bottom = availableHeight(rect) - 8;
   const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W, Math.max(1, bottom - top) / NODE_H);
@@ -701,6 +703,7 @@ function showOverview() {
   pauseReplay();
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!rect?.width || !rect.height) return;
+  viewingOverview.value = true;
   const targetZoom = overviewZoom(rect);
   const tx = Math.round((availableWidth(rect) - graph.value.width * targetZoom) / 2);
   const ty = Math.round((topClearance(rect) + availableHeight(rect) - graph.value.height * targetZoom) / 2);
@@ -764,6 +767,7 @@ function adjustZoom(delta: number) {
   const minimum = Math.min(.42, overviewZoom(rect));
   const next = Math.min(1.45, Math.max(minimum, Number((camera.zoom + delta).toFixed(2))));
   if (next === camera.zoom) return;
+  viewingOverview.value = false;
   const cx = availableWidth(rect) / 2;
   const cy = (topClearance(rect) + availableHeight(rect)) / 2;
   const ratio = next / camera.zoom;
@@ -784,6 +788,7 @@ function handleWheel(event: WheelEvent) {
 
 function panCanvas(x: number, y: number) {
   pauseReplay();
+  viewingOverview.value = false;
   gsap.killTweensOf(camera);
   camera.panX += x;
   camera.panY += y;
@@ -823,6 +828,7 @@ function onPointerMove(event: PointerEvent) {
   if (!dragging.value) {
     if (Math.hypot(x, y) < 7) return;
     pauseReplay();
+    viewingOverview.value = false;
     gsap.killTweensOf(camera);
     dragging.value = suppressClick = true;
     dragOriginX = camera.panX;
@@ -1039,16 +1045,19 @@ onUnmounted(() => {
 });
 
 watch(
-  () => [props.routeFocus, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length,
-    props.hasEarlierJourneys, props.visits.length] as const,
-  ([focus, , , , hasEarlier], [, , , , hadEarlier]) => {
+  () => [props.routeFocus, props.activePath, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path,
+    props.savedProgress, props.hasEarlierJourneys, props.visits.length, props.closed] as const,
+  ([focus, , , , , , hasEarlier], [, , , , , , hadEarlier]) => {
     endReplay();
     if (focus) showingHistory.value = false;
     else if (hasEarlier && !hadEarlier && !props.savedProgress) showingHistory.value = true;
     focusedRouteIndex.value = props.routeFocus?.index;
     replayIndex.value = undefined;
     hoveredNodeKey.value = keyboardNodeKey.value = undefined;
-    void nextTick(() => focusCard());
+    void nextTick(() => {
+      if (!focus && viewingOverview.value) showOverview();
+      else focusCard();
+    });
   },
 );
 </script>
@@ -1292,9 +1301,9 @@ watch(
         </nav>
         <footer class="flow-review-actions">
           <button v-if="reviewing?.kind === 'saved'" type="button" class="btn btn-primary"
-            @click="emit('resume-saved')">继续这条路线</button>
+            @click="reviewDialog?.close(); emit('resume-saved')">继续这条路线</button>
           <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
-            @click="emit('switch-route')">切到这条路线</button>
+            @click="reviewDialog?.close(); emit('switch-route')">切到这条路线</button>
           <button type="button" class="btn btn-ghost" @click="reviewDialog?.close()">返回画布</button>
           <button type="button" class="btn btn-soft" @click="emit('close')">返回试玩</button>
           <button v-if="review.rewindIndex !== undefined" type="button" class="btn btn-primary"

@@ -690,7 +690,7 @@ function switchSavedProgress() {
   Object.assign(state, point, { returnPoint, replaying: returnPoint !== null && !state.replaying });
   previewPackId.value = null;
   browsingDirectory.value = false;
-  canvasMapOpen.value = false;
+  canvasFocus.value = null;
   clearFlowMotion();
   updateRoute();
 }
@@ -725,8 +725,8 @@ function beginComparison(id: string, fork: number) {
 }
 
 function switchChoice(step: Step, index: number, pick: number) {
-  canvasMapOpen.value = false;
-  triggerFlow('branch', actionLabel(step.id, pick));
+  canvasFocus.value = null;
+  if (!canvasMapOpen.value) triggerFlow('branch', actionLabel(step.id, pick));
   beginComparison(step.id, index);
   state.path = [...state.path.slice(0, step.position), { pick }];
   recordCanvasVisit(true);
@@ -741,8 +741,8 @@ function tryEndingChoice(step: Step, index: number, pick: number) {
 function switchRoute() {
   const previous = state.alternateRoute;
   if (!previous) return;
-  canvasMapOpen.value = false;
-  triggerFlow('branch', '切到另一条路线');
+  canvasFocus.value = null;
+  if (!canvasMapOpen.value) triggerFlow('branch', '切到另一条路线');
   state.alternateRoute = { ...previous, path: state.path, closed: state.closed };
   state.path = previous.path;
   state.closed = previous.closed;
