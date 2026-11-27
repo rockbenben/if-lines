@@ -1442,8 +1442,11 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("妻子要用车的时候")
         self.page.locator('[data-quick="evidence"]').click()
-        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+        links = self.part("step-links")
+        expect(links.get_by_role("link", name="通勤 · 骑车接公交的 MMACH")).to_have_attribute(
             "href", "https://www.bikeforums.net/16394116-post3.html")
+        expect(links.get_by_role("link", name="论坛同帖全文")).to_have_attribute(
+            "href", "https://www.bikeforums.net/commuting/929093-asking-too-much-just-matter-conditioning-printthread.html")
 
     def test_mountain_detour_continues_with_the_same_traveler(self):
         self.page.goto(PAGE)
