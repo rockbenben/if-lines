@@ -292,7 +292,7 @@ function revealOpening(previousOutcome?: string) {
       return;
     }
     openingBeat.value = beat;
-    openingTimer = window.setTimeout(() => advance(beat + 1), beat < firstChoice ? 420 : 300);
+    openingTimer = window.setTimeout(() => advance(beat + 1), beat < firstChoice ? 420 : 550);
   }
   openingTimer = window.setTimeout(() => advance(1), resultWait + 350);
 }

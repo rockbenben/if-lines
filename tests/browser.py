@@ -331,8 +331,12 @@ class TrialTests(unittest.TestCase):
         expect(options).to_have_count(0)
         self.page.clock.run_for(420)
         expect(options).to_have_count(1)
-        self.page.clock.run_for(300)
+        self.page.clock.run_for(549)
+        expect(options).to_have_count(1)
+        self.page.clock.run_for(1)
         expect(options).to_have_count(2)
+        self.page.clock.run_for(550)
+        expect(options).to_have_count(3)
 
         skip.press("Enter")
         expect(options).to_have_count(4)
