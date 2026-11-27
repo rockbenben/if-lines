@@ -677,7 +677,8 @@ const graph = computed(() => {
   };
 });
 const retainedSection = computed(() => historySections.value.find(section => section.key === 'retained'));
-const foldableSection = computed(() => historySections.value.find(section => section.key !== 'playback'));
+const foldableSections = computed(() => historySections.value.filter(section => section.key !== 'playback'));
+const foldableSection = computed(() => foldableSections.value[0]);
 const playbackNode = computed(() => playbackIndex.value === undefined ? undefined
   : playbackGraph.value.nodes.find(node => node.visitIndex === playbackIndex.value));
 const playbackStory = computed(() => {
@@ -705,13 +706,18 @@ const nextReplayAction = computed(() => {
 
 const locatedNode = computed(() => {
   if (playbackNode.value) return playbackNode.value;
+  const index = focusedRouteIndex.value;
+  if (index !== undefined) return graph.value.nodes.find(node => node.routeIndex === index);
   if (showingHistory.value) return timelineExpanded.value
     ? historyGraph.value.nodes.find(node => node.visitIndex === replayIndex.value) : undefined;
-  const index = focusedRouteIndex.value;
-  return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
+  return undefined;
 });
 const currentNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'current'));
 const routeTrayOpen = ref(!window.matchMedia('(max-width: 40rem) and (max-height: 48rem)').matches);
+const hasRouteTray = computed(() => !showingHistory.value && playbackIndex.value === undefined && props.savedRoutes.length > 1);
+const hasFoldableContent = computed(() => foldableSections.value.length > 0 || hasRouteTray.value);
+const allExpanded = computed(() => foldableSections.value.every(section => Boolean(section.graph))
+  && (!hasRouteTray.value || routeTrayOpen.value));
 const routeGroups = computed(() => {
   const active = currentNode.value;
   if (!active || !props.savedRoutes.length) return [];
@@ -769,18 +775,18 @@ const routeGroups = computed(() => {
 const contextNode = computed(() => locatedNode.value
   ?? (showingHistory.value && timelineExpanded.value ? historyGraph.value.last : currentNode.value));
 const cameraTarget = computed(() => {
-  return playbackIndex.value === undefined && showingHistory.value && !timelineExpanded.value
+  return playbackIndex.value === undefined && showingHistory.value && !timelineExpanded.value && !locatedNode.value
     ? sectionAnchor(PAD_Y + historyOffset.value) : contextNode.value;
 });
 const accentedNodeKey = computed(() => playbackNode.value?.key
   ?? hoveredNodeKey.value ?? keyboardNodeKey.value ?? contextNode.value?.key);
 const previousNode = computed(() => {
-  if (showingHistory.value) return timelineExpanded.value
+  if (showingHistory.value && contextNode.value?.routeIndex === undefined) return timelineExpanded.value
     ? historyGraph.value.nodes[(contextNode.value?.visitIndex ?? 0) - 1] : undefined;
   return graph.value.nodes.find(node => node.routeIndex === (contextNode.value?.routeIndex ?? 0) - 1);
 });
 const nextNodes = computed(() => {
-  if (showingHistory.value) {
+  if (showingHistory.value && contextNode.value?.routeIndex === undefined) {
     if (!timelineExpanded.value) return [];
     if (contextNode.value === historyGraph.value.last) {
       return graph.value.nodes.filter(node => node.kind === 'choice' || node.kind === 'continuation');
@@ -868,13 +874,23 @@ function showOverview() {
   animateCamera(tx, ty, targetZoom);
 }
 
-function expandAll() {
-  for (const section of historySections.value) {
-    if (section.graph) continue;
-    if (section.key === 'timeline') timelineExpanded.value = true;
-    if (section.key === 'retained') retainedPreference.value = true;
-  }
-  void nextTick(() => showOverview());
+function focusCurrentAfterFold() {
+  hoveredNodeKey.value = keyboardNodeKey.value = undefined;
+  replayIndex.value = playbackIndex.value;
+  focusedRouteIndex.value = showingHistory.value ? currentNode.value?.routeIndex : undefined;
+  void nextTick(() => focusCard(playbackNode.value ?? currentNode.value));
+}
+
+function setSectionExpanded(section: HistorySection, expanded: boolean) {
+  if (section.key === 'timeline') timelineExpanded.value = expanded;
+  if (section.key === 'retained') retainedPreference.value = expanded;
+}
+
+function toggleAll() {
+  const expanded = !allExpanded.value;
+  for (const section of foldableSections.value) setSectionExpanded(section, expanded);
+  if (hasRouteTray.value) routeTrayOpen.value = expanded;
+  focusCurrentAfterFold();
 }
 
 function locateStart() {
@@ -885,6 +901,7 @@ function locateStart() {
   }
   if (showingHistory.value) {
     timelineExpanded.value = true;
+    focusedRouteIndex.value = undefined;
     replayIndex.value = historyGraph.value.nodes[0]?.visitIndex;
     void nextTick(() => focusCard());
     return;
@@ -904,6 +921,7 @@ function locateCurrentFrame() {
     focusCard(playbackNode.value);
   } else if (showingHistory.value) {
     timelineExpanded.value = true;
+    focusedRouteIndex.value = undefined;
     replayIndex.value = undefined;
     void nextTick(() => focusCard(historyGraph.value.last));
   } else {
@@ -930,10 +948,7 @@ function locateProgress(node: CanvasNode) {
 
 function toggleRouteTray() {
   routeTrayOpen.value = !routeTrayOpen.value;
-  void nextTick(() => {
-    if (viewingOverview.value) showOverview();
-    else focusCard();
-  });
+  focusCurrentAfterFold();
 }
 
 function adjustZoom(delta: number) {
@@ -1074,6 +1089,7 @@ function openReview(node: CanvasNode) {
   if (node.retainedVisitIndex !== undefined) pauseReplay();
   if (node.visitIndex !== undefined) {
     pauseReplay();
+    focusedRouteIndex.value = undefined;
     replayIndex.value = node.visitIndex;
     if (playbackIndex.value !== undefined && playbackIndex.value !== node.visitIndex) showPlaybackFrame(node.visitIndex);
   }
@@ -1092,16 +1108,8 @@ function showHistory(enabled: boolean) {
 }
 
 function toggleHistorySection(section: HistorySection) {
-  const expanded = !section.graph;
-  if (section.key === 'timeline') timelineExpanded.value = expanded;
-  else retainedPreference.value = expanded;
-  void nextTick(() => {
-    if (viewingOverview.value) showOverview();
-    else {
-      const current = historySections.value.find(candidate => candidate.key === section.key);
-      focusCard(current?.graph?.nodes[0] ?? sectionAnchor(section.rowY));
-    }
-  });
+  setSectionExpanded(section, !section.graph);
+  focusCurrentAfterFold();
 }
 
 function pauseReplay() {
@@ -1199,6 +1207,7 @@ function replayVisit(index: number) {
   const node = reviewVisitGraph.value.nodes[index];
   if (!node) return;
   if (playbackIndex.value === undefined) showingHistory.value = true;
+  focusedRouteIndex.value = undefined;
   replayIndex.value = node.visitIndex;
   if (playbackIndex.value !== undefined) showPlaybackFrame(index);
   reviewing.value = node;
@@ -1399,7 +1408,7 @@ watch(
             <strong>{{ nextNodes.length === 1 ? nextNodes[0].title : `${nextNodes.length} 个选择` }}</strong>
           </button>
         </nav>
-        <button v-if="!showingHistory && playbackIndex === undefined && savedRoutes.length > 1" type="button"
+        <button v-if="hasRouteTray" type="button"
           class="flow-map-btn flow-map-route-tray-toggle" aria-controls="flow-map-route-summary"
           :aria-expanded="routeTrayOpen" @click="toggleRouteTray">
           <GitBranch :size="14" aria-hidden="true" />
@@ -1473,9 +1482,13 @@ watch(
               <Flag :size="14" aria-hidden="true" />
               <span>起点</span>
             </button>
-            <button type="button" class="flow-map-btn" title="展开收起的区块并显示整张画布" @click="expandAll">
+            <button type="button" class="flow-map-btn" title="查看整张画布" @click="showOverview">
               <Focus :size="14" aria-hidden="true" />
-              <span>展开全部</span>
+              <span>全图</span>
+            </button>
+            <button v-if="hasFoldableContent" type="button" class="flow-map-btn" :aria-expanded="allExpanded" @click="toggleAll">
+              <ChevronDown :size="14" aria-hidden="true" />
+              <span>{{ allExpanded ? '收起全部' : '展开全部' }}</span>
             </button>
           </div>
         </div>
