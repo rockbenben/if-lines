@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, History } from 'lucide-vue-next';
+import { ChevronRight, History } from '@lucide/vue';
 
 defineProps<{
   label: string;

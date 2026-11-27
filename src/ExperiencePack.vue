@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Download } from 'lucide-vue-next';
+import { Download } from '@lucide/vue';
 import SourceList from './SourceList.vue';
 import { experiencePack, experienceText } from './experience.ts';
 import type { RoutePath } from './types.ts';

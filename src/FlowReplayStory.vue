@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Aperture, CornerDownRight, Sparkles } from 'lucide-vue-next';
+import { Aperture, CornerDownRight, Sparkles } from '@lucide/vue';
 import gsap from 'gsap';
 
 const props = defineProps<{

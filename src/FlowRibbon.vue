@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { ArrowLeft, GitBranch, Undo2, Workflow } from 'lucide-vue-next';
+import { ArrowLeft, GitBranch, Undo2, Workflow } from '@lucide/vue';
 import { scenes } from './data.ts';
 import type { Step } from './types.ts';
 

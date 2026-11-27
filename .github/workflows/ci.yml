@@ -1,0 +1,56 @@
+# CI：类型检查 → 单测 → 静态构建。
+#
+# ── 为什么是 ubuntu-latest ──
+# 这是纯静态站：没有原生模块，产物就是一份内联的 index.html 加几张图。
+# 构建在任何平台结果都一样，所以用 runner 更快、免费额度更多的 ubuntu。
+#
+# ── 为什么 node-version 写死 '24' ──
+# 不写 `node-version-file: package.json`，也不写成范围：setup-node 会装「最新满足」
+# 的那个版本，等于把 CI 交给未来的自己。写死一条线，CI 跑的就是本地在跑的那条线
+# （package.json 的 engines 下限是 22.18，24 满足它）。
+#
+# ── 为什么没有浏览器验收 job ──
+# `tests/browser.py` 的 82 项验收要装 Python Playwright 并用系统 Chrome，
+# 比这一整个 job 还慢。等静态托管目标定了、需要卡发布产物时再加。
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 同一个分支/PR 连推几次，取消前面还在跑的那次。
+# main 上不取消：那跑的是已经合进去的提交，取消掉等于它从来没被验过。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# 只读代码：不发包、不写 release、不碰 issue。
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: typecheck · test · build
+    runs-on: ubuntu-latest
+    # 本地全套不到一分钟，15 分钟已经宽得离谱——真超了就是卡死，不是慢。
+    timeout-minutes: 15
+    steps:
+      # 第一方 actions/*，钉在大版本标签上。
+      - uses: actions/checkout@v7
+
+      # 保留 setup-node 的 npm 缓存：我们跑 `npm ci`，它按 package-lock.json 里的
+      # integrity（SHA-512）逐个校验，缓存里被动过的东西会当场失败而不是被装进去。
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      # 锁文件里的 resolved 一律指向 registry.npmjs.org，CI 不经过国内镜像。
+      - run: npm ci
+
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

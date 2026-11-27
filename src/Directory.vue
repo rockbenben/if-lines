@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { ChevronDown, Compass, Search, Shuffle, X } from 'lucide-vue-next';
+import { ChevronDown, Compass, Search, Shuffle, X } from '@lucide/vue';
 import ChoiceCard from './ChoiceCard.vue';
 import SimilarExperiences from './SimilarExperiences.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';

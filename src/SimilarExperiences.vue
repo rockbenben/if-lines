@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue';
-import { ChevronDown, ExternalLink, Loader2, Sparkles } from 'lucide-vue-next';
+import { ChevronDown, ExternalLink, LoaderCircle, Sparkles } from '@lucide/vue';
 
 interface Experience {
   url: string;
@@ -93,7 +93,7 @@ async function search() {
           </div>
           <div class="viz-row">
             <button class="btn btn-primary" type="submit" :disabled="pending">
-              <Loader2 v-if="pending" class="spin" :size="16" aria-hidden="true" />
+              <LoaderCircle v-if="pending" class="spin" :size="16" aria-hidden="true" />
               <span>查找相似经历</span>
             </button>
             <button v-if="pending" class="btn btn-ghost" type="button" @click="request?.abort()">取消查找</button>

@@ -13,13 +13,13 @@ import {
   MapPin,
   Moon,
   NotebookText,
-  PauseCircle,
+  CirclePause,
   RotateCcw,
   Route,
   ScrollText,
   Sun,
   Undo2,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
 import ExperiencePack from './ExperiencePack.vue';
@@ -1149,7 +1149,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <div v-if="(!state.closed && !atEnd && last) || (pack && pack.tracks.length > 1)" class="viz-row controls">
           <button class="btn btn-ghost" type="button" data-action="finish"
             v-if="!state.closed && !atEnd && last" @click="setClosed(true)">
-            <PauseCircle :size="15" aria-hidden="true" />
+            <CirclePause :size="15" aria-hidden="true" />
             <span>在这里停一停</span>
           </button>
           <button class="btn btn-ghost" type="button" data-action="pack" v-if="state.pack && pack && pack.tracks.length > 1"
