@@ -370,6 +370,126 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '住户坐在电脑旁，面朝自家客厅和厨房。',
     focalPoint: '50% 25%',
   },
+  extendStudy: {
+    file: 'extendStudy',
+    alt: '一名本科生坐在校园书桌前，面前是课程资料和一份尚待整理的申请。',
+    focalPoint: '40% 25%',
+  },
+  reapplyAfterWorking: {
+    file: 'reapplyAfterWorking',
+    alt: '下班后，一名上班族在桌前翻学习资料，工牌反扣在一旁。',
+    focalPoint: '49% 25%',
+  },
+  afterPhD: {
+    file: 'afterPhD',
+    alt: '一名学生坐在窗边，面前摆着两份合起的资料。',
+    focalPoint: '45% 25%',
+  },
+  changeAdvisor: {
+    file: 'changeAdvisor',
+    alt: '一名研究生坐在学院走廊的长椅上，手里拿着资料。',
+    focalPoint: '47% 25%',
+  },
+  gradExam: {
+    file: 'gradExam',
+    alt: '下班后，一名备考者在灯下把工作用品放到一旁，桌上还摊着复习书。',
+    focalPoint: '49% 25%',
+  },
+  coverPhd: {
+    file: 'coverPhd',
+    alt: '一名年轻父亲坐在家中，桌上放着研究资料和孩子的水杯。',
+    focalPoint: '50% 25%',
+  },
+  setDeliveryShiftLimit: {
+    file: 'setDeliveryShiftLimit',
+    alt: '一名骑手坐在路边看手机，旁边停着装有保温箱的车。',
+    focalPoint: '49% 25%',
+  },
+  firstLayoff: {
+    file: 'firstLayoff',
+    alt: '一名员工留在办公室，面前的桌上放着文件夹，同事工位已经空下来。',
+    focalPoint: '48% 25%',
+  },
+  afterHometown: {
+    file: 'afterHometown',
+    alt: '一名求职者坐在桌前，简历还摊在桌上，窗外是县城边缘的街区。',
+    focalPoint: '51% 25%',
+  },
+  hometownIncome: {
+    file: 'hometownIncome',
+    alt: '一名返乡者在家里翻看备考资料，窗外是县城的老房子。',
+    focalPoint: '50% 25%',
+  },
+  secondLayoff: {
+    file: 'secondLayoff',
+    alt: '春节前，一名女子坐在桌前看手机，旁边放着可以带回家的旅行袋。',
+    focalPoint: '50% 25%',
+  },
+  exploreYoga: {
+    file: 'exploreYoga',
+    alt: '一名平时练瑜伽的人停在场馆门口，望向室内铺着垫子的练习区。',
+    focalPoint: '40% 25%',
+  },
+  writeAfterYogaTrial: {
+    file: 'writeAfterYogaTrial',
+    alt: '一名女子坐在家中电脑前，桌旁放着读过的书，屏幕上还没有成文的帖子。',
+    focalPoint: '53% 25%',
+  },
+  learnToCookAtHome: {
+    file: 'learnToCookAtHome',
+    alt: '下班回家的人站在厨房门边，母亲正在灶台旁准备做饭。',
+    focalPoint: '55% 25%',
+  },
+  latePartner: {
+    file: 'latePartner',
+    alt: '两位老人坐在桌边交谈，面前是两只杯子和还没记完的本子。',
+    focalPoint: '42% 25%',
+  },
+  elderTrust: {
+    file: 'elderTrust',
+    alt: '一名独居老人坐在客厅里，低头看着桌上的联系电话和空白资料。',
+    focalPoint: '50% 25%',
+  },
+  signAfterFall: {
+    file: 'signAfterFall',
+    alt: '几个人围坐在老人身旁，待签的文件还放在桌上。',
+    focalPoint: '50% 25%',
+  },
+  careHomeRoom: {
+    file: 'careHomeRoom',
+    alt: '一位老人站在单间门口，望向室内的床和椅子。',
+    focalPoint: '49% 25%',
+  },
+  salesAfterDebt: {
+    file: 'salesAfterDebt',
+    alt: '原来的公司关停后，一名求职者坐在桌前看销售岗位的资料。',
+    focalPoint: '51% 25%',
+  },
+  moveSalesJob: {
+    file: 'moveSalesJob',
+    alt: '一名销售从业者在桌上摊开工作记录和一份还待处理的求职材料。',
+    focalPoint: '50% 25%',
+  },
+  restartBusiness: {
+    file: 'restartBusiness',
+    alt: '一名有工作的人坐在桌前，看着原有工作本和一张已经合起的账册。',
+    focalPoint: '50% 25%',
+  },
+  hireAfterRestartingBusiness: {
+    file: 'hireAfterRestartingBusiness',
+    alt: '重新开公司的两个人坐在简朴的办公室，面前放着空白的用工资料。',
+    focalPoint: '52% 25%',
+  },
+  debt: {
+    file: 'debt',
+    alt: '一名上班族坐在光线渐暗的房间里，手边是账本和手机。',
+    focalPoint: '50% 25%',
+  },
+  changeSpendingAfterCardDebt: {
+    file: 'changeSpendingAfterCardDebt',
+    alt: '一名住户坐在桌边，手边放着四张卡和一本合起的开支记录。',
+    focalPoint: '52% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
