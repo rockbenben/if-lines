@@ -1889,7 +1889,20 @@ details[open] > summary .drawer-chevron {
 }
 
 .flow-map-edge--replay-pending {
-  opacity: .18;
+  opacity: .45;
+}
+
+.flow-map-edge--retained .flow-map-edge-line {
+  stroke: #70bea9;
+}
+
+.flow-map-retained-label {
+  position: absolute;
+  margin: 0;
+  color: #b6e2d6;
+  font-size: .82rem;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .flow-map-edge--replay-arrival .flow-map-edge-line {
@@ -2481,9 +2494,14 @@ details[open] > summary .drawer-chevron {
 
 .flow-node--replay-pending,
 .flow-node--replay-pending:disabled {
-  opacity: .32;
-  filter: saturate(.4);
+  opacity: .72;
+  filter: saturate(.8);
   box-shadow: none;
+}
+
+.flow-node--retained {
+  border-color: #70bea9;
+  box-shadow: 0 0 15px -9px #66d8bd;
 }
 
 .flow-node--replay-current,
