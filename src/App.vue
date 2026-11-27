@@ -6,6 +6,7 @@ import {
   BookMarked,
   BookOpen,
   ChevronDown,
+  Ellipsis,
   GitBranch,
   GitCompareArrows,
   History,
@@ -19,6 +20,7 @@ import {
   ScrollText,
   Sun,
   Undo2,
+  X,
 } from '@lucide/vue';
 import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
@@ -114,8 +116,12 @@ function openCanvasAt(index: number) {
 
 function toggleCanvasMap() {
   canvasFocus.value = null;
-  if (canvasMapOpen.value) closeCanvasMap();
-  else canvasMapOpen.value = true;
+  if (canvasMapOpen.value) {
+    closeCanvasMap();
+  } else {
+    stageDrawerOpen.value = false;
+    canvasMapOpen.value = true;
+  }
 }
 
 function closeCanvasMap() {
@@ -131,6 +137,7 @@ let flowSeq = 0;
 let flowTimer: number | undefined;
 
 const heading = ref<HTMLElement>();
+const stageDrawerOpen = ref(false);
 const toolsOpen = ref(false);
 const stepEvidenceOpen = ref(false);
 const endingOpen = ref(false);
@@ -396,6 +403,7 @@ function restoreState(snapshot: Parameters<typeof restore>[0]) {
     Object.assign(state, { ...restored, stage: restored.stage >= 0 ? restored.stage : state.stage });
     toolsOpen.value = state.closed;
     endingOpen.value = state.closed;
+    stageDrawerOpen.value = state.closed;
   }
 }
 function handleHostState(event: Event) {
@@ -406,6 +414,13 @@ restoreState(readSnapshot());
 let mediaQuery: MediaQueryList | undefined;
 function handleMediaChange(event: MediaQueryListEvent) {
   systemDark.value = event.matches;
+}
+
+function handleGlobalEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape' && playing.value && stageDrawerOpen.value && !canvasMapOpen.value) {
+    event.preventDefault();
+    stageDrawerOpen.value = false;
+  }
 }
 
 onMounted(() => {
@@ -420,10 +435,12 @@ onMounted(() => {
     mediaQuery.addEventListener('change', handleMediaChange);
   }
   window.addEventListener('openai:set_globals', handleHostState);
+  window.addEventListener('keydown', handleGlobalEscape);
   if (inStory.value) heading.value?.focus({ preventScroll: true });
 });
 onUnmounted(() => {
   window.removeEventListener('openai:set_globals', handleHostState);
+  window.removeEventListener('keydown', handleGlobalEscape);
   mediaQuery?.removeEventListener('change', handleMediaChange);
   clearFlowMotion();
 });
@@ -481,6 +498,7 @@ function updateRoute() {
     state.savedRoutes = state.savedRoutes.filter(route => route.id !== matching.id);
     if (state.lastRouteId === matching.id) state.lastRouteId = state.savedRoutes.at(-1)?.id ?? null;
   }
+  stageDrawerOpen.value = state.closed;
   toolsOpen.value = state.closed;
   stepEvidenceOpen.value = false;
   endingOpen.value = state.closed;
@@ -569,6 +587,7 @@ function browseDirectory(open: boolean) {
   if (open) canvasMapOpen.value = false;
   journalOpen.value = false;
   if (open) {
+    stageDrawerOpen.value = false;
     toolsOpen.value = false;
     stepEvidenceOpen.value = false;
     endingOpen.value = false;
@@ -577,13 +596,9 @@ function browseDirectory(open: boolean) {
   } else {
     toolsOpen.value = state.closed;
     endingOpen.value = state.closed;
+    stageDrawerOpen.value = state.closed;
   }
   void nextTick(() => heading.value?.focus());
-}
-
-function selectStage(stage: number) {
-  state.stage = stage;
-  save(state);
 }
 
 function choose(pick: number, event?: MouseEvent) {
@@ -784,6 +799,7 @@ function saveFinishedJourney() {
 function finishExperience() {
   saveFinishedJourney();
   setClosed(true);
+  stageDrawerOpen.value = true;
   void nextTick(() => activePack.value?.focusHeading());
 }
 
@@ -855,6 +871,7 @@ function otherPicks(step: Step) {
 }
 
 function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey' | 'comparison' | 'journal') {
+  stageDrawerOpen.value = true;
   if (section !== 'journal') toolsOpen.value = true;
   if (section === 'evidence') stepEvidenceOpen.value = true;
   else if (section === 'ending') endingOpen.value = true;
@@ -885,13 +902,13 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
 
 <template>
   <main id="commute-if" :class="{ 'is-playing': playing }">
-    <header class="masthead" :class="{ 'masthead--playing': playing }">
+    <header v-if="!playing" class="masthead">
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
         <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
-        <button v-if="lastSavedRoute && !playing" class="btn btn-ghost masthead-resume" type="button"
+        <button v-if="lastSavedRoute" class="btn btn-ghost masthead-resume" type="button"
           :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
         <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
           :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
@@ -903,8 +920,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <ArrowLeft :size="15" aria-hidden="true" />
           <span>返回情境</span>
         </button>
-        <button v-else-if="playing" class="btn btn-ghost" type="button" data-action="entries"
-          @click="browseDirectory(true)">经验目录</button>
       </div>
     </header>
 
@@ -931,6 +946,12 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
 
     <section v-if="playing" class="flow-workspace" data-canvas="workspace" :class="{ 'flow-workspace--map': canvasMapOpen }">
       <div class="flow-top-bar">
+        <button v-if="!stageDrawerOpen" class="flow-ribbon-toggle flow-ribbon-dir" type="button" data-action="entries"
+          aria-label="经验目录" title="经验目录" @click="browseDirectory(true)">
+          <ArrowLeft :size="14" aria-hidden="true" />
+          <span>目录</span>
+        </button>
+        <span v-else class="flow-ribbon-dir-spacer" aria-hidden="true" />
         <FlowRibbon
           :steps="ribbonSteps"
           :current-title="canvasTitle"
@@ -943,6 +964,11 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           @open-map-at="openCanvasAt"
           @return-to-progress="switchSavedProgress"
         />
+        <button class="flow-ribbon-toggle flow-ribbon-more" type="button" data-action="stage-menu"
+          aria-label="更多操作" title="更多操作" :aria-expanded="stageDrawerOpen"
+          @click="stageDrawerOpen = !stageDrawerOpen">
+          <Ellipsis :size="16" aria-hidden="true" />
+        </button>
       </div>
 
       <div ref="flowViewportRef" class="flow-viewport">
@@ -957,30 +983,28 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
             :hover-active="choiceHovering"
             :subtle="hasSceneArtwork"
           />
-          <div class="story-spread">
-            <div v-if="mediaId && !state.closed" class="story-media">
-              <SceneImage :key="mediaId" :scene-id="mediaId" />
+          <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
+          <div class="stage-scrim" aria-hidden="true" />
+          <div class="story-copy">
+            <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
+              <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
+                {{ actionLabel(resultStep.id, resultStep.pick) }}
+              </p>
+              <p data-part="feedback-text">{{ resultStep.consequence }}</p>
+            </aside>
+            <div class="story-heading">
+              <p v-if="scene?.play && !state.closed" class="story-place">
+                <MapPin :size="14" aria-hidden="true" />
+                <span>{{ scene.play.place }}</span>
+              </p>
+              <h2 id="story-title" ref="heading" class="story-title"
+                :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
+                data-part="question" tabindex="-1">{{ question }}</h2>
             </div>
-            <div class="story-copy" :class="{ 'story-copy--with-result': resultStep && !atEnd }">
-              <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
-                <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
-                  {{ actionLabel(resultStep.id, resultStep.pick) }}
-                </p>
-                <p data-part="feedback-text">{{ resultStep.consequence }}</p>
-              </aside>
-              <div class="story-heading">
-                <p v-if="scene?.play && !state.closed" class="story-place">
-                  <MapPin :size="14" aria-hidden="true" />
-                  <span>{{ scene.play.place }}</span>
-                </p>
-                <h2 id="story-title" ref="heading" class="story-title"
-                  :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
-                  data-part="question" tabindex="-1">{{ question }}</h2>
-              </div>
-              <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
-                <p data-part="feedback-text">{{ resultStep.consequence }}</p>
-              </aside>
-              <div class="story-body">
+            <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
+              <p data-part="feedback-text">{{ resultStep.consequence }}</p>
+            </aside>
+            <div class="story-body">
               <div v-if="context && !state.closed" class="story-narration" data-part="context">
                 <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose"
                   :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
@@ -1049,7 +1073,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                   查看经验包
                 </button>
               </div>
-              <div v-if="state.closed" class="story-actions viz-row">
+              <div v-if="state.closed && !stageDrawerOpen" class="story-actions viz-row">
                 <button v-if="finishedJourney" class="btn btn-ghost" type="button" data-action="review-journey"
                   @click="revealToolSection('journey')">查看走过的行动</button>
                 <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'story-next'"
@@ -1057,7 +1081,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                   <span>{{ atEnd ? '回到结果' : '继续走' }}</span>
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
-              </div>
               </div>
             </div>
           </div>
@@ -1095,10 +1118,41 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       </div>
     </section>
 
-    <div v-show="!canvasMapOpen" class="story-dock">
-      <ExperiencePack v-if="playing && finishedJourney" ref="activePack" :paths="journeyPaths" />
+    <div v-if="playing && stageDrawerOpen && !canvasMapOpen" class="stage-drawer-backdrop" @click="stageDrawerOpen = false" />
+    <aside v-if="playing && stageDrawerOpen && !canvasMapOpen" class="stage-drawer" data-part="stage-drawer"
+      role="dialog" aria-label="体验工具与出处">
+      <header class="stage-drawer-header">
+        <h3>回看与设置</h3>
+        <div class="stage-drawer-header-actions">
+          <button class="btn btn-ghost stage-drawer-dir" type="button" data-action="entries"
+            aria-label="经验目录" title="经验目录" @click="browseDirectory(true)">
+            <ArrowLeft :size="15" aria-hidden="true" />
+            <span>目录</span>
+          </button>
+          <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
+            :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
+            <Sun v-if="isDark" :size="17" aria-hidden="true" />
+            <Moon v-else :size="17" aria-hidden="true" />
+          </button>
+          <button class="btn-icon" type="button" aria-label="关闭菜单" @click="stageDrawerOpen = false">
+            <X :size="18" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      <div class="stage-drawer-body story-dock">
+        <ExperiencePack v-if="finishedJourney" ref="activePack" :paths="journeyPaths" />
 
-    <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">
+        <div v-if="state.closed" class="stage-drawer-closed-actions viz-row">
+          <button v-if="finishedJourney" class="btn btn-ghost" type="button" data-action="review-journey"
+            @click="revealToolSection('journey')">查看走过的行动</button>
+          <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'btn-primary'"
+            type="button" data-action="resume" @click="setClosed(false)">
+            <span>{{ atEnd ? '回到结果' : '继续走' }}</span>
+            <ArrowRight :size="16" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">
       <button v-if="canStepBack" class="quick-btn" type="button" data-quick="back" @click="back">
         <Undo2 :size="15" aria-hidden="true" />
         <span>退回上一幕</span>
@@ -1321,9 +1375,63 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         </ol>
       </div>
     </details>
+      </div>
+    </aside>
+
+    <div v-if="!playing && (journal.length || savedPacks.length)" class="story-dock">
+      <details v-if="journal.length" class="story-tools life-journal" data-part="journal">
+        <summary class="tools-summary">
+          <span class="tools-summary-label">
+            <NotebookText :size="16" aria-hidden="true" />
+            <span>人生手记（{{ journal.length }} 段已完成）</span>
+          </span>
+          <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
+        </summary>
+        <div class="tools-body">
+          <ol class="route-steps">
+            <li v-for="{ key, title, steps } in journal" :key="key">
+              <details>
+                <summary>{{ title }}</summary>
+                <ol class="route-steps">
+                  <li v-for="step in steps" :key="step.id">
+                    <strong>{{ actionLabel(step.id, step.pick) }}</strong>
+                    <p class="text-muted">{{ people[step.who][0] }}</p>
+                    <p>{{ step.consequence }}</p>
+                    <details>
+                      <summary>这一步的出处</summary>
+                      <SourceList :steps="[step]" />
+                    </details>
+                  </li>
+                </ol>
+              </details>
+            </li>
+          </ol>
+        </div>
+      </details>
+
+      <details v-if="savedPacks.length" class="story-tools life-journal" data-part="archived-packs"
+        @toggle="($event.currentTarget as HTMLDetailsElement).open || (archivedPackOpen = undefined)">
+        <summary class="tools-summary">
+          <span class="tools-summary-label">
+            <BookMarked :size="16" aria-hidden="true" />
+            <span>已保存的经验包（{{ savedPacks.length }}）</span>
+          </span>
+          <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
+        </summary>
+        <div class="tools-body">
+          <ol class="route-steps">
+            <li v-for="({ paths, label }, index) in savedPacks" :key="index">
+              <button type="button" class="btn btn-ghost earned-pack-trigger" :aria-expanded="archivedPackOpen === index"
+                @click="archivedPackOpen = archivedPackOpen === index ? undefined : index">
+                {{ label }}
+              </button>
+              <ExperiencePack v-if="archivedPackOpen === index" :paths="paths" />
+            </li>
+          </ol>
+        </div>
+      </details>
     </div>
 
-    <Directory :hidden="!home" :stage="state.stage" @pack="openPack" @scene="startRoute(null, $event)"
-      @stage="selectStage" />
+    <Directory :hidden="!home" @pack="openPack" @scene="startRoute(null, $event)" />
   </main>
 </template>

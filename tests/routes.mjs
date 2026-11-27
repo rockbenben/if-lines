@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
-import { entries, nextExperience, packIdsForExperience, relatedExperience, suggestedExperiences } from '../src/directory.ts';
+import { entries, nextExperience, packIdsForExperience, packsForScene, relatedExperience, suggestedExperiences } from '../src/directory.ts';
 import { stepSources } from '../src/experience.ts';
 import { afterEndScene, choiceDetail, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore } from '../src/storage.ts';
@@ -97,8 +97,9 @@ for (const id of directory) walk([{ jump: id }]);
 
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
-assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 237,
+assert.deepEqual(baseline, { packs: 35, starts: 102, packScenes: 247,
   directory: 301, endings: 546, prefixes: 1209 });
+for (const id of directory) assert.ok(packsForScene(id).length > 0, id);
 
 const allChoices = new Set(entries.flatMap(({ id }) => scenes[id].choices.map((_, pick) => id + ':' + pick)));
 let journeyEndings = 0;
@@ -313,14 +314,14 @@ for (const [id, pick, pack, chapter, chapterPack] of [
   ['examReturn', 0, 'learning', 'planHighSchoolReentry', 'chooseMajor'],
   ['examReturn', 1, 'learning', 'planHighSchoolReentry', 'chooseMajor'],
   ['mortgage', 0, 'household', 'twoHomes', 'commute'],
-  ['pickupSchool', 1, 'pickup', 'renewAfterschoolCare', null],
-  ['schoolSchedule', 0, 'pickup', 'waitAtSchoolGate', null],
-  ['debt', 1, 'debt', 'dividePayForDebt', null],
+  ['pickupSchool', 1, 'pickup', 'renewAfterschoolCare', 'pickup'],
+  ['schoolSchedule', 0, 'pickup', 'waitAtSchoolGate', 'pickup'],
+  ['debt', 1, 'debt', 'dividePayForDebt', 'debt'],
   ['flexShift', 0, 'pickup', 'careWork', 'pickup'],
   ['studyBetweenChildcare', 0, 'pickup', 'interviewAfterChildcare', 'childcare'],
-  ['changeSpendingAfterCardDebt', 0, 'debt', 'closeSpendingAccounts', null],
+  ['changeSpendingAfterCardDebt', 0, 'debt', 'closeSpendingAccounts', 'debt'],
   ['studyLanguageWhileCaring', 0, 'commute', 'jobWithCareTime', 'care'],
-  ['waitAtSchoolGate', 0, null, 'renewAfterschoolCare', null],
+  ['waitAtSchoolGate', 0, null, 'renewAfterschoolCare', 'pickup'],
 ]) {
   assert.equal(afterEndScene(id, pick), null);
   const currentPacks = packIdsForExperience(pack, id);

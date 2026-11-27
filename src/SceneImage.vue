@@ -53,20 +53,16 @@ watch(() => props.sceneId, () => {
 }
 
 .scene-image--stage {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 3 / 2;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
+  height: 100%;
+  border-radius: 0;
 }
 
-@media (max-width: 59.99rem) {
-  .scene-image--stage {
-    aspect-ratio: 16 / 10;
-  }
+.scene-image--stage img {
+  position: relative;
+  z-index: 1;
 }
 
 .scene-image--thumb {
@@ -112,16 +108,16 @@ watch(() => props.sceneId, () => {
 
 .scene-image-caption {
   position: absolute;
-  bottom: .65rem;
-  inset-inline-end: .65rem;
+  bottom: .75rem;
+  inset-inline-end: clamp(.85rem, 2.5vw, 1.5rem);
   z-index: 3;
   margin: 0;
   padding: .2rem .58rem;
   border-radius: 999px;
-  background: rgba(16, 24, 23, 0.62);
+  background: rgba(10, 18, 17, 0.46);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(248, 250, 249, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(242, 246, 244, 0.72);
   font-size: .7rem;
   line-height: 1.3;
   letter-spacing: .04em;

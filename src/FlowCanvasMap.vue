@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import gsap from 'gsap';
-import { ArrowRight, Check, ChevronDown, Crosshair, Eye, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from '@lucide/vue';
+import { ArrowRight, Check, ChevronDown, Crosshair, Ellipsis, Eye, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from '@lucide/vue';
 import FlowEdgeAccent from './FlowEdgeAccent.vue';
 import FlowReplayStory from './FlowReplayStory.vue';
 import SceneImage from './SceneImage.vue';
@@ -125,6 +125,7 @@ let replayDeadline = 0;
 let replayRemaining = 0;
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const viewingOverview = ref(false);
+const moreControlsOpen = ref(false);
 const dragging = ref(false);
 const hoveredNodeKey = ref<string>();
 const keyboardNodeKey = ref<string>();
@@ -1514,48 +1515,59 @@ watch(
             <SkipForward :size="14" aria-hidden="true" />
             {{ nextReplayAction }}
           </button>
+          <button type="button" class="flow-map-btn" aria-label="定位到起点" title="回到起点" @click="locateStart">
+            <Flag :size="14" aria-hidden="true" />
+          </button>
           <button type="button" class="flow-map-btn" @click="exitReplay">退出回播</button>
           <button v-if="retainedSection" type="button" class="flow-map-btn" @click="showHistory(true)">查看经历记录</button>
         </nav>
-        <div v-else-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
-          <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
-          <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">经历记录 · {{ visits.length }} 幕</button>
-          <button v-if="showingHistory || replayVisits.length" ref="replayToggle" type="button" class="flow-map-btn"
-            @click="startReplay(showingHistory)">{{ replayButtonLabel }}</button>
-        </div>
-        <div class="flow-map-hud flow-map-toolbar">
-          <p id="flow-map-guide" class="flow-map-hint">{{ playbackIndex !== undefined
-            ? '拖动查看，点卡片暂停并定位' : '拖动移动 · 点卡片进入 · 点「回看」看结果' }}</p>
-          <button v-if="foldableSection" type="button" class="flow-map-btn flow-map-section-shortcut"
-            :aria-expanded="Boolean(foldableSection.graph)" @click="toggleHistorySection(foldableSection)">
-            {{ foldableSection.graph ? '收起' : '展开' }}{{ foldableSection.key === 'retained' ? '已点亮的情境' : '经历记录' }} · {{ foldableSection.count }} 幕
-          </button>
-          <div class="flow-map-controls">
-            <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
-              <ZoomOut :size="14" aria-hidden="true" />
+        <template v-else>
+          <div v-if="moreControlsOpen" class="flow-map-hud flow-map-toolbar flow-map-more-panel">
+            <p id="flow-map-guide" class="flow-map-hint">拖动移动 · 点卡片进入 · 点「回看」看结果</p>
+            <button v-if="foldableSection" type="button" class="flow-map-btn flow-map-section-shortcut"
+              :aria-expanded="Boolean(foldableSection.graph)" @click="toggleHistorySection(foldableSection)">
+              {{ foldableSection.graph ? '收起' : '展开' }}{{ foldableSection.key === 'retained' ? '已点亮的情境' : '经历记录' }} · {{ foldableSection.count }} 幕
             </button>
-            <span class="flow-map-zoom">{{ Math.round(camera.zoom * 100) }}%</span>
-            <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
-              <ZoomIn :size="14" aria-hidden="true" />
-            </button>
-            <button type="button" class="flow-map-btn" @click="locateCurrentFrame">
-              <Crosshair :size="14" aria-hidden="true" />
-              <span>{{ playbackIndex === undefined && showingHistory ? '定位最新记录' : '定位当前幕' }}</span>
-            </button>
-            <button type="button" class="flow-map-btn" aria-label="定位到起点" @click="locateStart">
-              <Flag :size="14" aria-hidden="true" />
-              <span>起点</span>
-            </button>
+            <div class="flow-map-controls">
+              <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
+                <ZoomOut :size="14" aria-hidden="true" />
+              </button>
+              <span class="flow-map-zoom">{{ Math.round(camera.zoom * 100) }}%</span>
+              <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
+                <ZoomIn :size="14" aria-hidden="true" />
+              </button>
+              <button type="button" class="flow-map-btn" @click="locateCurrentFrame">
+                <Crosshair :size="14" aria-hidden="true" />
+                <span>{{ showingHistory ? '定位最新记录' : '定位当前幕' }}</span>
+              </button>
+              <button type="button" class="flow-map-btn" aria-label="定位到起点" @click="locateStart">
+                <Flag :size="14" aria-hidden="true" />
+                <span>起点</span>
+              </button>
+              <button v-if="hasFoldableContent" type="button" class="flow-map-btn" :aria-expanded="allExpanded" @click="toggleAll">
+                <ChevronDown :size="14" aria-hidden="true" />
+                <span>{{ allExpanded ? '收起全部' : '展开全部' }}</span>
+              </button>
+            </div>
+          </div>
+          <div class="flow-map-hud flow-map-primary-bar" role="toolbar" aria-label="画布操作">
+            <template v-if="visits.length">
+              <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
+              <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">经历记录 · {{ visits.length }} 幕</button>
+              <button v-if="showingHistory || replayVisits.length" ref="replayToggle" type="button" class="flow-map-btn"
+                @click="startReplay(showingHistory)">{{ replayButtonLabel }}</button>
+            </template>
             <button type="button" class="flow-map-btn" title="查看整张画布" @click="showOverview">
               <Focus :size="14" aria-hidden="true" />
               <span>全图</span>
             </button>
-            <button v-if="hasFoldableContent" type="button" class="flow-map-btn" :aria-expanded="allExpanded" @click="toggleAll">
-              <ChevronDown :size="14" aria-hidden="true" />
-              <span>{{ allExpanded ? '收起全部' : '展开全部' }}</span>
+            <button type="button" class="flow-map-btn flow-map-more-btn" data-canvas-action="more-controls"
+              aria-label="更多画布操作" title="更多画布操作" :aria-expanded="moreControlsOpen"
+              @click="moreControlsOpen = !moreControlsOpen">
+              <Ellipsis :size="15" aria-hidden="true" />
             </button>
           </div>
-        </div>
+        </template>
       </div>
     </div>
     <dialog ref="reviewDialog" class="flow-review" data-part="scene-review"

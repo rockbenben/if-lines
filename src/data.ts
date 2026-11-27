@@ -1549,7 +1549,8 @@ export const experiencePacks: Record<string, Pack> = {
     tracks: [
       ['quitForChild', '原来的帮手不能来了', '有人辞职自己带，有人在本地找人接手，继续上班。'],
       ['grandparentsFirst', '先让外公外婆在老家带', '产假结束要回上海，外公外婆能在山东照顾孩子。'],
-      ['separateChildcare', '试着把带娃分工谈回来', '公婆已经承担大部分照料，孩子也依赖这套安排。']
+      ['separateChildcare', '试着把带娃分工谈回来', '公婆已经承担大部分照料，孩子也依赖这套安排。'],
+      ['acceptAgencyJobAfterChildcare', '带娃后重新求职，眼前这份录用接吗', '回老家带娃后连面近两个月，遇到一家急着招人的公司。']
     ],
     related: ['pickup', 'care']
   },
@@ -1591,7 +1592,9 @@ export const experiencePacks: Record<string, Pack> = {
     tracks: [
       ['pickupSchool', '请假接孩子还是报晚托', '学校有些日子提前放学，家里要填上放学与下班之间的空档。'],
       ['careWork', '重新安排大人的工作', '有人先辞职，有人等伴侣到岗后再调整，还有人找朋友合伙。'],
-      ['flexShift', '返岗后赶不上接孩子', '有人赶在放学前下班，有人把孩子托管到六点以后。']
+      ['flexShift', '返岗后赶不上接孩子', '有人赶在放学前下班，有人把孩子托管到六点以后。'],
+      ['waitAtSchoolGate', '托管结束，最后一个孩子还没人接', '五点半过了，校门口只剩最后一个孩子的家长还没到。'],
+      ['renewAfterschoolCare', '上过晚托，新学期还继续报吗', '妈妈下班常赶不上放学，新学期决定要不要继续报社区晚托。']
     ],
     related: ['childcare']
   },
@@ -1601,6 +1604,12 @@ export const experiencePacks: Record<string, Pack> = {
       ['uniform', '校服小了，去哪换一套', '学校循环驿站和同校家长群，各有家长用过。'],
       ['schoolMeal', '学校午饭有不能吃的东西', '回家吃、领专餐和请长辈送饭，各自依赖什么条件？'],
       ['retrieveNovel', '小说被收走，什么时候找老师', '有人下课立即去找老师，有人事后找班主任。']
+    ]
+  },
+  haircut: {
+    title: '夏天头发太厚，剪短里面一层吗？',
+    tracks: [
+      ['undercut', '把下面一层头发剪短', '扎起来还是热，又想放下头发时保持原来的样子。']
     ]
   },
   access: {
@@ -1674,14 +1683,18 @@ export const experiencePacks: Record<string, Pack> = {
     tracks: [
       ['signPublisher', '收到发行邀约，要不要签', '一位开发者签了约，另一位拒绝了邀约。'],
       ['launchGame', '上线时哪些事自己做', '两支团队分别自发和交给发行方，随后碰到不同的上线问题。'],
-      ['learnGame', '从下班做手机版开始', '白天上班，晚上在家自学。做出 iOS 版后，他还想把游戏搬到其他平台。']
+      ['learnGame', '从下班做手机版开始', '白天上班，晚上在家自学。做出 iOS 版后，他还想把游戏搬到其他平台。'],
+      ['publish', '有了能玩的版本，谁来发出去', '接下来要开商店页、做宣传，还要考虑把游戏搬到其他平台。']
     ]
   },
   debt: {
     title: '现在的收入还不上欠款',
     tracks: [
       ['debt', '找家里商量或换到销售岗位', '有人开口请父母帮忙，有人改做销售，希望多挣些钱。'],
-      ['salesAfterDebt', '公司已关停，从销售重新开始', '新的销售底薪只有五千，眼前的欠款还得周转。']
+      ['salesAfterDebt', '公司已关停，从销售重新开始', '新的销售底薪只有五千，眼前的欠款还得周转。'],
+      ['dividePayForDebt', '工资到了，还款前先留多少生活费', '几张信用卡还欠近五万，月初先决定怎么把生活费和还款分开。'],
+      ['closeSpendingAccounts', '降额也没管住花钱，卡还留着吗', '一张常用七年的信用卡，账单结清后决定要不要注销并关掉信用账户。'],
+      ['leaveDiscountedBagInFavorites', '收藏的二手包降价了，现在买吗', '生活费和还款已经分开，心仪的二手包双十二又便宜了两百。']
     ]
   },
   marriage: {
@@ -1694,7 +1707,10 @@ export const experiencePacks: Record<string, Pack> = {
   },
   holiday: {
     title: '两边家都想团圆，除夕去哪？',
-    tracks: [['firstHoliday', '两边父母都等着，除夕去哪家', '有人带双方父母一起过，也有人各回各家，或轮流回一边。']]
+    tracks: [
+      ['firstHoliday', '两边父母都等着，除夕去哪家', '有人带双方父母一起过，也有人各回各家，或轮流回一边。'],
+      ['holiday', '过年回哪家，把值班和路程一起算', '两边父母住在不同地方，需要把值班、路程和长辈安排放在一起看。']
+    ]
   },
   parenthood: {
     title: '还沿用当初的生育决定吗？',
@@ -1802,6 +1818,10 @@ export const experiencePacks: Record<string, Pack> = {
   pet: {
     title: '捡到小猫以后，怎么把它养下来？',
     tracks: [['takeKitten', '遇到还没断奶的小猫', '有人把小猫接回家养，有人先照看，再帮它们找领养。']]
+  },
+  courseRefund: {
+    title: '报了课想退，分期怎么办？',
+    tracks: [['courseRefund', '上了一部分课想退费，学费办了分期', '两位学员分别面临停止分期还款与要求履行七日退款承诺。']]
   }
 };
 export const choiceConditions: Record<string, string[]> = {

@@ -67,7 +67,7 @@ async function search() {
 </script>
 
 <template>
-  <details class="similar-experiences drawer-card" data-part="similar-experiences">
+  <details v-if="!localFile" class="similar-experiences drawer-card" data-part="similar-experiences">
     <summary class="drawer-summary">
       <span class="drawer-title">
         <Sparkles class="drawer-icon" :size="17" aria-hidden="true" />
