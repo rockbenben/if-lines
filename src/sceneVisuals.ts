@@ -105,6 +105,76 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '放学时，一名背书包的孩子在校门旁望向前方的一小队学生。',
     focalPoint: 'center 25%',
   },
+  planHighSchoolReentry: {
+    file: 'planHighSchoolReentry',
+    alt: '离第二次高考还有一个月，复读生看着桌上摊开的理综卷和待做试卷。',
+    focalPoint: '54% 25%',
+  },
+  major: {
+    file: 'major',
+    alt: '填志愿前，父亲和孩子并排看着桌上的专业资料。',
+    focalPoint: '50% 25%',
+  },
+  majorTalk: {
+    file: 'majorTalk',
+    alt: '一名大学生独自坐着，低头看手里还没拨出去的手机。',
+    focalPoint: '54% 25%',
+  },
+  leaveCollege: {
+    file: 'leaveCollege',
+    alt: '还在读本科的学生坐在教室里，桌前放着两叠学习资料。',
+    focalPoint: 'center 25%',
+  },
+  graduateWork: {
+    file: 'graduateWork',
+    alt: '毕业生在桌前整理简历和作品，手边放着作品夹。',
+    focalPoint: '58% 25%',
+  },
+  chooseLiberalArtsCollege: {
+    file: 'chooseLiberalArtsCollege',
+    alt: '复读后的学生独自在家看选校资料，手边是一本翻开的介绍册。',
+    focalPoint: '60% 25%',
+  },
+  abroadWork: {
+    file: 'abroadWork',
+    alt: '临近毕业的留学生在桌前整理作品材料，窗外是异国街区。',
+    focalPoint: '54% 25%',
+  },
+  planMakeupStudyAfterSigning: {
+    file: 'planMakeupStudyAfterSigning',
+    alt: '已签下美妆岗位的毕业生在桌前翻学习资料，旁边放着化妆刷。',
+    focalPoint: '52% 25%',
+  },
+  borrowPC: {
+    file: 'borrowPC',
+    alt: '一名孩子在表哥家的旧台式电脑旁，看着还放在原处的显示器和键盘。',
+    focalPoint: '55% 25%',
+  },
+  submitCodingCampGame: {
+    file: 'submitCodingCampGame',
+    alt: '小学生坐在学校机房里，面前是还在制作的捡金币游戏。',
+    focalPoint: '55% 25%',
+  },
+  chooseLanguageStudiesAfterContest: {
+    file: 'chooseLanguageStudiesAfterContest',
+    alt: '准备升学的中学生坐在课桌前，面前放着竞赛练习和外语课本。',
+    focalPoint: '52% 25%',
+  },
+  examReturn: {
+    file: 'examReturn',
+    alt: '一名高三学生回到教室，翻看课桌上摊开的理科练习。',
+    focalPoint: '52% 25%',
+  },
+  tryContest: {
+    file: 'tryContest',
+    alt: '初中生坐在家中旧电脑前，键盘旁摊着自学时用的书。',
+    focalPoint: '54% 26%',
+  },
+  leaveConsultingForChildcare: {
+    file: 'leaveConsultingForChildcare',
+    alt: '夫妻在家并排看着桌上的排班资料，近处放着孩子的小水杯。',
+    focalPoint: 'center 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {

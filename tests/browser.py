@@ -221,10 +221,11 @@ class TrialTests(unittest.TestCase):
         self.page.route("**/campusRideFromStation.webp", lambda route: route.abort())
         base = f"http://127.0.0.1:{port}/trial/"
         self.page.goto(base)
-        self.open_entry("大学与深造", "major")
-        expect(self.part("scene-image")).to_have_count(0)
-        self.action("entries").click()
         self.assertEqual(images, [])
+        self.open_entry("大学与深造", "major")
+        self.expect_scene_image("major")
+        self.action("entries").click()
+        self.assertEqual(images, [f"{base}scenes/major.webp"])
         self.page.locator('[data-pack="campus"]').click()
         picture = self.part("scene-image").get_by_role("img")
         bounds = picture.bounding_box()
@@ -250,7 +251,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("continuation").get_by_role("button")).to_have_count(1)
         self.assertEqual(images, [
             f"{base}scenes/{scene}.webp"
-            for scene in ("firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
+            for scene in ("major", "firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
         ])
 
     def test_campus_ending_archives_without_opening_another_students_life(self):
@@ -1726,7 +1727,7 @@ class TrialTests(unittest.TestCase):
         self.action("entries").click()
         self.open_entry("大学与深造", "major")
         expect(self.page.locator("canvas.fluid-canvas")).to_be_visible()
-        expect(self.part("scene-image")).to_have_count(0)
+        self.expect_scene_image("major")
 
     def test_flow_canvas_map_displays_branches_and_switches_route(self):
         self.page.emulate_media(reduced_motion="reduce")
