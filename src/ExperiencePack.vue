@@ -18,8 +18,8 @@ defineExpose({ focusHeading });
 </script>
 
 <template>
-  <section class="earned-pack" data-part="earned-pack" aria-label="本局经验包">
-    <h3 ref="heading" tabindex="-1">本局经验包</h3>
+  <section class="earned-pack" data-part="earned-pack" aria-label="这段经历的经验包">
+    <h3 ref="heading" tabindex="-1">这段经历的经验包</h3>
     <p class="earned-pack-title">{{ pack.title }}</p>
     <p class="text-muted">共 {{ pack.steps.length }} 步。{{ pack.continuationNote }}</p>
     <ol class="route-steps">
@@ -36,7 +36,7 @@ defineExpose({ focusHeading });
         </details>
       </li>
     </ol>
-    <a class="btn btn-soft" :href="download" download="人生 IF 线 - 本局经验包.txt">
+    <a class="btn btn-soft" :href="download" download="人生 IF 线 - 经历小结.txt">
       <Download :size="16" aria-hidden="true" />
       <span>下载经验包（文本）</span>
     </a>

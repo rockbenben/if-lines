@@ -282,7 +282,7 @@ const routeGraph = computed(() => {
     y: activeY,
     sceneId: activeSceneId,
     title: props.currentTitle || activeScene?.title || '当前节点',
-    subtitle: props.savedProgress ? '继续试玩' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
+    subtitle: props.savedProgress ? '继续这条路线' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
     badge: props.savedProgress ? (props.replaying ? '新路线' : '原路线') : props.atEnd ? '落点' : '当前画面',
     hasArtwork: Boolean(getSceneArtwork(activeSceneId)),
     atmoStyle: activeAtmo.style,
@@ -448,7 +448,7 @@ const routeGraph = computed(() => {
           kind: step ? 'saved' : 'resume',
           x, y: rowY, sceneId: id,
           title: step ? target.play?.title ?? target.title : endpointTitle ?? target.title,
-          subtitle: step ? trimText(actionLabel(id, step.pick), 24) : '继续试玩',
+          subtitle: step ? trimText(actionLabel(id, step.pick), 24) : '继续这条路线',
           badge: step ? undefined : parkedLabel,
           review: step ? reviewForStep(step, savedSteps[shared + index - 1], shared + index) : undefined,
           hasArtwork: Boolean(getSceneArtwork(id)),
@@ -571,7 +571,7 @@ const historySections = computed(() => {
     sections.push({ key: 'playback', title: '正在回播', count: playbackVisits.value.length,
       rowY: PAD_Y + historyOffset.value, graph: playbackGraph.value });
   } else if (allVisits) {
-    sections.push({ key: 'timeline', title: '试玩顺序', count: props.visits.length,
+    sections.push({ key: 'timeline', title: '经历记录', count: props.visits.length,
       rowY: PAD_Y + historyOffset.value, graph: timelineExpanded.value ? historyGraph.value : undefined });
   }
   if (!allVisits && retainedVisits.value.length) {
@@ -610,7 +610,7 @@ const playbackStory = computed(() => {
 const reviewVisitGraph = computed(() => playbackIndex.value === undefined ? historyGraph.value : playbackGraph.value);
 const reviewVisitCount = computed(() => playbackIndex.value === undefined ? props.visits.length : playbackVisits.value.length);
 const replayButtonLabel = computed(() => showingHistory.value
-  ? `按试玩顺序回播 · ${props.visits.length} 幕` : `回播本路线 · ${props.replayVisits.length} 幕`);
+  ? `按经历顺序回播 · ${props.visits.length} 幕` : `回播本路线 · ${props.replayVisits.length} 幕`);
 const replayPart = computed(() => ['情境', '行动', '结果'][playbackPhase.value]);
 const nextReplayAction = computed(() => {
   if (playbackPhase.value === 0 && playbackStory.value?.action) return '看行动';
@@ -730,6 +730,15 @@ function showOverview() {
   const tx = Math.round((availableWidth(rect) - graph.value.width * targetZoom) / 2);
   const ty = Math.round((topClearance(rect) + availableHeight(rect) - graph.value.height * targetZoom) / 2);
   animateCamera(tx, ty, targetZoom);
+}
+
+function expandAll() {
+  for (const section of historySections.value) {
+    if (section.graph) continue;
+    if (section.key === 'timeline') timelineExpanded.value = true;
+    if (section.key === 'retained') retainedPreference.value = true;
+  }
+  void nextTick(() => showOverview());
 }
 
 function locateStart() {
@@ -1256,17 +1265,17 @@ watch(
           <button ref="replayToggle" type="button" class="flow-map-btn" @click="toggleReplay">
             {{ playingReplay ? '暂停' : playbackFinished ? '从头回播' : '继续回播' }}
           </button>
-          <span class="flow-map-zoom" role="status">{{ playbackAll ? '试玩顺序' : '本路线' }} · {{ playbackIndex + 1 }} / {{ playbackVisits.length }} 幕 · {{ replayPart }}</span>
+          <span class="flow-map-zoom" role="status">{{ playbackAll ? '经历记录' : '本路线' }} · {{ playbackIndex + 1 }} / {{ playbackVisits.length }} 幕 · {{ replayPart }}</span>
           <button v-if="nextReplayAction && !playbackFinished" type="button" class="flow-map-btn" @click="advancePlayback">
             <SkipForward :size="14" aria-hidden="true" />
             {{ nextReplayAction }}
           </button>
           <button type="button" class="flow-map-btn" @click="exitReplay">退出回播</button>
-          <button v-if="retainedSection" type="button" class="flow-map-btn" @click="showHistory(true)">查看试玩顺序</button>
+          <button v-if="retainedSection" type="button" class="flow-map-btn" @click="showHistory(true)">查看经历记录</button>
         </nav>
         <div v-else-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
           <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
-          <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">试玩顺序 · {{ visits.length }} 幕</button>
+          <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">经历记录 · {{ visits.length }} 幕</button>
           <button v-if="showingHistory || replayVisits.length" ref="replayToggle" type="button" class="flow-map-btn"
             @click="startReplay(showingHistory)">{{ replayButtonLabel }}</button>
         </div>
@@ -1275,7 +1284,7 @@ watch(
             ? '拖动查看，点卡片暂停并定位' : '拖动移动 · 点卡片进入 · 点「回看」看结果' }}</p>
           <button v-if="foldableSection" type="button" class="flow-map-btn flow-map-section-shortcut"
             :aria-expanded="Boolean(foldableSection.graph)" @click="toggleHistorySection(foldableSection)">
-            {{ foldableSection.graph ? '收起' : '展开' }}{{ foldableSection.key === 'retained' ? '已点亮的情境' : '试玩记录' }} · {{ foldableSection.count }} 幕
+            {{ foldableSection.graph ? '收起' : '展开' }}{{ foldableSection.key === 'retained' ? '已点亮的情境' : '经历记录' }} · {{ foldableSection.count }} 幕
           </button>
           <div class="flow-map-controls">
             <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
@@ -1293,9 +1302,9 @@ watch(
               <Flag :size="14" aria-hidden="true" />
               <span>起点</span>
             </button>
-            <button type="button" class="flow-map-btn" @click="showOverview">
+            <button type="button" class="flow-map-btn" title="展开收起的区块并显示整张画布" @click="expandAll">
               <Focus :size="14" aria-hidden="true" />
-              <span>查看全图</span>
+              <span>展开全部</span>
             </button>
           </div>
         </div>
@@ -1355,7 +1364,7 @@ watch(
           <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
             @click="reviewDialog?.close(); emit('switch-route')">切到这条路线</button>
           <button type="button" class="btn btn-ghost" @click="reviewDialog?.close()">返回画布</button>
-          <button type="button" class="btn btn-soft" @click="emit('close')">返回试玩</button>
+          <button type="button" class="btn btn-soft" @click="emit('close')">返回情境</button>
           <button v-if="review.rewindIndex !== undefined" type="button" class="btn btn-primary"
             @click="emit('rewind', review.rewindIndex, reviewing?.kind === 'alternate', reviewing?.kind === 'saved')">从这里重新选</button>
         </footer>

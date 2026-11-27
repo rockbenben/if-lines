@@ -788,7 +788,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
     <header class="masthead" :class="{ 'masthead--floating': playing }">
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
-        <h1 title="把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。">人生 IF 线</h1>
+        <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
         <button v-if="state.returnPoint && !playing" class="btn btn-ghost" type="button"
@@ -801,7 +801,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)" class="btn btn-primary" type="button"
           data-action="return-to-story" @click="browseDirectory(false)">
           <ArrowLeft :size="15" aria-hidden="true" />
-          <span>返回试玩</span>
+          <span>返回情境</span>
         </button>
         <button v-else-if="playing" class="btn btn-ghost" type="button" data-action="entries"
           @click="browseDirectory(true)">经验目录</button>
@@ -810,7 +810,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
 
     <section v-if="home" class="home-heading">
       <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-      <p class="text-muted">把真实经历做成可试玩的人生经验包。遇到难选的事，先看看别人怎么走、后来发生了什么。</p>
+      <p class="text-muted">走进真实经历，做一个选择，看看后来发生了什么。</p>
     </section>
 
     <section v-else-if="trackPack" class="track-picker">
@@ -1088,7 +1088,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <summary>
             <span class="tool-summary-title">
               <Route class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>{{ finishedJourney ? '这局走过的行动' : '回看路线' }}</span>
+              <span>{{ finishedJourney ? '这段经历的行动' : '回看路线' }}</span>
             </span>
             <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
           </summary>

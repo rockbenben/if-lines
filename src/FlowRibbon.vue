@@ -95,7 +95,7 @@ watch(
       >
         <ArrowLeft v-if="mapOpen" :size="14" aria-hidden="true" />
         <Workflow v-else :size="14" aria-hidden="true" />
-        <span>{{ mapOpen ? '返回试玩' : '流向画布' }}</span>
+        <span>{{ mapOpen ? '返回情境' : '流向画布' }}</span>
       </button>
     </div>
   </div>

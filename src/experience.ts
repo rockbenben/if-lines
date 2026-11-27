@@ -39,7 +39,7 @@ export function experiencePack(paths: RoutePath[]) {
 
 export function experienceText(pack: ReturnType<typeof experiencePack>) {
   return [
-    '人生 IF 线 · 本局经验包',
+    '人生 IF 线 · 经历小结',
     pack.title,
     `共 ${pack.steps.length} 步。${pack.continuationNote}`,
     ...pack.steps.map((step, index) => [
