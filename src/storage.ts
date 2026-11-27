@@ -20,6 +20,7 @@ interface Snapshot {
     archivedPaths?: RoutePath[];
     playerChoices?: true;
     collegeTimeIncludesGameReset?: true;
+    includesGameEngineSwitch?: true;
   };
 }
 
@@ -44,7 +45,8 @@ export function save(state: Playthrough) {
   const snapshot: Snapshot = {
     modelContent: { start: path[0]?.jump ?? null, choices: locate(path).steps.map(step => step.label), closed },
     privateContent: { version: storageVersion, path, pack, closed, stageName: entryGroups[stage][0],
-      alternateRoute, previousPacks, completed, archivedPaths, playerChoices: true, collegeTimeIncludesGameReset: true },
+      alternateRoute, previousPacks, completed, archivedPaths, playerChoices: true, collegeTimeIncludesGameReset: true,
+      includesGameEngineSwitch: true },
   };
   const serialized = JSON.stringify(snapshot);
   try {
@@ -73,10 +75,21 @@ function needsGameResetStep(path: RoutePath, previousCollegeTime: boolean) {
   return previousCollegeTime && path[0]?.jump === 'collegeTime' && path[1]?.pick === 1 && path.length > 2;
 }
 
-function restoreSavedPath(saved: RoutePath, legacy: boolean, previousCollegeTime: boolean, labels?: string[]) {
+function needsGameEngineSwitch(path: RoutePath, previousGameRoute: boolean) {
+  const start = path[0]?.jump;
+  return previousGameRoute && (start === 'learnGame' || start === 'leave') && path[1]?.pick === 0 && path.length > 2;
+}
+
+function restoreSavedPath(
+  saved: RoutePath, legacy: boolean, previousCollegeTime: boolean, previousGameRoute: boolean, labels?: string[],
+) {
   if (needsGameResetStep(saved, previousCollegeTime)) {
     saved = [...saved.slice(0, 2), { pick: 0 }, ...saved.slice(2)];
     if (labels) labels = [labels[0], scenes.uninstallCollegeGames.choices[0][0], ...labels.slice(1)];
+  }
+  if (needsGameEngineSwitch(saved, previousGameRoute)) {
+    saved = [...saved.slice(0, 2), { pick: 0 }, ...saved.slice(2)];
+    if (labels) labels = [labels[0], scenes.switchToUnityAfterDelisting.choices[0][0], ...labels.slice(1)];
   }
   const path = restorePath(saved, labels);
   const { id, picks } = locate(path);
@@ -88,17 +101,20 @@ function restoreSavedPath(saved: RoutePath, legacy: boolean, previousCollegeTime
 }
 
 function restoreExperience(
-  saved: Experience & { closed?: boolean }, legacy: boolean, previousCollegeTime: boolean, labels?: string[],
+  saved: Experience & { closed?: boolean }, legacy: boolean, previousCollegeTime: boolean, previousGameRoute: boolean,
+  labels?: string[],
 ): Experience {
   const pack = typeof saved.pack === 'string' && Object.hasOwn(experiencePacks, saved.pack) ? saved.pack : null;
-  const path = restoreSavedPath(saved.path, legacy && saved.closed !== true, previousCollegeTime, labels);
+  const path = restoreSavedPath(saved.path, legacy && saved.closed !== true, previousCollegeTime, previousGameRoute, labels);
   const alternate = saved.alternateRoute;
   let alternateRoute = null;
   if (path.length && Array.isArray(alternate?.path) && Number.isInteger(alternate.fork) &&
       alternate.fork >= 0 && alternate.fork < entries.length && typeof alternate.id === 'string' &&
       Object.hasOwn(scenes, alternate.id)) {
-    const route = restoreSavedPath(alternate.path, legacy && alternate.closed !== true, previousCollegeTime);
-    const fork = alternate.fork + (alternate.fork > 0 && needsGameResetStep(alternate.path, previousCollegeTime) ? 1 : 0);
+    const route = restoreSavedPath(alternate.path, legacy && alternate.closed !== true, previousCollegeTime, previousGameRoute);
+    const inserted = needsGameResetStep(alternate.path, previousCollegeTime)
+      || needsGameEngineSwitch(alternate.path, previousGameRoute);
+    const fork = alternate.fork + (alternate.fork > 0 && inserted ? 1 : 0);
     if (route.length) alternateRoute = { ...alternate, path: route, fork, closed: alternate.closed === true };
   }
   return { path, pack, alternateRoute };
@@ -119,7 +135,8 @@ export function restore(snapshot?: Snapshot) {
   const stage = entryGroups.findIndex(([name]) => name === saved.stageName);
   const legacy = saved.playerChoices !== true;
   const previousCollegeTime = saved.collegeTimeIncludesGameReset !== true;
-  const experience = restoreExperience(saved, legacy, previousCollegeTime, snapshot?.modelContent?.choices);
+  const previousGameRoute = saved.includesGameEngineSwitch !== true;
+  const experience = restoreExperience(saved, legacy, previousCollegeTime, previousGameRoute, snapshot?.modelContent?.choices);
   const closed = saved.closed === true && locate(experience.path).steps.length > 0;
   const previousPacks = Array.isArray(saved.previousPacks)
     ? saved.previousPacks.filter(id => typeof id === 'string' && Object.hasOwn(experiencePacks, id)) : [];
@@ -137,7 +154,7 @@ export function restore(snapshot?: Snapshot) {
   if (experience.path.length && Array.isArray(saved.completed)) {
     for (const entry of saved.completed.slice(0, entries.length)) {
       if (!Array.isArray(entry?.path)) continue;
-      const restored = restoreExperience(entry, legacy, previousCollegeTime);
+      const restored = restoreExperience(entry, legacy, previousCollegeTime, previousGameRoute);
       const { id, steps } = locate(restored.path);
       if (!id && steps.length) completed.push(restored);
       preserveHousingChoice(entry.path, restored.path);
@@ -149,9 +166,10 @@ export function restore(snapshot?: Snapshot) {
   if (Array.isArray(saved.archivedPaths)) {
     for (const savedPath of saved.archivedPaths) {
       if (!Array.isArray(savedPath)) continue;
-      const path = restorePath(savedPath);
+      const path = restoreSavedPath(savedPath, false, false, previousGameRoute);
+      const adjustedLength = savedPath.length + Number(needsGameEngineSwitch(savedPath, previousGameRoute));
       if (path.length > 1 && !locate(path).id &&
-          (path.length === savedPath.length || preserveHousingChoice(savedPath, path))) archivedPaths.push(path);
+          (path.length === adjustedLength || preserveHousingChoice(savedPath, path))) archivedPaths.push(path);
     }
   }
   return { ...experience, stage, closed, previousPacks, completed, archivedPaths };

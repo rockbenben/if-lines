@@ -56,8 +56,14 @@ export function nextExperience(
 ) {
   const later = afterEndScene(ending.id, ending.pick);
   if (later && isUnplayedRoute(later, played)) return { id: later, packId: currentPacks[0] ?? null };
+  return null;
+}
 
-  const chapter = scenes[ending.id].nextChapter?.[ending.pick];
+export function relatedExperience(
+  ending: Pick<Step, 'id' | 'pick'>, currentPacks: string[], played: Set<string>,
+) {
+  const chapter = scenes[ending.id].nextChapter?.[ending.pick]
+    ?? relatedAfter[ending.id]?.[ending.pick];
   if (chapter && isUnplayedRoute(chapter, played)) {
     const chapterPacks = packsForScene(chapter);
     return { id: chapter, packId: currentPacks.find(id => chapterPacks.includes(id)) ?? chapterPacks[0] ?? null };
@@ -66,6 +72,11 @@ export function nextExperience(
   // Directory entries are separate openings, even when their pack or stage matches.
   return null;
 }
+
+const relatedAfter: Partial<Record<string, Partial<Record<number, string>>>> = {
+  home: { 1: 'visits' },
+  tryDailyFromZhangjiakou: { 0: 'visits' },
+};
 
 function normalizeSearch(value: string) {
   return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');

@@ -1075,6 +1075,15 @@ details[open] > summary .drawer-chevron {
   font-weight: 650;
 }
 
+.story-related {
+  margin-block-start: 1rem;
+}
+
+.story-related summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
 .story-next {
   background: var(--accent);
   border-color: var(--accent);

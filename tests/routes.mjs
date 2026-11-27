@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { experiencePacks, people, scenes } from '../src/data.ts';
-import { entries, nextExperience, packIdsForExperience } from '../src/directory.ts';
+import { entries, nextExperience, packIdsForExperience, relatedExperience } from '../src/directory.ts';
 import { afterEndScene, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore } from '../src/storage.ts';
 import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
@@ -84,8 +84,8 @@ for (const id of directory) walk([{ jump: id }]);
 
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
-assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 236,
-  directory: 297, endings: 538, prefixes: 1191 });
+assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 237,
+  directory: 299, endings: 543, prefixes: 1204 });
 
 for (const [id, person, later = null] of [
   ['takeKitten', 'kittenFoster'],
@@ -277,15 +277,16 @@ for (const [id, pick, pack, chapter, chapterPack] of [
 ]) {
   assert.equal(afterEndScene(id, pick), null);
   const currentPacks = packIdsForExperience(pack, id);
-  assert.deepEqual(nextExperience({ id, pick }, currentPacks, new Set([id])), { id: chapter, packId: chapterPack });
-  assert.notEqual(nextExperience({ id, pick }, currentPacks, new Set([id, chapter]))?.id, chapter);
+  assert.equal(nextExperience({ id, pick }, currentPacks, new Set([id])), null);
+  assert.deepEqual(relatedExperience({ id, pick }, currentPacks, new Set([id])), { id: chapter, packId: chapterPack });
+  assert.notEqual(relatedExperience({ id, pick }, currentPacks, new Set([id, chapter]))?.id, chapter);
 }
 // These choices previously fell through to a directory recommendation after one action.
 const oneChoiceStops = {
   collegeChange: [1], highSchoolAfterExam: [0, 1, 2], schoolTrack: [0, 1],
   migrantSchool: [0, 1, 2], uniform: [0, 1], examAccess: [0, 1], gradExam: [0, 1],
   afterPhD: [0, 1], changeAdvisor: [0, 1], extendStudy: [0], coverPhd: [0], abroadWork: [1],
-  firstLayoff: [1], afterHometown: [0, 1], hometownIncome: [0, 1], leave: [2], runway: [0, 1],
+  firstLayoff: [1], afterHometown: [1], hometownIncome: [0, 1], leave: [2], runway: [0, 1],
   signPublisher: [0], firstHoliday: [0, 1, 2], parenthood: [0, 1], unexpectedBaby: [0, 1],
   pregnantCommute: [1], returnFromLeave: [0, 1], acceptPartnerSalary: [1],
   moveOutForRent: [0], home: [1], rail: [0, 1], visits: [0, 1], elderDay: [0, 1],
@@ -313,10 +314,19 @@ const recoveredShortRoutes = [
   ['home', 0, 'tryDailyFromZhangjiakou'], ['weekly', 0, 'moveReturnToMonday'],
   ['daily', 0, 'buyCarAfterPublicTransit'], ['reconnect', 0, 'reconnectAfterReply'],
   ['payInternRent', 1, 'rentAfterHotelInternship'], ['settle', 0, 'addFamilyTripsAfterMove'],
+  ['afterHometown', 0, 'learnToCookAtHome'],
 ];
+function historicalTarget(ending, packs, played) {
+  return nextExperience(ending, packs, played) ?? (scenes[ending.id].nextChapter?.[ending.pick]
+    ? relatedExperience(ending, packs, played) : null);
+}
+function historicalGameChoices(opening, choices) {
+  return ['learnGame', 'leave'].includes(opening) && choices.length > 1 && choices[0] === 0
+    ? [choices[0], 0, ...choices.slice(1)] : choices;
+}
 for (const [id, pick, target] of recoveredShortRoutes) {
   const route = locate([{ jump: id }, { pick }]);
-  const next = nextExperience(route.steps.at(-1), packIdsForExperience(null, id), new Set([id]));
+  const next = historicalTarget(route.steps.at(-1), packIdsForExperience(null, id), new Set([id]));
   assert.equal(next?.id, target);
   if (id !== 'reconnect') assert.equal(scenes[target].who, route.steps.at(-1).who);
   assert.equal(nextExperience({ id, pick }, [next.packId].filter(Boolean), new Set([id, target])), null);
@@ -336,7 +346,8 @@ const multiStepChapters = new Map([
   ['interviewAfterChildcare:0', 'acceptAgencyJobAfterChildcare'],
 ]);
 const reviewedMultiStep = { samePerson: 0, sameQuestion: 0, stop: 0 };
-for (const [pack, start, choices, previousEnd, previousPick] of formerMultiStepFallbacks) {
+for (const [pack, start, oldChoices, previousEnd, previousPick] of formerMultiStepFallbacks) {
+  const choices = historicalGameChoices(start, oldChoices);
   const path = [{ jump: start }];
   for (const pick of choices) {
     const position = locate(path);
@@ -354,7 +365,7 @@ for (const [pack, start, choices, previousEnd, previousPick] of formerMultiStepF
     assert.deepEqual([ending.id, ending.pick, route.steps.length], [previousEnd, previousPick, choices.length]);
   }
   const played = new Set(route.steps.map(step => step.id));
-  const next = nextExperience(ending, packIdsForExperience(pack, start), played);
+  const next = historicalTarget(ending, packIdsForExperience(pack, start), played);
   const target = multiStepChapters.get(key);
   assert.equal(next?.id, target, key);
   if (!target) {
@@ -371,7 +382,8 @@ for (const [pack, start, choices, previousEnd, previousPick] of formerMultiStepF
   if (target) {
     const finished = locate([{ jump: target }, { pick: 0 }]);
     assert.equal(finished.id, null, target);
-    assert.equal(nextExperience(finished.steps.at(-1), [next.packId].filter(Boolean), played), null);
+    assert.equal(nextExperience(finished.steps.at(-1), [next.packId].filter(Boolean), played)?.id,
+      target === 'chooseLanguageStudiesAfterContest' ? 'leaveConsultingForChildcare' : undefined);
   }
 }
 assert.deepEqual(reviewedMultiStep, { samePerson: 11, sameQuestion: 1, stop: 94 });
@@ -382,6 +394,7 @@ const recordedFollowups = new Map([
   ['jobAfterRetakeExam:0', 'weighOffersAfterRetakeExam'],
   ['applyForDoctorateAfterPractice:0', 'navigateCampusAfterDoctoralAdmission'],
   ['releaseSeveredSteel:0', 'reusePrototypeForEchoPointNova'],
+  ['chooseLanguageStudiesAfterContest:0', 'leaveConsultingForChildcare'],
 ]);
 const removedDetours = new Set([
   'renewAfterschoolCare:0', 'schoolMeal:0', 'schoolMeal:1', 'graduateWork:0',
@@ -390,7 +403,8 @@ const removedDetours = new Set([
   'seekMoreInterpretingSupport:0', 'hireAfterRestartingBusiness:0', 'studyForNovel:0', 'retrieveNovel:1',
 ]);
 const remainingReview = { samePersonAdded: 0, continuationKept: 0, stop: 0, detourRemoved: 0 };
-for (const [opening, choices, id, pick, previous] of remainingRoutes) {
+for (const [opening, oldChoices, id, pick, previous] of remainingRoutes) {
+  const choices = historicalGameChoices(opening, oldChoices);
   const path = restorePath([{ jump: opening }, ...choices.map(pick => ({ pick }))]);
   const route = locate(path);
   const ending = route.steps.at(-1);
@@ -399,13 +413,13 @@ for (const [opening, choices, id, pick, previous] of remainingRoutes) {
   assert.equal(route.steps.length, choices.length, key);
   assert.deepEqual([ending.id, ending.pick], [id, pick], key);
   const played = new Set(route.steps.map(step => step.id));
-  const next = nextExperience(ending, packIdsForExperience(null, opening), played);
+  const next = historicalTarget(ending, packIdsForExperience(null, opening), played);
   const followup = recordedFollowups.get(key);
   if (followup) {
     assert.equal(next?.id, followup, key);
     assert.equal(scenes[followup].who, ending.who, key);
     const finished = locate([{ jump: followup }, { pick: 0 }]);
-    assert.equal(finished.id, null, key);
+    assert.equal(finished.id, followup === 'leaveConsultingForChildcare' ? 'signChildUpForLego' : null, key);
     assert.ok(finished.steps[0].consequence);
     remainingReview.samePersonAdded++;
   } else if (removedDetours.has(key)) {
@@ -417,8 +431,43 @@ for (const [opening, choices, id, pick, previous] of remainingRoutes) {
     remainingReview[previous ? 'continuationKept' : 'stop']++;
   }
 }
-assert.deepEqual(remainingReview, { samePersonAdded: 9, continuationKept: 83, stop: 32, detourRemoved: 16 });
+assert.deepEqual(remainingReview, { samePersonAdded: 10, continuationKept: 83, stop: 31, detourRemoved: 16 });
 console.log('Remaining routes verified', remainingReview);
+
+const holidayCases = id => scenes[id].choices.map((choice, pick) => [choicePerson(scenes[id], pick), choice[2]]).sort();
+assert.deepEqual(holidayCases('firstHoliday'), holidayCases('holiday'));
+for (const [id, pick, other, otherPick] of [
+  ['family', 0, 'settle', 0], ['distance', 0, 'addFamilyTripsAfterMove', 0],
+  ['fatherCare', 0, 'quitForCare', 0], ['runway', 1, 'noonJob', 0],
+  ['afterHometown', 0, 'hometownBus', 0], ['graduateWork', 1, 'abroadWork', 0],
+  ['publish', 0, 'portGame', 0], ['publish', 1, 'launchGame', 0],
+  ['pickup', 1, 'work', 0], ['settle', 1, 'home', 1],
+  ['careWork', 0, 'leaveConsultingForChildcare', 0],
+]) {
+  const first = locate([{ jump: id }, { pick }]).steps[0];
+  const second = locate([{ jump: other }, { pick: otherPick }]).steps[0];
+  assert.equal(first.who, second.who, id);
+  assert.equal(first.consequence, second.consequence, id);
+}
+assert.equal(relatedExperience({ id: 'home', pick: 1 }, ['commute'], new Set(['home']))?.id, 'visits');
+assert.equal(nextExperience({ id: 'home', pick: 1 }, ['commute'], new Set(['home'])), null);
+
+for (const opening of ['leave', 'learnGame']) {
+  const oldGame = [{ jump: opening }, { pick: 0 }, { pick: 0 }, { pick: 0 }, { pick: 0 }];
+  const game = { version: 3, path: oldGame, playerChoices: true, closed: true,
+    archivedPaths: [oldGame], completed: [{ path: oldGame }],
+    alternateRoute: { id: 'portGame', fork: 1, path: oldGame, closed: false } };
+  const labels = [scenes[opening].choices[0][0], scenes.portGame.choices[0][0],
+    scenes.waitRelist.choices[0][0], scenes.relistGame.choices[0][0]];
+  const migrated = restore({ privateContent: game, modelContent: { choices: labels } });
+  assert.deepEqual(locate(migrated.path).steps.map(step => step.id),
+    [opening, 'switchToUnityAfterDelisting', 'portGame', 'waitRelist', 'relistGame']);
+  assert.equal(migrated.alternateRoute.fork, 2);
+  assert.deepEqual(migrated.archivedPaths, [migrated.path]);
+  assert.deepEqual(migrated.completed[0].path, migrated.path);
+  const fromCurrent = restore({ privateContent: { ...game, path: migrated.path, includesGameEngineSwitch: true } });
+  assert.deepEqual(fromCurrent.path, migrated.path);
+}
 
 const savedStation = { version: 3, pack: 'campus', path: [start, { pick: 0 }] };
 assert.deepEqual(restore({ privateContent: savedStation }).path, [start, { pick: 0 }, { pick: 0 }]);

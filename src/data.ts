@@ -1038,7 +1038,7 @@ export const scenes: Record<string, Scene> = {
     text: '你手上还有一份工资，也有一件一直想试的事。眼下的工作能付房租和生活费，也占着大半天。\n先留着这份收入，用下班时间做，还是等有了具体机会再走？',
     chapterOpening: '一个下班做手机游戏的开发者，白天在一家互联网公司上班。工资有着落，作品只能等下班做。\n工作和想做的事同时占着时间，眼下要给哪边腾地方？',
     choices: [
-      ['先留着工作，晚上做自己的作品', 'portGame', '工资暂时有着落，作品要在上班之外慢慢做。约八个月后，你做出了第一款手机游戏。'],
+      ['先留着工作，晚上做自己的作品', 'switchToUnityAfterDelisting', '工资暂时有着落，作品要在上班之外慢慢做。约八个月后，你做出了第一款手机游戏。'],
       ['有小编剧邀约后，辞掉前台', 'runway', '时间可以拿来写段子了，固定的前台工资也随着离职停下来。下个月的房租要从别的地方出。', 'writer'],
       ['先离职学街舞，再想要不要当职业', null, '你结束了做了一年多的电商工作，报了街舞班，之后几乎天天去上课。', 'dance']
     ]
@@ -1108,9 +1108,10 @@ export const scenes: Record<string, Scene> = {
     text: '你在北京上班，伴侣和孩子搬去了张家口。下班回到北京的出租屋，你吃过饭常常就往床上一躺。\n这笔房租，也可以用来付每天往返的车费。今晚往哪边走？',
     chapterOpening: '下班后的北京出租屋里，一位父亲常常吃过饭就往床上一躺。伴侣和孩子已经搬去了张家口。\n手上这笔房租，也可以拿来付每天往返的车费。一边省的是路上的时间，一边是晚上能见到孩子。',
     afterEnd: { 0: 'tryDailyFromZhangjiakou' },
+    passages: { 1: '看九派新闻李先生口述，试行一周、改为日常通勤后的作息' },
     choices: [
       ['工作日先留在北京租住', null, '白天照常在北京上班，晚上回出租屋。房租还得交，平日下班也见不到孩子。'],
-      ['回家人那边住，每天往返', null, '原来租房的开支改花在车票上。你得在清晨六点前出门，但晚上能回家陪孩子。']
+      ['回家人那边住，每天往返', null, '你把租房的开支改花在车票上，试行一周后开始天天往返。采访时已是第三年。你通常清晨六点前出门，晚上八点半到九点回家。']
     ]
   },
   tryDailyFromZhangjiakou: {
@@ -1260,7 +1261,7 @@ export const scenes: Record<string, Scene> = {
   distance: {
     who: 'tz',
     title: '平时各在一城，怎样一起过日子？',
-    text: '你和孩子在上海，伴侣仍在台州。车票能买到，两个人能坐下来一起说话的时间却不多。\n家里的事也每天都在发生，不能每次都攒到周末见面再说。',
+    text: '你和孩子在上海，伴侣仍在台州。你后来既增加了全家出门的时间，也会在平日讲讲上海的生活。两种安排都用过，可以先看看其中一种。',
     choices: [
       ['每个月留一趟全家自驾游', null, '原有回家的频率不变，每月再留一趟全家出门的时间。相处不用全挤在到家后的几个小时。'],
       ['平时也把孩子和自己的日常讲给伴侣', null, '伴侣能听见你在上海的平日小事，连午饭吃了什么也会讲。聊天不再全靠周末见面的时间。']
@@ -1273,7 +1274,7 @@ export const scenes: Record<string, Scene> = {
     afterEnd: { 0: 'addFamilyTripsAfterMove' },
     nextChapter: { 1: 'visits' },
     choices: [
-      ['在工作城市买下小两居，让孩子住过来', null, '闵行的小两居装修旧一些，但不用再租房了。孩子跟你在上海住，另一位家长仍在台州。'],
+      ['在工作城市买下小两居，让孩子住过来', null, '你把孩子接到上海，请母亲来照看，也在闵行买了套小两居。孩子在上海有了固定的住处，妈妈仍住台州。'],
       ['保留家人在原来的住处，自己继续往返', null, '伴侣和孩子继续住在张家口。每天的往返由你承担，晚上可以回家陪孩子。', 'bj']
     ]
   },
@@ -1286,16 +1287,55 @@ export const scenes: Record<string, Scene> = {
     choices: [
       ['照旧回家，每月再安排一次家庭自驾游', null, '你保留原来的返家安排，每月再排一次一家人的自驾游。平日也会把你和孩子在上海的日常讲给妻子听。']
     ]
+  },
+  leaveConsultingForChildcare: {
+    who: 'oldPC',
+    title: '孩子三岁了，家里谁能腾出时间照顾？',
+    text: '从上外毕业后，你在咨询公司做软件开发，经常加班和出差。孩子三岁前主要由外公外婆帮带，外婆膝盖越来越难受，爷爷奶奶还得照顾天津的老人。你和伴侣要一起算通勤、收入和谁能腾出时间。',
+    passages: { 0: '看周花卷口述开头，咨询公司加班出差、外婆的膝盖、夫妻比较收入和通勤，以及 2015 年辞职后的零工' },
+    choices: [
+      ['和伴侣商量后，从咨询公司辞职照顾孩子', 'signChildUpForLego', '2015 年你辞职在家带娃。伴侣继续上班，你在家还能接些软件开发的活。']
+    ]
   }
 };
+
+// Different openings keep their original choice labels and positions for saved routes.
+function shareActionResult(id: string, pick: number, sourceId: string, sourcePick: number) {
+  const scene = scenes[id];
+  const source = scenes[sourceId];
+  scene.choices[pick][2] = source.choices[sourcePick][2];
+  const passage = source.passages?.[sourcePick];
+  if (passage) (scene.passages ??= {})[pick] = passage;
+}
+
+shareActionResult('holiday', 1, 'firstHoliday', 1);
+shareActionResult('afterHometown', 0, 'hometownBus', 0);
+shareActionResult('family', 0, 'settle', 0);
+shareActionResult('distance', 0, 'addFamilyTripsAfterMove', 0);
+shareActionResult('fatherCare', 0, 'quitForCare', 0);
+shareActionResult('runway', 1, 'noonJob', 0);
+shareActionResult('publish', 0, 'portGame', 0);
+shareActionResult('publish', 1, 'launchGame', 0);
+shareActionResult('collegeChange', 2, 'retakeClasses', 0);
+shareActionResult('graduateWork', 1, 'abroadWork', 0);
+shareActionResult('pickup', 1, 'work', 0);
+shareActionResult('settle', 1, 'home', 1);
+shareActionResult('careWork', 0, 'leaveConsultingForChildcare', 0);
+
+// The same question can be found with either of its original directory titles.
+const [separateLabel, separateNext, separateResult] = scenes.holiday.choices[0];
+const [videoLabel, videoNext, videoResult] = scenes.firstHoliday.choices[0];
+scenes.firstHoliday.choices.push([separateLabel, separateNext, separateResult, 'separateHoliday']);
+scenes.holiday.choices.push([videoLabel, videoNext, videoResult, 'videoHoliday'], scenes.firstHoliday.choices[2]);
+scenes.holiday.passages = { ...scenes.holiday.passages, 3: scenes.firstHoliday.passages?.[2] };
 
 export const entryGroups: [name: string, ids: string[]][] = [
   ["童年与小学", ["homeRadio", "playOutside", "textbook", "borrowPC", "submitCodingCampGame", "uniform", "pickupSchool", "schoolMeal", "mealAtSchool", "schoolSchedule", "waitAtSchoolGate", "renewAfterschoolCare"]],
   ["中学", ["artSchool", "schoolTrack", "migrantSchool", "blindHighSchool", "nearHighSchool", "chooseLanguageStudiesAfterContest", "examAccess", "examReturn", "artRide", "earlyExam", "tryContest", "undercut", "retrieveNovel", "highSchoolAfterExam", "studyForNovel", "planHighSchoolReentry"]],
   ["大学与深造", ["major", "collegeTime", "collegeChange", "applyLoan", "askInterpreter", "readHandout", "teachAfterStudyingInFudan", "delayCourse", "askAboutDiscontinuedCourse", "extendStudy", "reapplyAfterWorking", "afterPhD", "changeAdvisor", "gradExam", "abroadWork", "planMakeupStudyAfterSigning", "newYearShift", "selfTuition", "clubRole", "retakeClasses", "majorTalk", "leaveCollege", "assignInterpreter", "askGroup", "coverInterpreter", "commuteStudy", "accessibleGradExam", "coverPhd", "graduateWork", "firstCampusTrip", "stayAfterTransfer", "retakeAfterTransfer", "reviewBiology", "prepareRetakes", "explainRetake", "canteenJob", "weekendFlyers", "campusOrders", "campusRideFromStation", "askCampusDirections", "retakeMorning", "handInPhysicsWork", "askForPhysicsPaper", "sitLinearAlgebraExams", "coordinateClashingRetakes", "planAfterSchoolRetakes", "raiseGraduateExamTarget", "attendInstituteInterviews", "considerProductRoleAtHiringFair", "signProductRoleAfterInterview", "takeOpticsRetakeExams", "recordOpticsRetakeExperience", "sitCalculusFinalAfterMissedQuiz", "chooseStudyAfterRetakes", "jobAfterRetakeExam", "weighOffersAfterRetakeExam", "campusParcelOfficeClosed", "campusCheckInWithVolunteers", "uninstallCollegeGames", "campusFirstMeal", "chooseLiberalArtsCollege", "seekMoreInterpretingSupport", "listenToResearchPapers", "applyForDoctorateAfterPractice", "navigateCampusAfterDoctoralAdmission", "acceptDoctoralRoommate", "filmScreenReaderWithRoommate", "prepareForGraduateExamOnOneTry", "sendGraduateAwardHome"]],
-  ["工作与转向", ["leave", "firstLayoff", "afterHometown", "hometownIncome", "signPublisher", "releaseSeveredSteel", "reusePrototypeForEchoPointNova", "launchGame", "payInternRent", "rentAfterHotelInternship", "backAfterIntern", "dontTellGrandma", "hometownBus", "secondLayoff", "exploreYoga", "writeAfterYogaTrial", "learnGame", "portGame", "waitRelist", "relistGame", "launchOutage", "patchAfterEastshadeLaunch", "launchUpdate", "tryModel", "startBrand", "runway", "publish", "salesAfterDebt", "moveSalesJob", "restartBusiness", "quitAfterTenYears", "saveBeforeLeaving", "searchAfterQuitting", "acceptQuickOffer", "searchWhileEmployed", "leaveOrSearch", "budgetAfterFirstQuit", "organizeInWorkSearch", "takeNewJobOffer", "lookForWorkInShanghai", "interviewWeekForShanghai", "growIntoFoodPlanning", "takeMediaRoleInHuizhou", "returnToLocalNewsroom", "writePromotionForLocalRestaurant", "widenFreelanceJobSearch", "startWorkAfterOffer", "restartSearchAfterStaying", "learnNewJobFromRecords", "searchAfterShanghaiLayoff", "askPeersAfterMentorLeaves", "takeRenewedAuditOffer", "publishNextGameAlone", "maintainGameAfterSale", "hireAfterRestartingBusiness"]],
+  ["工作与转向", ["leave", "firstLayoff", "afterHometown", "hometownIncome", "signPublisher", "releaseSeveredSteel", "reusePrototypeForEchoPointNova", "launchGame", "payInternRent", "rentAfterHotelInternship", "backAfterIntern", "dontTellGrandma", "hometownBus", "secondLayoff", "exploreYoga", "writeAfterYogaTrial", "learnGame", "switchToUnityAfterDelisting", "portGame", "waitRelist", "relistGame", "launchOutage", "patchAfterEastshadeLaunch", "launchUpdate", "tryModel", "startBrand", "runway", "publish", "salesAfterDebt", "moveSalesJob", "restartBusiness", "quitAfterTenYears", "saveBeforeLeaving", "searchAfterQuitting", "acceptQuickOffer", "searchWhileEmployed", "leaveOrSearch", "budgetAfterFirstQuit", "organizeInWorkSearch", "takeNewJobOffer", "lookForWorkInShanghai", "interviewWeekForShanghai", "growIntoFoodPlanning", "takeMediaRoleInHuizhou", "returnToLocalNewsroom", "writePromotionForLocalRestaurant", "widenFreelanceJobSearch", "startWorkAfterOffer", "restartSearchAfterStaying", "learnNewJobFromRecords", "searchAfterShanghaiLayoff", "askPeersAfterMentorLeaves", "takeRenewedAuditOffer", "publishNextGameAlone", "maintainGameAfterSale", "hireAfterRestartingBusiness"]],
   ["日常与关系", ["reconnect", "reconnectAfterReply", "mountain", "mountainBusAfterWalking", "takeKitten", "catSurgery", "courseRefund", "postAboutCatsRecovery"]],
-  ["伴侣与家庭", ["marriage", "firstHoliday", "parenthood", "careWork", "returnFromLeave", "pregnantCommute", "unexpectedBaby", "flexShift", "tryEarlierShiftAfterCare", "afterCeremony", "ceremony", "hideQuit", "holiday", "extraWeddingCost", "leaveAfterWedding", "quitForChild", "returnAfterCare", "hireAfterReturn", "takeDaycarePlace", "splitDaycareDropoffAndPickup", "sendChildToHalfDayCare", "settleNewNurseryAtDoor", "askTeacherAfterNurseryPickup", "takeChildHomeForNurseryNap", "grandparentsFirst", "rentForThree", "sendBackAfterRent", "separateChildcare", "leaveSharedCare", "returnSharedCare", "limitFamilySupport", "routeFamilyRequests", "acceptPartnerSalary", "splitHouseholdCosts", "replaceCitySitter", "changeLocalNursery", "tryOfficeNursery", "respondToDaycareRefundTerms", "describeSignedDaycareTerms", "settleNurseryRefundThroughMediation", "grandparentChangesCity", "interviewAfterChildcare", "acceptAgencyJobAfterChildcare", "signChildUpForLego", "studyBetweenChildcare", "takeInPartnersChildren", "shareHomeAfterHospital", "recordChildsCodingLesson"]],
+  ["伴侣与家庭", ["marriage", "firstHoliday", "parenthood", "careWork", "returnFromLeave", "pregnantCommute", "unexpectedBaby", "flexShift", "tryEarlierShiftAfterCare", "afterCeremony", "ceremony", "hideQuit", "holiday", "extraWeddingCost", "leaveAfterWedding", "quitForChild", "returnAfterCare", "hireAfterReturn", "takeDaycarePlace", "splitDaycareDropoffAndPickup", "sendChildToHalfDayCare", "settleNewNurseryAtDoor", "askTeacherAfterNurseryPickup", "takeChildHomeForNurseryNap", "grandparentsFirst", "rentForThree", "sendBackAfterRent", "separateChildcare", "leaveSharedCare", "returnSharedCare", "limitFamilySupport", "routeFamilyRequests", "acceptPartnerSalary", "splitHouseholdCosts", "replaceCitySitter", "changeLocalNursery", "tryOfficeNursery", "respondToDaycareRefundTerms", "describeSignedDaycareTerms", "settleNurseryRefundThroughMediation", "grandparentChangesCity", "interviewAfterChildcare", "acceptAgencyJobAfterChildcare", "signChildUpForLego", "studyBetweenChildcare", "takeInPartnersChildren", "shareHomeAfterHospital", "leaveConsultingForChildcare", "recordChildsCodingLesson"]],
   ["安家与两地生活", ["rentRoom", "mortgage", "debt", "twoHomes", "home", "tryDailyFromZhangjiakou", "settle", "addFamilyTripsAfterMove", "weekly", "moveReturnToMonday", "daily", "buyCarAfterPublicTransit", "weather", "rail", "pickup", "workFromHomeAfterTyphoon", "visits", "distance", "work", "waitForFridayRide", "buyCommuteCar", "negotiateCommute", "delayCommuteMove", "moveCloserToWork", "moveOutForRent", "commuteKeepOrMove", "moveAgainWithNewJob", "commuteAfterJobChange", "rebuildEastCommute", "shareSongjiangCar", "takeNextJobNearJingan", "buyInSongjiangAndReturnOnWeekends", "liveWithSpouseInJinshan", "rerouteAfterSijingClosure", "boardLineTwoAtXujing", "driveAfterDongjingWait", "walkFromCloserRoom", "findHomeForBoth", "busAfterFootPain", "getPickedUpAfterOvertime", "learnToCookAtHome", "stayInSharedRoom", "answerLandlordsMessage", "reportLateNightBanging", "meetSpareRoomTenant", "changeSpendingAfterCardDebt", "dividePayForDebt", "rentAgainAfterLandlordSells", "moveWithRoommateForSafety", "subletBeforeYunnan", "rentDirectAfterSickLeave", "closeSpendingAccounts", "leaveDiscountedBagInFavorites"]],
   ["照护家人", ["fatherCare", "neighborCare", "elderDay", "communityWard", "sortKeepsakes", "hireAide", "quitForCare", "noonJob", "family", "bringMotherToCity", "jobWithCareTime", "acceptRelativeCare", "bringMotherAgain", "siblingsNeedHelp", "hireSharedCareAide", "moveIntoCareCenter", "rehabAfterStroke", "learnFromCareVisits", "arrangeHomeDoctorVisit", "visitMotherAtCenter", "keepNearbyCareVisits", "visitAfterCloserCareMove", "visitFatherAfterCareIncident", "raiseMealConcernAtCareCenter", "askForHomeCareWorker", "studyLanguageWhileCaring"]],
   ["退休以后", ["retireClass", "latePartner", "elderTrust", "retireTeach", "stayAfterFactory", "teachFlute", "cubeRace", "signAfterFall", "chooseSinging", "careHomeRoom"]]
@@ -1572,7 +1612,8 @@ export const choiceConditions: Record<string, string[]> = {
   planMakeupStudyAfterSigning: ['在神户学经济，用短视频经验签下了美妆公司的岗位。大阪有学校教你想学的妆造。', '朱伟伟一开始在面试里说考研优先。到第四轮面试，眼前是毕马威杭州分所的工作机会。'],
   restartBusiness: ['债务已结清，原公司换了管理。你积累了一些客户，有人愿意做技术合伙人。', '梁文锦做蓝牙耳机创业不顺，回到消费电子行业上班。还完重整计划要求的借款本金后，手里只剩不到五百元。'],
   reconnectAfterReply: ['大学时认识的人开始在 Instagram 发来音乐视频，你们发现仍喜欢相似的音乐。', '你主动找回一位大学同学，聊过以后发觉如今很难接上她常聊的话题。'],
-  firstHoliday: ['你们商量好各自陪自己的父母，晚些时候还可以视频。', '双方父母可以一起去邯郸，伴侣家在那边有祖宅。', '严女士和丈夫婚前约好一年轮一家，第一年去了丈夫家。第二年婆婆想让儿子再回去。'],
+  firstHoliday: ['你们商量好各自陪自己的父母，晚些时候还可以视频。', '雯雯刚领证。伴侣家在邯郸有祖宅，他提议她和父母一起过去。', '严女士和丈夫婚前约好一年轮一家，第一年去了丈夫家。第二年婆婆想让儿子再回去。', '她的父母在泰州，他的父母在成都。两人恋爱时就谈过怎么分别回家。'],
+  holiday: ['她的父母在泰州，他的父母在成都。两人恋爱时就谈过怎么分别回家。', '雯雯刚领证。伴侣家在邯郸有祖宅，他提议她和父母一起过去。', '你们商量好各自陪自己的父母，晚些时候还可以视频。', '严女士和丈夫婚前约好一年轮一家，第一年去了丈夫家。第二年婆婆想让儿子再回去。'],
   quitForCare: ['护工已经到家，父亲有些事还是等你回家才肯让你帮忙。晚上也需要人起来照看。', '受访者的家庭有四位子女可以轮班，也能请一名护工帮忙。'],
   mealAtSchool: ['长辈已经送过一段时间。老师来电说，食堂可以给皓皓单独准备不裹面粉的菜。', '另一位家长说，学校能提供无麸质午餐，孩子也可以带饭。那次试餐拿到的是两份水果和一小包葵花籽酱。'],
   extendStudy: ['罗凯学软件工程，想跨专业读统计。疫情期间出国申请遇阻，还需要补相关课程和研究经历。', 'John 学自动化，拿到英国硕士的有条件录取，但到本科毕业时仍没有达到雅思要求。'],

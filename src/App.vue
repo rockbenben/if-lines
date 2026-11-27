@@ -25,7 +25,7 @@ import Directory from './Directory.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
-import { entryById, nextExperience, packIdsForExperience, packStages } from './directory.ts';
+import { entryById, nextExperience, packIdsForExperience, packStages, relatedExperience } from './directory.ts';
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, storyRoute } from './routes.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { Playthrough, RoutePath, Step } from './types.ts';
@@ -182,20 +182,32 @@ const journal = computed(() => Array.from(
   uniquePaths([...state.archivedPaths, ...state.completed.map(({ path }) => path)]),
   ([key, path]) => ({ key, title: scenes[path[0].jump!].title, steps: locate(path).steps }),
 ));
+const playedScenes = computed(() => new Set([...completedSteps.value, ...route.value.steps].map(step => step.id)));
+const currentPacks = computed(() => start.value ? packIdsForExperience(state.pack, start.value) : []);
 const continuation = computed(() => {
-  if (!atEnd.value || state.closed || !start.value || !last.value) return null;
-  const played = new Set([...completedSteps.value, ...route.value.steps].map(step => step.id));
-  return nextExperience(last.value, packIdsForExperience(state.pack, start.value), played);
+  if (!atEnd.value || state.closed || !last.value) return null;
+  return nextExperience(last.value, currentPacks.value, playedScenes.value);
 });
 const nextPreview = computed(() => {
   const next = continuation.value;
-  const step = last.value;
-  if (!next || !step) return null;
+  if (!next) return null;
   const nextScene = scenes[next.id];
-  const title = nextScene.play?.title ?? nextScene.title;
-  const samePerson = afterEndScene(step.id, step.pick) === next.id;
-  if (samePerson) return { title, samePerson, relation: '同一位当事人接下来遇到的事', person: '' };
-  return { title, samePerson, relation: '相关处境 · 另一个人的经历', person: people[nextScene.who][0] };
+  return nextScene.play?.title ?? nextScene.title;
+});
+const relatedPreview = computed(() => {
+  if (!atEnd.value || !last.value) return null;
+  const next = relatedExperience(last.value, currentPacks.value, playedScenes.value);
+  if (!next) return null;
+  const target = scenes[next.id];
+  return {
+    ...next,
+    title: target.play?.title ?? target.title,
+    context: target.chapterOpening ?? target.text,
+    options: target.choices.map((_, pick) => ({
+      person: people[choicePerson(target, pick)][0],
+      detail: choiceDetail(next.id, pick) || actionLabel(next.id, pick),
+    })),
+  };
 });
 
 const comparisonTitle = computed(() => {
@@ -486,9 +498,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <div class="story-meta">
             <span class="step-badge" data-part="step-count">{{ stepCounter }}</span>
             <span v-if="chapterCut" class="chapter-pill">另一个开局</span>
-            <span v-else-if="nextPreview" class="chapter-pill chapter-pill--end">
-              {{ nextPreview?.samePerson ? '这一幕的结果' : '本段记录到这里' }}
-            </span>
+            <span v-else-if="nextPreview" class="chapter-pill chapter-pill--end">这一幕的结果</span>
             <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
             <p v-if="scene?.play && !state.closed" class="story-place">
               <MapPin :size="14" aria-hidden="true" />
@@ -531,12 +541,10 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <p v-if="choices.length > 1" class="shortcut-hint" aria-hidden="true">按数字键 1–{{ choices.length }} 可直接选择</p>
           <template v-if="atEnd && !state.closed">
             <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-              <p class="story-continuation-relation">{{ nextPreview.relation }}</p>
-              <p class="story-continuation-title">{{ nextPreview.title }}</p>
-              <p v-if="nextPreview.person" class="story-continuation-relation">开局人物 · {{ nextPreview.person }}</p>
-              <button class="btn" :class="nextPreview.samePerson ? 'story-next' : 'btn-soft'"
-                type="button" @click="continueExperience">
-                <span>{{ nextPreview.samePerson ? '继续同一人的经历' : '打开这段经历' }}</span>
+              <p class="story-continuation-relation">同一位当事人接下来遇到的事</p>
+              <p class="story-continuation-title">{{ nextPreview }}</p>
+              <button class="btn story-next" type="button" @click="continueExperience">
+                <span>继续同一人的经历</span>
                 <ArrowRight :size="16" aria-hidden="true" />
               </button>
             </div>
@@ -558,6 +566,21 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               <ArrowRight :size="16" aria-hidden="true" />
             </button>
           </div>
+          <details v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience">
+            <summary>相关处境 · 另开一局</summary>
+            <p class="story-continuation-title">{{ relatedPreview.title }}</p>
+            <p class="story-continuation-relation">{{ relatedPreview.context }}</p>
+            <ul class="route-steps">
+              <li v-for="(option, index) in relatedPreview.options" :key="index">
+                <strong>{{ option.person }}</strong>
+                <p class="text-muted">{{ option.detail }}</p>
+              </li>
+            </ul>
+            <button type="button" class="btn btn-soft" @click="startRoute(relatedPreview.packId, relatedPreview.id)">
+              另开这段经历
+              <ArrowRight :size="16" aria-hidden="true" />
+            </button>
+          </details>
         </div>
       </div>
     </article>
