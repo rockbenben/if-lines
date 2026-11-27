@@ -22,6 +22,7 @@ const props = defineProps<{
   currentSceneId: string | null;
   currentTitle: string;
   currentChoices: ChoicePreview[];
+  routeFocus: { index: number } | null;
   alternateRoute: AlternateRoute | null;
   atEnd: boolean;
   closed: boolean;
@@ -46,6 +47,7 @@ interface CanvasNode {
   hasArtwork: boolean;
   atmoStyle: Record<string, string>;
   atmoPaths: string[];
+  routeIndex?: number;
   actionPick?: number;
   branchTarget?: { step: Step; index: number; pick: number };
   isAlternateTrigger?: boolean;
@@ -118,10 +120,11 @@ const graph = computed(() => {
     nodes.push({
       key: `walked-${idx}-${step.id}`,
       kind: 'visited',
+      routeIndex: idx,
       x,
       y,
       sceneId: step.id,
-      title: scene?.title ?? step.label,
+      title: scene?.play?.title ?? scene?.title ?? step.label,
       subtitle: trimText(actionLabel(step.id, step.pick), 24),
       badge: idx === 0 ? '起点' : undefined,
       hasArtwork: Boolean(getSceneArtwork(step.id)),
@@ -186,6 +189,7 @@ const graph = computed(() => {
   nodes.push({
     key: `current-${activeSceneId}`,
     kind: 'current',
+    routeIndex: allWalked.length,
     x: activeX,
     y: activeY,
     sceneId: activeSceneId,
@@ -302,9 +306,12 @@ const graph = computed(() => {
     })),
     width: totalWidth,
     height: totalHeight,
-    activeCenterX: activeX + NODE_W / 2,
-    activeCenterY: activeY + shiftY + NODE_H / 2,
   };
+});
+
+const locatedNode = computed(() => {
+  const index = props.routeFocus?.index;
+  return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
 });
 
 function animateCamera(targetX: number, targetY: number, targetZoom: number, immediate = false) {
@@ -327,16 +334,18 @@ function animateCamera(targetX: number, targetY: number, targetZoom: number, imm
   });
 }
 
-function fitCanvas(focusCurrent = false, immediate = false) {
+function fitCanvas(focusNode = false, immediate = false) {
   const vp = viewportRef.value;
   if (!vp) return;
   const rect = vp.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
 
-  if (focusCurrent) {
+  if (focusNode) {
+    const node = locatedNode.value ?? graph.value.nodes.find(node => node.kind === 'current');
+    if (!node) return;
     const targetZoom = rect.width < 520 ? 0.72 : 0.88;
-    const tx = Math.round(rect.width / 2 - graph.value.activeCenterX * targetZoom);
-    const ty = Math.round(rect.height * 0.44 - graph.value.activeCenterY * targetZoom);
+    const tx = Math.round(rect.width / 2 - (node.x + NODE_W / 2) * targetZoom);
+    const ty = Math.round(rect.height * 0.44 - (node.y + NODE_H / 2) * targetZoom);
     animateCamera(tx, ty, targetZoom, immediate);
     return;
   }
@@ -428,7 +437,7 @@ onUnmounted(() => {
 });
 
 watch(
-  () => [props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length],
+  () => [props.routeFocus, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length],
   () => {
     void nextTick(() => fitCanvas(true));
   },
@@ -470,7 +479,7 @@ watch(
           :key="node.key"
           type="button"
           class="flow-node"
-          :class="`flow-node--${node.kind}`"
+          :class="[`flow-node--${node.kind}`, { 'flow-node--located': locatedNode?.key === node.key }]"
           :style="{ left: `${node.x}px`, top: `${node.y}px` }"
           :disabled="node.kind === 'visited'"
           @click="handleNodeClick(node)"

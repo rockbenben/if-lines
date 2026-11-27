@@ -87,6 +87,17 @@ const stageAtmosphere = computed(() => sceneAtmosphere(activeVisualSceneId.value
 const hasSceneArtwork = computed(() => Boolean(mediaId.value && !state.closed && getSceneArtwork(mediaId.value)));
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
 const canvasMapOpen = ref(false);
+const canvasFocus = ref<{ index: number } | null>(null);
+
+function openCanvasAt(index: number) {
+  canvasFocus.value = { index };
+  canvasMapOpen.value = true;
+}
+
+function toggleCanvasMap() {
+  canvasFocus.value = null;
+  canvasMapOpen.value = !canvasMapOpen.value;
+}
 const flowGhost = ref<FlowGhost | null>(null);
 const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 'flow-enter-branch'>('');
 const fluidSurgeKey = ref(0);
@@ -146,6 +157,8 @@ const question = computed(() => home.value ? '你想走进哪段人生？'
   : atEnd.value ? resultCaption.value || (last.value ? actionLabel(last.value.id, last.value.pick) : '')
   : (route.value.picks.length === 1 ? scene.value?.guidedTitle : undefined)
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
+const canvasTitle = computed(() => state.closed && !atEnd.value
+  ? scene.value?.play?.title ?? scene.value?.title ?? question.value : question.value);
 
 const comparisonNote = computed(() => route.value.id && route.value.picks.length > 1
   ? comparisonNotes[route.value.id] : undefined);
@@ -664,13 +677,13 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       <div class="flow-top-bar">
         <FlowRibbon
           :steps="ribbonSteps"
-          :current-title="question"
+          :current-title="canvasTitle"
           :current-scene-id="activeVisualSceneId"
           :at-end="atEnd"
-          :closed="state.closed"
           :map-open="canvasMapOpen"
           :has-alternate="Boolean(state.alternateRoute)"
-          @toggle-map="canvasMapOpen = !canvasMapOpen"
+          @toggle-map="toggleCanvasMap"
+          @open-map-at="openCanvasAt"
         />
       </div>
 
@@ -791,8 +804,9 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :completed-steps="completedSteps"
           :current-steps="route.steps"
           :current-scene-id="activeVisualSceneId"
-          :current-title="question"
+          :current-title="canvasTitle"
           :current-choices="choices"
+          :route-focus="canvasFocus"
           :alternate-route="state.alternateRoute"
           :at-end="atEnd"
           :closed="state.closed"

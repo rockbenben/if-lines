@@ -1531,7 +1531,7 @@ details[open] > summary .drawer-chevron {
   align-items: center;
   gap: .35rem;
   min-height: 28px;
-  max-width: 10.5rem;
+  max-width: min(24rem, calc(100vw - 9rem));
   padding: .18rem .56rem;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1541,6 +1541,12 @@ details[open] > summary .drawer-chevron {
   font: inherit;
   font-size: .75rem;
   font-weight: 500;
+  cursor: pointer;
+}
+
+.flow-ribbon-node:hover {
+  border-color: rgba(124, 222, 209, 0.58);
+  color: #ffffff;
 }
 
 .flow-ribbon-node--past {
@@ -1548,7 +1554,6 @@ details[open] > summary .drawer-chevron {
 }
 
 .flow-ribbon-node--active {
-  max-width: 15rem;
   border-color: rgba(124, 222, 209, 0.42);
   background: rgba(18, 42, 40, 0.62);
   color: #b7f0e7;
@@ -1606,18 +1611,6 @@ details[open] > summary .drawer-chevron {
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-dasharray: 4 5;
-}
-
-.flow-ribbon--compact .flow-ribbon-node {
-  min-height: 22px;
-  padding: 0 .35rem;
-  border: 0;
-  background: none;
-  backdrop-filter: none;
-}
-
-.flow-ribbon--compact .flow-ribbon-edge {
-  width: 13px;
 }
 
 .flow-ribbon-actions {
@@ -1988,6 +1981,11 @@ details[open] > summary .drawer-chevron {
 .flow-node--current {
   border: 2px solid #7cded1;
   box-shadow: 0 0 0 4px rgba(124, 222, 209, 0.22), 0 14px 32px -10px rgba(0, 0, 0, 0.65);
+}
+
+.flow-node--located {
+  outline: 2px solid #a9ece2;
+  outline-offset: 3px;
 }
 
 .flow-node--branch,

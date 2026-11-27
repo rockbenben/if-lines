@@ -9,33 +9,33 @@ const props = defineProps<{
   currentTitle: string;
   currentSceneId: string | null;
   atEnd: boolean;
-  closed: boolean;
   mapOpen: boolean;
   hasAlternate: boolean;
 }>();
 
 const emit = defineEmits<{
   'toggle-map': [];
+  'open-map-at': [stepIndex: number];
 }>();
 
 const trailRef = ref<HTMLElement>();
 
 const trailNodes = computed(() =>
-  props.steps.map((step, index) => ({
-    key: `${index}:${step.id}:${step.pick}`,
-    title: scenes[step.id]?.title ?? step.label,
-    action: step.label,
-    hasFork: step.picks.length > 1,
-  })),
+  props.steps.map((step, index) => {
+    const scene = scenes[step.id];
+    return {
+      key: `${index}:${step.id}:${step.pick}`,
+      title: scene?.play?.title ?? scene?.title ?? step.label,
+      action: step.label,
+      hasFork: step.picks.length > 1,
+    };
+  }),
 );
 
-const activeLabel = computed(() => {
-  if (props.closed && !props.atEnd) return '在此停驻';
-  return props.currentTitle || '当前画面';
-});
+const activeLabel = computed(() => props.currentTitle || '当前画面');
 
 watch(
-  () => [props.mapOpen, props.steps.length, props.currentSceneId, props.atEnd],
+  () => [props.steps.length, props.currentSceneId, props.atEnd],
   () => {
     void nextTick(() => {
       const el = trailRef.value;
@@ -46,34 +46,35 @@ watch(
 </script>
 
 <template>
-  <div class="flow-ribbon" :class="{ 'flow-ribbon--compact': !mapOpen }" aria-label="经历流向条">
-    <div ref="trailRef" class="flow-ribbon-trail" role="list" aria-label="当前路线">
-      <template v-for="node in trailNodes" :key="node.key">
-        <div
+  <div class="flow-ribbon" aria-label="经历流向条">
+    <div ref="trailRef" class="flow-ribbon-trail" role="group" aria-label="当前路线">
+      <template v-for="(node, index) in trailNodes" :key="node.key">
+        <button
+          type="button"
           class="flow-ribbon-node flow-ribbon-node--past"
-          role="listitem"
-          :title="mapOpen ? `${node.title} · ${node.action}` : undefined"
-          :aria-label="mapOpen ? undefined : '已走过的节点'"
+          :title="`${node.title} · ${node.action}`"
+          @click="emit('open-map-at', index)"
         >
           <span class="flow-ribbon-dot" :class="{ 'flow-ribbon-dot--fork': node.hasFork }" aria-hidden="true" />
-          <span v-if="mapOpen" class="flow-ribbon-label">{{ node.title }}</span>
+          <span class="flow-ribbon-label">{{ node.title }}</span>
           <GitBranch v-if="node.hasFork" class="flow-ribbon-fork-icon" :size="11" aria-hidden="true" />
-        </div>
+        </button>
         <svg class="flow-ribbon-edge" viewBox="0 0 22 10" aria-hidden="true">
           <path class="flow-ribbon-stream" d="M 1 5 L 21 5" />
         </svg>
       </template>
 
-      <div
+      <button
+        type="button"
         class="flow-ribbon-node flow-ribbon-node--active"
         :class="{ 'flow-ribbon-node--ended': atEnd }"
-        role="listitem"
         aria-current="step"
-        :aria-label="mapOpen ? undefined : '当前节点'"
+        :title="activeLabel"
+        @click="emit('open-map-at', trailNodes.length)"
       >
         <span class="flow-ribbon-pulse" aria-hidden="true" />
-        <span v-if="mapOpen" class="flow-ribbon-label">{{ activeLabel }}</span>
-      </div>
+        <span class="flow-ribbon-label">{{ activeLabel }}</span>
+      </button>
     </div>
 
     <div class="flow-ribbon-actions">
