@@ -1187,21 +1187,11 @@ details[open] > summary .drawer-chevron {
   font-weight: 650;
 }
 
-.story-handoff,
-.story-person,
 .option-person {
   display: block;
   color: var(--accent);
   font-size: .88rem;
   font-weight: 600;
-}
-
-.story-handoff {
-  margin: 0 0 .65rem;
-}
-
-.story-person {
-  color: var(--ink-muted);
 }
 
 .life-journal {
@@ -1287,7 +1277,6 @@ details[open] > summary .drawer-chevron {
   color: var(--on-accent);
 }
 
-.story-next .option-person,
 .story-next .option-detail {
   color: inherit;
 }

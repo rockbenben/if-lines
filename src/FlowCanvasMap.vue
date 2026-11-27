@@ -12,7 +12,6 @@ interface ChoicePreview {
   pick: number;
   label: string;
   detail: string;
-  handoff?: string;
 }
 
 const props = defineProps<{
@@ -272,7 +271,7 @@ const graph = computed(() => {
         y: cy,
         sceneId: nextId,
         title: choice.label,
-        subtitle: choice.handoff ? `另一位当事人 · ${choice.handoff}` : trimText(choice.detail || '点击流入这一幕', 24),
+        subtitle: trimText(choice.detail, 24),
         badge: `选择 ${idx + 1}`,
         hasArtwork: Boolean(getSceneArtwork(nextId)),
         atmoStyle: choiceAtmo.style,

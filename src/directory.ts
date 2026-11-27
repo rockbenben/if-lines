@@ -80,12 +80,12 @@ const relatedAfter: Partial<Record<string, Partial<Record<number, string>>>> = {
 
 const graduationOpenings = {
   prepareForGraduateExamOnOneTry: ['毕业前，准备考研', '家里供不起再考一年，一名大三学生决定准备这一次考试。'],
-  graduateWork: ['毕业后，找第一份工作', '有人带着建筑专业背景找设计岗位，有人靠做过的内容作品求职。'],
-  changeAdvisor: ['读研后，遇到换导师的难题', '新导师还没找好，想换组的人有人找学院，有人回头找原导师。'],
+  graduateWork: ['毕业后，找第一份工作', '第一份简历就要寄出去了。你会带上所学专业，还是上课之外做出的作品？'],
+  changeAdvisor: ['读研后，遇到换导师的难题', '你想换组，新导师还没着落。你准备找学院沟通，还是再和原导师谈谈？'],
   sendGraduateAwardHome: ['读研时，安排一笔奖金', '有人把奖金寄回家交学费，有人用奖学金给研究原型补经费。'],
   learnNewJobFromRecords: ['入职后，熟悉新团队的工作', '有人翻团队留下的记录，也有人跟带教结对，从小功能做起。'],
   gradExam: ['先工作，再考虑考研', '有人用下班时间准备，也有人辞职后集中复习。'],
-  coverPhd: ['博士延期后，怎么补生活费', '助学补助停了，孩子又要住院，一名博士生开始兼职跑单。'],
+  coverPhd: ['博士延期后，怎么补生活费', '助学补助停了，孩子又要住院。你听兼职骑手聊过怎么跑单。'],
 } satisfies Record<string, [label: string, detail: string]>;
 
 type GraduationOpening = keyof typeof graduationOpenings;
@@ -105,6 +105,14 @@ const nextOpenings: Partial<Record<string, GraduationOpening[]>> = {
   'weighOffersAfterRetakeExam:0': afterFirstOffer,
 };
 
+const openingsAfterComparison: Partial<Record<string, GraduationOpening[]>> = {
+  sendGraduateAwardHome: ['changeAdvisor', 'coverPhd', 'graduateWork'],
+};
+
+export function hasOpeningsAfterComparison(id: string) {
+  return Object.hasOwn(openingsAfterComparison, id);
+}
+
 const themesByStandaloneScene: Partial<Record<string, string[]>> = {
   waitAtSchoolGate: ['pickup'],
   renewAfterschoolCare: ['pickup'],
@@ -121,8 +129,9 @@ export function suggestedExperiences(
     return scene.who !== ending.who && scene.choices.every((_, pick) => choicePerson(scene, pick) !== ending.who)
       && !previousStarts.has(id) && isUnplayedRoute(id, played);
   };
-  const authored = (nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canSuggest);
-  if (authored.length) {
+  const afterComparison = openingsAfterComparison[ending.id];
+  const authored = (afterComparison ?? nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canSuggest);
+  if (afterComparison || authored.length) {
     return authored.map(id => {
       const [label, detail] = graduationOpenings[id];
       return { id, label, detail, packId: packsForScene(id)[0] ?? null };

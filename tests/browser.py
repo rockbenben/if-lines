@@ -314,29 +314,35 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         expect(self.part("journal")).to_contain_text("1 段已完成")
 
-    def test_mid_route_handoff_is_visible_before_and_after_the_action(self):
+    def test_mid_route_choices_keep_conditions_and_preserve_sources(self):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()
+        expect(self.part("options")).not_to_contain_text("另一位当事人")
+        expect(self.part("options")).not_to_contain_text("哥哥陪同的新生")
+        expect(self.part("options")).to_contain_text("妈妈坚持让哥哥送")
         self.choose(0)
         options = self.part("options")
         keep_person = options.get_by_role("button", name="跟着人群出站，到出口找室友")
         switch_person = options.get_by_role("button", name="找举迎新牌的学长，坐学校的接驳车")
         expect(keep_person).not_to_contain_text("另一位当事人")
-        expect(switch_person).to_contain_text("另一位当事人")
-        expect(switch_person).to_contain_text("朱丽叶")
+        expect(switch_person).not_to_contain_text("另一位当事人")
+        expect(switch_person).not_to_contain_text("朱丽叶")
         expect(switch_person).to_contain_text("东川路站")
         switch_person.click()
-        expect(self.part("handoff")).to_have_text("大学报到 · 在东川路站乘校车的朱丽叶")
+        expect(self.part("feedback-text")).to_contain_text("校车")
         self.page.reload()
-        expect(self.part("handoff")).to_be_visible()
+        expect(self.page.locator(".story-heading")).not_to_contain_text("朱丽叶")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links")).to_contain_text("朱丽叶")
         self.page.locator('[data-quick="back"]').click()
         keep_person.click()
-        expect(self.part("handoff")).to_have_count(0)
+
         self.page.locator('[data-quick="try-alt"]').click()
         revise = self.part("history").get_by_role("button", name="改选：找举迎新牌的学长")
         expect(revise).to_contain_text("朱丽叶")
         revise.click()
-        expect(self.part("handoff")).to_contain_text("朱丽叶")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links")).to_contain_text("朱丽叶")
 
     def test_dorm_ending_continues_to_the_same_students_next_day(self):
         self.page.context.set_offline(True)
@@ -350,7 +356,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("continuation").get_by_role("button")).to_have_text("哥哥走了，要不要和新同学一起吃饭？")
         self.advance()
         self.expect_immersive_heading()
-        expect(self.part("opening-person")).to_contain_text("哥哥陪同的新生")
+
         expect(self.page.locator(".story-result")).to_have_count(0)
         opening = self.part("context").locator('[data-part="previous-outcome"]')
         expect(opening).to_contain_text("打扑克")
@@ -407,7 +413,7 @@ class TrialTests(unittest.TestCase):
                 if entry == "signPublisher":
                     self.advance()
                     expect(self.part("previous-outcome")).to_contain_text("在 2021 年上线")
-                    expect(self.part("opening-person")).to_have_text("游戏收到发行邀约 · 签约")
+
                     self.choose(0)
                     expect(self.part("feedback-text")).to_contain_text("《Echo Point Nova》后来在 2024 年发售")
                     expected_steps += 1
@@ -432,8 +438,7 @@ class TrialTests(unittest.TestCase):
                 self.choose(0)
                 self.advance()
                 expect(self.part("question")).to_contain_text(next_topic)
-                expect(self.part("opening-person")).to_contain_text(
-                    "每周往返的程序员" if entry == "weekly" else "一起上下班的夫妻")
+
                 self.choose(0)
                 expected_steps = 3
                 if entry == "daily":
@@ -646,20 +651,17 @@ class TrialTests(unittest.TestCase):
         expect(self.part("question")).to_contain_text("直博转硕")
         self.expect_immersive_heading()
 
-    def test_graduate_award_comparison_does_not_offer_a_played_choice_again(self):
+    def test_graduate_award_opens_graduate_school_and_work_after_both_choices(self):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
-        self.open_entry("大学与深造", "applyLoan")
-        for _ in range(3):
-            self.choose(0)
-        self.action("entries").click()
-        self.page.locator('[data-entry="sendGraduateAwardHome"]').click()
+        self.open_entry("大学与深造", "sendGraduateAwardHome")
         self.choose(0)
 
         title = self.part("question")
         send_home = "寄一万元回家，给弟弟交学费"
         prototype = "拿奖学金补齐部件成本，提前测试原型"
         expect(title).to_have_text(send_home)
+        expect(self.part("next-stories")).to_have_count(0)
         self.part("ending-alternatives").get_by_role("button", name=prototype).click()
         expect(title).to_have_text(prototype)
         expect(self.part("ending-alternatives")).to_have_count(0)
@@ -675,6 +677,20 @@ class TrialTests(unittest.TestCase):
         self.action("switch-route").click()
         expect(title).to_have_text(send_home)
         expect(self.part("ending-alternatives")).to_have_count(0)
+        next_stories = self.part("next-stories")
+        expect(next_stories.get_by_role("button", name="读研后，遇到换导师的难题")).to_be_visible()
+        expect(next_stories.get_by_role("button", name="博士延期后，怎么补生活费")).to_be_visible()
+        expect(next_stories.get_by_role("button")).to_have_count(3)
+        next_stories.get_by_role("button", name="毕业后，找第一份工作").click()
+        expect(title).to_contain_text("第一份工作")
+        expect(self.part("previous-outcome")).to_have_count(0)
+
+        self.page.reload()
+        self.page.locator('[data-quick="comparison"]').click()
+        expect(comparison).to_contain_text(send_home)
+        expect(comparison).to_contain_text(prototype)
+        expect(self.action("switch-route")).to_have_count(0)
+        expect(title).to_contain_text("第一份工作")
 
     def test_publishing_handoff_keeps_the_two_developers_outcomes_separate(self):
         self.page.set_viewport_size({"width": 1366, "height": 850})
@@ -686,10 +702,10 @@ class TrialTests(unittest.TestCase):
         expect(opening).to_contain_text("旧作重新上架后首月免费")
         expect(self.page.locator(".story-result")).to_have_count(0)
         switch = self.part("options").get_by_role("button", name="为抢先体验中的新作换一家发行伙伴")
-        expect(switch).to_contain_text("另一位当事人")
-        expect(switch).to_contain_text("帕斯亚")
+        expect(switch).not_to_contain_text("另一位当事人")
+        expect(switch).not_to_contain_text("帕斯亚")
+        expect(switch).to_contain_text("《沙石镇时光》")
         switch.click()
-        expect(self.part("handoff")).to_contain_text("帕斯亚")
         expect(self.part("feedback-text")).to_contain_text("推出正式版")
         expect(self.part("previous-outcome")).to_have_count(0)
         expect(self.part("continuation")).to_have_count(0)
@@ -758,7 +774,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("二三十场面试")
         self.advance()
         expect(self.part("previous-outcome")).to_contain_text("几份录用")
-        expect(self.part("opening-person")).to_contain_text("闻明帅")
+
         self.page.reload()
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("签约中建三局")
@@ -894,8 +910,8 @@ class TrialTests(unittest.TestCase):
         options = self.part("options").get_by_role("button")
         expect(options).to_have_count(2)
         expect(options.first).not_to_contain_text("另一位当事人")
-        expect(options.last).to_contain_text("另一位当事人")
-        expect(options.last).to_contain_text("闻明帅")
+        expect(options.last).not_to_contain_text("另一位当事人")
+        expect(options.last).not_to_contain_text("闻明帅")
         expect(options.last).to_contain_text("能帮忙的室友")
 
     def test_refund_ends_and_reconnect_continues_only_on_the_same_question(self):
@@ -1103,7 +1119,7 @@ class TrialTests(unittest.TestCase):
 
     def test_new_alternatives_show_their_own_outcomes_and_sources(self):
         cases = [
-            ("大学与深造", "leaveCollege", "谷雨萌", "考取了电子科技大学",
+            ("大学与深造", "leaveCollege", "被调剂到学前教育", "考取了电子科技大学",
              "https://news.cdu.edu.cn/info/1006/47061.htm"),
             ("工作与转向", "firstLayoff", "不相关的岗位", "一百八十天",
              "https://www.askamanager.org/2021/05/open-thread-may-14-15-2021.html"),
@@ -1125,13 +1141,13 @@ class TrialTests(unittest.TestCase):
              "https://www.reddit.com/r/jobs/comments/11k5hj6/comment/jb8ga8g/"),
             ("安家与两地生活", "delayCommuteMove", "离入职还有五天", "在入职前搬进去了",
              "https://www.xiaoyuzhoufm.com/episode/69bcf7c43c625cc5ae48c5f6"),
-            ("中学", "nearHighSchool", "他自己想住校", "保持在班级前三",
+            ("中学", "nearHighSchool", "你却想住校", "保持在班级前三",
              "https://edu.sina.com.cn/exam/2007-03-19/105975053.html"),
             ("照护家人", "communityWard", "希望留在家里", "每周上门三次",
              "https://paper.people.com.cn/rmrbhwb/pc/content/202510/14/content_30109121.html"),
-            ("退休以后", "cubeRace", "刘春英见老伴", "你能搭把手了",
+            ("退休以后", "cubeRace", "老伴在社区教小朋友", "你能搭把手了",
              "https://www.icswb.com/h/151/20240318/862294.html"),
-            ("伴侣与家庭", "unexpectedBaby", "花花和男友原先有避孕", "先后去两家医院检查",
+            ("伴侣与家庭", "unexpectedBaby", "你和男友原先有避孕", "先后去两家医院检查",
              "https://www.thepaper.cn/newsDetail_forward_4179955"),
             ("伴侣与家庭", "acceptPartnerSalary", "每月另交一部分家用", "把工资单交给你",
              "https://www.qingdaonews.com/content/2009-10/14/content_8169730.htm"),
@@ -1139,7 +1155,7 @@ class TrialTests(unittest.TestCase):
              "https://www.reddit.com/r/Celiac/comments/1taj1cr/comment/olbdvhq/"),
             ("照护家人", "quitForCare", "四位子女可以轮班", "继续各自上班",
              "https://www.scribd.com/document/829530982/中国失能老年人家庭护理者支持政策研究-姜腊"),
-            ("大学与深造", "clubRole", "罗逸文前三年", "开始准备考研",
+            ("大学与深造", "clubRole", "前三年忙于策划", "开始准备考研",
              "https://news.sciencenet.cn/sbhtmlnews/2016/9/316334.shtm?id=316334"),
             ("大学与深造", "planMakeupStudyAfterSigning", "到第四轮面试", "录用并实际入职",
              "https://tidenews.com.cn/news.html?id=3000892"),
@@ -1163,7 +1179,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         option = self.part("options").get_by_role("button", name="几天内回绝需要自费搬家的录用")
         expect(option).to_contain_text("待业超过一年")
-        expect(option).to_contain_text("另一位当事人")
+        expect(option).not_to_contain_text("另一位当事人")
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("你仍没有工作")
@@ -1177,7 +1193,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         option = self.part("options").get_by_role("button", name="谢绝当天发来的录用")
         expect(option).to_contain_text("最多给 24 小时考虑")
-        expect(option).to_contain_text("另一位当事人")
+        expect(option).not_to_contain_text("另一位当事人")
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("有一段时间，你没有收到新的录用")
@@ -1199,7 +1215,7 @@ class TrialTests(unittest.TestCase):
         self.page.goto(PAGE)
         self.open_entry("伴侣与家庭", "firstHoliday")
         option = self.part("options").get_by_role("button", name="今年轮到我家")
-        expect(option).to_contain_text("第一年去了丈夫家")
+        expect(option).to_contain_text("第一年去了他家")
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("你也回了娘家")
@@ -1236,7 +1252,7 @@ class TrialTests(unittest.TestCase):
         self.open_entry("安家与两地生活", "daily")
         self.choose(1)
         option = self.part("options").get_by_role("button", name="周二周四骑车接公交")
-        expect(option).to_contain_text("另一位当事人")
+        expect(option).not_to_contain_text("另一位当事人")
         expect(option).to_contain_text("只有一辆车")
         option.click()
         self.page.reload()
@@ -1277,7 +1293,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         self.advance()
         option = self.part("options").get_by_role("button", name="为抢先体验中的新作换一家发行伙伴")
-        expect(option).to_contain_text("帕斯亚")
+        expect(option).to_contain_text("《沙石镇时光》")
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("11 月 2 日推出正式版")
@@ -1290,7 +1306,7 @@ class TrialTests(unittest.TestCase):
         self.open_entry("伴侣与家庭", "marriage")
         self.choose(0)
         option = self.part("options").get_by_role("button", name="省下婚宴，领证后去旅行")
-        expect(option).to_contain_text("另一位当事人")
+        expect(option).not_to_contain_text("另一位当事人")
         expect(option).to_contain_text("装修和蜜月")
         option.click()
         self.page.reload()
@@ -1304,7 +1320,7 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-pack="campus"]').click()
         self.choose(2)
         option = self.part("options").get_by_role("button", name="问路过的阿姨")
-        expect(option).to_contain_text("另一位当事人")
+        expect(option).not_to_contain_text("另一位当事人")
         expect(option).to_contain_text("当地还能取件")
         option.click()
         self.page.reload()
@@ -1439,11 +1455,15 @@ class TrialTests(unittest.TestCase):
         self.open_entry("照护家人", "sortKeepsakes")
         options = self.part("options").get_by_role("button")
         expect(options).to_have_count(2)
-        expect(options.nth(1)).to_contain_text("李晓梅")
+        expect(options.nth(1)).not_to_contain_text("李晓梅")
+        expect(options.nth(1)).to_contain_text("你和父亲都怕提起会让对方伤心")
         self.choose(1)
         expect(self.part("question")).to_have_text("大部分旧物处理了，留下部分首饰")
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("一本记账的本子")
+        self.page.locator('[data-quick="evidence"]').click()
+        expect(self.part("step-links").get_by_role("link", name="李晓梅")).to_have_attribute(
+            "href", "https://m.bjnews.com.cn/detail/164926030514574.html")
 
     def test_flow_canvas_stage_and_ribbon_update_across_choices(self):
         self.page.goto(PAGE)

@@ -20,7 +20,7 @@ defineProps<{
         <strong>{{ label }}</strong>
         <span v-if="badge" class="option-badge">{{ badge }}</span>
       </span>
-      <span v-if="handoff" class="option-person">另一位当事人 · {{ handoff }}</span>
+      <span v-if="handoff" class="option-person">{{ handoff }}</span>
       <span v-if="detail" class="text-muted option-detail">{{ detail }}</span>
     </span>
     <span v-if="variant === 'choice'" class="option-flow-port" aria-hidden="true" />

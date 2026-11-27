@@ -30,7 +30,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { continuationContexts } from './continuationContexts.ts';
 import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
-import { entryById, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
+import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, storyRoute } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
@@ -174,21 +174,9 @@ function stepHandoff(step: Step, pick = step.pick) {
 }
 
 const choices = computed(() => {
-  const { id, picks, following } = route.value;
+  const { id, picks } = route.value;
   if (!id || state.closed) return [];
-  const reference = following ?? carryover.value?.who ?? scenes[id].who;
-  return picks.map(pick => ({
-    pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick), handoff: handoffPerson(id, pick, reference),
-  }));
-});
-const recentHandoff = computed(() => {
-  const step = last.value;
-  return step && stepHandoff(step);
-});
-const openingPerson = computed(() => {
-  const id = route.value.id;
-  if (!id || last.value) return '';
-  return people[carryover.value?.who ?? scenes[id].who][0];
+  return picks.map(pick => ({ pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick) }));
 });
 
 const endings = computed(() => {
@@ -240,7 +228,6 @@ const relatedPreview = computed(() => {
     note: comparisonNotes[next.id],
     options: target.choices.map((_, pick) => ({
       pick,
-      person: people[choicePerson(target, pick)][0],
       label: actionLabel(next.id, pick),
       detail: choiceDetail(next.id, pick),
     })),
@@ -248,19 +235,42 @@ const relatedPreview = computed(() => {
 });
 
 const nextStories = computed(() => {
-  if (!atEnd.value || !last.value || nextInJourney.value || relatedPreview.value) return [];
+  const ending = last.value;
+  if (!atEnd.value || !ending || nextInJourney.value || relatedPreview.value) return [];
+  if (hasOpeningsAfterComparison(ending.id) && untriedEndingFork.value?.step.id === ending.id) return [];
   const previousStarts = new Set(state.archivedPaths.map(([start]) => start.jump!));
-  return suggestedExperiences(last.value, currentPacks.value, playedScenes.value, previousStarts);
+  return suggestedExperiences(ending, currentPacks.value, playedScenes.value, previousStarts);
 });
+
+const savedComparison = computed(() => {
+  const paths = atEnd.value ? [...state.archivedPaths, state.path] : state.archivedPaths;
+  const byScene = new Map<string, Map<number, Step>>();
+  for (const path of paths) {
+    const step = locate(path).steps.at(-1);
+    if (!step || !hasOpeningsAfterComparison(step.id)) continue;
+    const options = byScene.get(step.id) ?? new Map<number, Step>();
+    options.set(step.pick, step);
+    byScene.set(step.id, options);
+  }
+  for (const [id, options] of [...byScene].reverse()) {
+    if (options.size === scenes[id].choices.length) return { id, steps: [...options.values()] };
+  }
+  return null;
+});
+const hasComparison = computed(() => Boolean(state.alternateRoute || savedComparison.value));
 
 const comparisonTitle = computed(() => {
   const alternate = state.alternateRoute;
-  if (!alternate) return '';
+  if (!alternate) return savedComparison.value ? scenes[savedComparison.value.id].title : '';
   return pack.value && start.value !== alternate.path[0]?.jump ? pack.value.title : scenes[alternate.id].title;
 });
 const comparedRoutes = computed(() => {
   const alternate = state.alternateRoute;
-  if (!alternate) return [];
+  if (!alternate) {
+    return (savedComparison.value?.steps ?? []).map(step => ({
+      label: people[step.who][0], played: [step], status: '',
+    }));
+  }
   return [
     { label: '当前路线', ...route.value, closed: state.closed },
     { label: '另一条路线', ...storyRoute(alternate.path, alternate.closed), closed: alternate.closed },
@@ -305,7 +315,7 @@ const hasQuickActions = computed(() => playing.value && Boolean(
   || (evidenceStep.value && !state.closed)
   || (atEnd.value && !state.closed && last.value)
   || showAlternativeShortcut.value
-  || state.alternateRoute
+  || hasComparison.value
   || journal.value.length,
 ));
 
@@ -657,13 +667,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 </p>
               </div>
               <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-              <p v-if="recentHandoff && !state.closed" class="story-handoff" data-part="handoff">
-                {{ recentHandoff }}
-              </p>
-              <p v-else-if="openingPerson && !state.closed" class="story-person" data-part="opening-person">
-                {{ openingPerson }}
-              </p>
-              <p v-else-if="last" class="story-person">{{ people[last.who][0] }}</p>
             </div>
             <aside v-if="resultStep" class="story-result" aria-label="行动结果">
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
@@ -682,14 +685,13 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                   @click="choose(choices[0].pick)">
                   <span>
                     {{ choices[0].label }}
-                    <span v-if="choices[0].handoff" class="option-person">另一位当事人 · {{ choices[0].handoff }}</span>
                     <span v-if="choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
                   </span>
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
                 <template v-else>
                   <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-                    :detail="choice.detail" :handoff="choice.handoff" :shortcut="index + 1" @click="choose(choice.pick)" />
+                    :detail="choice.detail" :shortcut="index + 1" @click="choose(choice.pick)" />
                 </template>
               </div>
               <div v-if="nextPreview" class="story-continuation" data-part="continuation">
@@ -705,7 +707,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 <p v-if="relatedPreview.note" class="story-continuation-relation">{{ relatedPreview.note }}</p>
                 <div class="options">
                   <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" variant="choice"
-                    :label="option.label" :detail="option.detail" :handoff="option.person"
+                    :label="option.label" :detail="option.detail"
                     @click="startRoute(relatedPreview.packId, relatedPreview.id, option.pick)" />
                 </div>
               </section>
@@ -724,7 +726,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 <div class="options">
                   <ChoiceCard v-for="pick in endingAlternative.picks" :key="pick" variant="choice"
                     :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
-                    :handoff="stepHandoff(endingAlternative.step, pick)"
                     @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
                 </div>
               </section>
@@ -787,7 +788,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <BookOpen :size="15" aria-hidden="true" />
         <span>查看出处</span>
       </button>
-      <button v-if="state.alternateRoute" class="quick-btn quick-btn--warm" type="button" data-quick="comparison"
+      <button v-if="hasComparison" class="quick-btn quick-btn--warm" type="button" data-quick="comparison"
         @click="revealToolSection('comparison')">
         <GitCompareArrows :size="15" aria-hidden="true" />
         <span>对照两条路线</span>
@@ -890,7 +891,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </div>
         </details>
 
-        <details v-if="state.alternateRoute" ref="comparisonRef" class="tool-section" data-part="comparison"
+        <details v-if="hasComparison" ref="comparisonRef" class="tool-section" data-part="comparison"
           :open="comparisonOpen" @toggle="comparisonOpen = ($event.currentTarget as HTMLDetailsElement).open">
           <summary>
             <span class="tool-summary-title">
@@ -907,14 +908,15 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 <ol v-if="alternate.played.length" class="route-steps">
                   <li v-for="(step, index) in alternate.played" :key="step.id">
                     <strong>{{ actionLabel(step.id, step.pick) }}</strong>
-                    <div v-if="!index || step.who !== alternate.played[index - 1].who" class="text-muted">{{ people[step.who][0] }}</div>
+                    <div v-if="alternate.label !== people[step.who][0] && (!index || step.who !== alternate.played[index - 1].who)"
+                      class="text-muted">{{ people[step.who][0] }}</div>
                     <p>{{ step.consequence }}</p>
                   </li>
                 </ol>
-                <p class="text-muted">{{ alternate.status }}</p>
+                <p v-if="alternate.status" class="text-muted">{{ alternate.status }}</p>
               </section>
             </div>
-            <button class="btn btn-soft" type="button" data-action="switch-route" @click="switchRoute">
+            <button v-if="state.alternateRoute" class="btn btn-soft" type="button" data-action="switch-route" @click="switchRoute">
               <GitCompareArrows :size="15" aria-hidden="true" />
               <span>切到另一条路线</span>
             </button>
