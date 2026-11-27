@@ -106,7 +106,8 @@ function openCanvasAt(index: number) {
 
 function toggleCanvasMap() {
   canvasFocus.value = null;
-  canvasMapOpen.value = !canvasMapOpen.value;
+  if (canvasMapOpen.value) closeCanvasMap();
+  else canvasMapOpen.value = true;
 }
 
 function closeCanvasMap() {
@@ -446,7 +447,9 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: 
 }
 
 function scrollToDock() {
-  storyDockRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const dock = storyDockRef.value;
+  dock?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  dock?.querySelector<HTMLElement>('.quick-btn, .tools-summary')?.focus({ preventScroll: true });
 }
 
 function updateRoute() {
@@ -575,6 +578,7 @@ function continueExperience(event?: MouseEvent) {
 }
 
 function back() {
+  if (!canStepBack.value) return;
   canvasMapOpen.value = false;
   triggerFlow('backward', '退回上一幕');
   state.path.pop();
@@ -748,6 +752,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       const stepEl = historyRef.value?.children[latestForkStep.value.index]?.querySelector('details');
       if (stepEl instanceof HTMLDetailsElement) {
         stepEl.open = true;
+        stepEl.querySelector('summary')?.focus({ preventScroll: true });
         stepEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         return;
       }
@@ -757,6 +762,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       : section === 'journey' ? historyRef.value
       : section === 'comparison' ? comparisonRef.value
       : journalRef.value;
+    target?.querySelector('summary')?.focus({ preventScroll: true });
     target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 }
@@ -782,7 +788,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <ArrowLeft :size="15" aria-hidden="true" />
           <span>返回试玩</span>
         </button>
-        <button v-else-if="!home" class="btn btn-ghost" type="button" data-action="entries"
+        <button v-else-if="playing" class="btn btn-ghost" type="button" data-action="entries"
           @click="browseDirectory(true)">经验目录</button>
       </div>
     </header>
@@ -920,12 +926,12 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               <div v-if="atEnd && !state.closed" class="story-actions viz-row"
                 :data-part="nextPreview ? undefined : 'journey-end'">
                 <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
-                  回看这段经历
+                  查看经验包
                 </button>
               </div>
               <div v-if="state.closed" class="story-actions viz-row">
                 <button v-if="finishedJourney" class="btn btn-ghost" type="button" data-action="review-journey"
-                  @click="revealToolSection('journey')">展开路线</button>
+                  @click="revealToolSection('journey')">查看走过的行动</button>
                 <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'story-next'"
                   type="button" data-action="resume" @click="setClosed(false)">
                   <span>{{ atEnd ? '回到结果' : '继续走' }}</span>
@@ -967,18 +973,18 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
 
         <button v-if="!canvasMapOpen" type="button" class="stage-dock-cue" @click="scrollToDock">
           <ChevronDown :size="14" aria-hidden="true" />
-          <span>出处与回看</span>
+          <span>回看与出处</span>
         </button>
       </div>
     </section>
 
-    <div ref="storyDockRef" class="story-dock">
+    <div v-show="!canvasMapOpen" ref="storyDockRef" class="story-dock">
       <ExperiencePack v-if="playing && finishedJourney" ref="activePack" :paths="journeyPaths" />
 
     <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">
       <button v-if="canStepBack" class="quick-btn" type="button" data-quick="back" @click="back">
         <Undo2 :size="15" aria-hidden="true" />
-        <span>退回上一步</span>
+        <span>退回上一幕</span>
       </button>
       <button v-if="showAlternativeShortcut" class="quick-btn quick-btn--accent" type="button"
         data-quick="try-alt" @click="revealToolSection('try-alt')">
@@ -988,7 +994,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       <button v-if="atEnd && !state.closed && last" class="quick-btn" type="button" data-quick="ending"
         @click="revealToolSection('ending')">
         <ScrollText :size="15" aria-hidden="true" />
-        <span>当事人的后续</span>
+        <span>查看后续</span>
       </button>
       <button v-if="evidenceStep && !state.closed" class="quick-btn" type="button" data-quick="evidence"
         @click="revealToolSection('evidence')">
@@ -1026,7 +1032,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <button class="btn btn-ghost" type="button" data-action="pack" v-if="state.pack && pack && pack.tracks.length > 1"
             @click="openPack(state.pack)">
             <RotateCcw :size="15" aria-hidden="true" />
-            <span>回到这个经验包</span>
+            <span>查看包内其他情境</span>
           </button>
         </div>
 
@@ -1091,9 +1097,10 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 </details>
               </li>
             </ol>
-            <button class="btn btn-ghost" type="button" data-action="back" :hidden="state.closed" @click="back">
+            <p v-if="!reviewSteps.length" class="text-muted">做出选择后，可以在这里回看这一段的行动和结果。</p>
+            <button class="btn btn-ghost" type="button" data-action="back" :hidden="!canStepBack" @click="back">
               <Undo2 :size="15" aria-hidden="true" />
-              <span>退回上一题</span>
+              <span>退回上一幕</span>
             </button>
           </div>
         </details>

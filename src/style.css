@@ -1813,7 +1813,7 @@ details[open] > summary .drawer-chevron {
   position: relative;
   height: 100dvh;
   min-height: 32rem;
-  overflow: hidden;
+  overflow: clip;
   cursor: grab;
   touch-action: none;
   background-color: #0b1414;
@@ -2075,12 +2075,19 @@ details[open] > summary .drawer-chevron {
 }
 
 .flow-map-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: .38rem;
-  font-size: .78rem;
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: .72rem;
   color: rgba(215, 232, 227, 0.84);
-  white-space: nowrap;
+}
+
+.flow-map-toolbar {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  border-radius: .85rem;
+  row-gap: .35rem;
 }
 
 .flow-map-controls {
@@ -2473,15 +2480,17 @@ details[open] > summary .drawer-chevron {
   position: absolute;
   top: .42rem;
   inset-inline-start: .45rem;
-  display: grid;
-  width: 1.85rem;
-  height: 1.85rem;
-  place-items: center;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .26rem;
+  min-height: 2rem;
+  padding: .15rem .46rem;
   border: 1px solid #a0ded04f;
   border-radius: 999px;
   background: #101f21e8;
   color: #d7f0ec;
+  font: inherit;
+  font-size: .73rem;
   cursor: pointer;
   opacity: .83;
 }
@@ -2975,10 +2984,6 @@ details[open] > summary .drawer-chevron {
   .story-copy {
     margin: 0 auto;
     padding: 0 .85rem 3.25rem;
-  }
-
-  .flow-map-hint {
-    display: none;
   }
 
   .flow-ribbon-branch-badge {

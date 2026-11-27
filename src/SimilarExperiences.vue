@@ -55,8 +55,10 @@ async function search() {
         ? '找到 ' + experiences.value.length + ' 段相似经历。'
         : '这次没找到有出处的相似经历。可以补充你在考虑的做法，再试一次。');
     }
-  } catch {
-    status.value = controller.signal.aborted ? '已取消搜索。' : '这次没能完成搜索，请检查网络后重试。';
+  } catch (error) {
+    status.value = controller.signal.aborted ? '已取消搜索。'
+      : error instanceof DOMException && error.name === 'TimeoutError' ? '这次查找超时，可以重试。'
+      : '这次没能完成搜索，请检查网络后重试。';
   } finally {
     request = undefined;
     pending.value = false;
@@ -72,7 +74,7 @@ async function search() {
         <span>找和我处境相似的经历</span>
       </span>
       <span class="drawer-meta">
-        <span class="drawer-hint">联网查找公开亲历</span>
+        <span class="drawer-hint">{{ localFile ? '仅联网版可用' : '联网查找公开亲历' }}</span>
         <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
       </span>
     </summary>

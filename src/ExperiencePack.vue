@@ -38,7 +38,7 @@ defineExpose({ focusHeading });
     </ol>
     <a class="btn btn-soft" :href="download" download="人生 IF 线 - 本局经验包.txt">
       <Download :size="16" aria-hidden="true" />
-      <span>下载经验包</span>
+      <span>下载经验包（文本）</span>
     </a>
   </section>
 </template>

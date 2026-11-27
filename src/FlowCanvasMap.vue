@@ -120,6 +120,8 @@ let dragStartX = 0;
 let dragStartY = 0;
 let dragOriginX = 0;
 let dragOriginY = 0;
+let dragPointer: number | undefined;
+let suppressClick = false;
 
 function trimText(value: string, max = 20): string {
   const clean = value.trim();
@@ -597,6 +599,12 @@ const reviewVisitGraph = computed(() => playbackIndex.value === undefined ? hist
 const reviewVisitCount = computed(() => playbackIndex.value === undefined ? props.visits.length : playbackVisits.value.length);
 const replayButtonLabel = computed(() => showingHistory.value
   ? `按试玩顺序回播 · ${props.visits.length} 幕` : `回播本路线 · ${props.replayVisits.length} 幕`);
+const replayPart = computed(() => ['情境', '行动', '结果'][playbackPhase.value]);
+const nextReplayAction = computed(() => {
+  if (playbackPhase.value === 0 && playbackStory.value?.action) return '看行动';
+  if (playbackPhase.value === 1 && playbackStory.value?.outcome) return '看结果';
+  return (playbackIndex.value ?? 0) + 1 < playbackVisits.value.length ? '下一幕' : undefined;
+});
 
 const locatedNode = computed(() => {
   if (playbackNode.value) return playbackNode.value;
@@ -636,14 +644,24 @@ function resumesProgress(node: CanvasNode) {
 
 function overviewZoom(rect: DOMRect) {
   return Math.min(
-    Math.max(1, rect.width - 36) / graph.value.width,
-    Math.max(1, availableHeight(rect) - 42) / graph.value.height,
+    Math.max(1, availableWidth(rect) - 36) / graph.value.width,
+    Math.max(1, availableHeight(rect) - topClearance(rect) - 36) / graph.value.height,
     1.05,
   );
 }
 
+function topClearance(rect: DOMRect) {
+  const ribbon = viewportRef.value?.closest('.flow-workspace')?.querySelector('.flow-top-bar');
+  return Math.max(0, (ribbon?.getBoundingClientRect().bottom ?? rect.top) - rect.top + 8);
+}
+
 function availableHeight(rect: DOMRect) {
   return (dockRef.value?.getBoundingClientRect().top ?? rect.bottom) - rect.top;
+}
+
+function availableWidth(rect: DOMRect) {
+  const storyLeft = replayPanel.value?.getBoundingClientRect().left;
+  return storyLeft !== undefined && storyLeft - rect.left > NODE_W + 32 ? storyLeft - rect.left : rect.width;
 }
 
 function animateCamera(targetX: number, targetY: number, targetZoom: number, immediate = false) {
@@ -669,11 +687,12 @@ function animateCamera(targetX: number, targetY: number, targetZoom: number, imm
 function focusCard(node = contextNode.value, immediate = false) {
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!node || !rect?.width || !rect.height) return;
-  const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W);
-  const storyLeft = replayPanel.value?.getBoundingClientRect().left;
-  const usableWidth = storyLeft !== undefined && storyLeft - rect.left > NODE_W + 32 ? storyLeft - rect.left : rect.width;
-  const tx = Math.round(usableWidth / 2 - (node.x + NODE_W / 2) * targetZoom);
-  const centerY = Math.min(rect.height * 0.44, availableHeight(rect) / 2 + 28);
+  const top = topClearance(rect);
+  const bottom = availableHeight(rect) - 8;
+  const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W, Math.max(1, bottom - top) / NODE_H);
+  const tx = Math.round(availableWidth(rect) / 2 - (node.x + NODE_W / 2) * targetZoom);
+  const halfCard = NODE_H * targetZoom / 2;
+  const centerY = Math.max(top + halfCard, Math.min(rect.height * .44, bottom - halfCard));
   const ty = Math.round(centerY - (node.y + NODE_H / 2) * targetZoom);
   animateCamera(tx, ty, targetZoom, immediate);
 }
@@ -683,13 +702,17 @@ function showOverview() {
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!rect?.width || !rect.height) return;
   const targetZoom = overviewZoom(rect);
-  const tx = Math.round((rect.width - graph.value.width * targetZoom) / 2);
-  const ty = Math.round((availableHeight(rect) - graph.value.height * targetZoom) / 2);
+  const tx = Math.round((availableWidth(rect) - graph.value.width * targetZoom) / 2);
+  const ty = Math.round((topClearance(rect) + availableHeight(rect) - graph.value.height * targetZoom) / 2);
   animateCamera(tx, ty, targetZoom);
 }
 
 function locateStart() {
-  endReplay();
+  if (playbackIndex.value !== undefined) {
+    pauseReplay();
+    showPlaybackFrame(0);
+    return;
+  }
   if (showingHistory.value) {
     replayIndex.value = historyGraph.value.nodes[0]?.visitIndex;
     focusCard();
@@ -703,6 +726,18 @@ function locateScene(node: CanvasNode) {
   focusedRouteIndex.value = node.routeIndex;
   replayIndex.value = node.visitIndex;
   focusCard(node);
+}
+
+function locateCurrentFrame() {
+  if (playbackIndex.value !== undefined) {
+    focusCard(playbackNode.value);
+  } else if (showingHistory.value) {
+    replayIndex.value = undefined;
+    focusCard(historyGraph.value.last);
+  } else {
+    focusedRouteIndex.value = undefined;
+    focusCard(currentNode.value);
+  }
 }
 
 function locateNext() {
@@ -729,8 +764,8 @@ function adjustZoom(delta: number) {
   const minimum = Math.min(.42, overviewZoom(rect));
   const next = Math.min(1.45, Math.max(minimum, Number((camera.zoom + delta).toFixed(2))));
   if (next === camera.zoom) return;
-  const cx = rect.width / 2;
-  const cy = rect.height / 2;
+  const cx = availableWidth(rect) / 2;
+  const cy = (topClearance(rect) + availableHeight(rect)) / 2;
   const ratio = next / camera.zoom;
   const tx = Math.round(cx - (cx - camera.panX) * ratio);
   const ty = Math.round(cy - (cy - camera.panY) * ratio);
@@ -738,33 +773,92 @@ function adjustZoom(delta: number) {
 }
 
 function handleWheel(event: WheelEvent) {
+  if (!event.deltaY && !event.deltaX) return;
   event.preventDefault();
-  adjustZoom(event.deltaY < 0 ? 0.1 : -0.1);
+  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+    panCanvas(-event.deltaX, 0);
+  } else {
+    adjustZoom(event.deltaY < 0 ? 0.1 : -0.1);
+  }
+}
+
+function panCanvas(x: number, y: number) {
+  pauseReplay();
+  gsap.killTweensOf(camera);
+  camera.panX += x;
+  camera.panY += y;
+}
+
+function handleMapKeys(event: KeyboardEvent) {
+  if (event.target !== viewportRef.value || event.altKey || event.ctrlKey || event.metaKey) return;
+  const directions: Record<string, [number, number]> = {
+    ArrowLeft: [96, 0], ArrowRight: [-96, 0], ArrowUp: [0, 96], ArrowDown: [0, -96],
+  };
+  const direction = directions[event.key];
+  if (direction) panCanvas(...direction);
+  else if (event.key === '+' || event.key === '=') adjustZoom(.15);
+  else if (event.key === '-') adjustZoom(-.15);
+  else if (event.key === 'Home') locateStart();
+  else return;
+  event.preventDefault();
 }
 
 function onPointerDown(event: PointerEvent) {
-  if ((event.target as HTMLElement).closest('button')) return;
-  pauseReplay();
-  gsap.killTweensOf(camera);
-  dragging.value = true;
+  if (!event.isPrimary || event.button !== 0) return;
+  suppressClick = false;
+  if ((event.target as HTMLElement).closest('.flow-map-dock, .flow-node-review')) return;
+  dragPointer = event.pointerId;
   dragStartX = event.clientX;
   dragStartY = event.clientY;
-  dragOriginX = camera.panX;
-  dragOriginY = camera.panY;
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 }
 
 function onPointerMove(event: PointerEvent) {
-  if (!dragging.value) return;
-  camera.panX = dragOriginX + (event.clientX - dragStartX);
-  camera.panY = dragOriginY + (event.clientY - dragStartY);
+  if (event.pointerId !== dragPointer) return;
+  if (!dragging.value && event.pointerType === 'mouse' && !(event.buttons & 1)) {
+    dragPointer = undefined;
+    return;
+  }
+  const x = event.clientX - dragStartX;
+  const y = event.clientY - dragStartY;
+  if (!dragging.value) {
+    if (Math.hypot(x, y) < 7) return;
+    pauseReplay();
+    gsap.killTweensOf(camera);
+    dragging.value = suppressClick = true;
+    dragOriginX = camera.panX;
+    dragOriginY = camera.panY;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+  camera.panX = dragOriginX + x;
+  camera.panY = dragOriginY + y;
 }
 
 function onPointerUp(event: PointerEvent) {
-  if (!dragging.value) return;
+  if (event.pointerId !== dragPointer) return;
+  dragPointer = undefined;
   dragging.value = false;
   if ((event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) {
     (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+  }
+}
+
+function preventDragClick(event: MouseEvent) {
+  if (!suppressClick || !event.detail) return;
+  suppressClick = false;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+function focusNode(node: CanvasNode, event: FocusEvent) {
+  keyboardNodeKey.value = node.key;
+  const target = event.currentTarget as HTMLElement;
+  const view = viewportRef.value?.getBoundingClientRect();
+  if (!view || !target.matches(':focus-visible')) return;
+  const card = target.closest('.flow-node-position')?.getBoundingClientRect();
+  if (card && (card.left < view.left || card.right > view.right || card.top < view.top + topClearance(view)
+    || card.bottom > view.top + availableHeight(view))) {
+    pauseReplay();
+    focusCard(node, true);
   }
 }
 
@@ -931,7 +1025,10 @@ function clearReview() {
 }
 
 onMounted(() => {
-  void nextTick(() => focusCard(undefined, true));
+  void nextTick(() => {
+    focusCard(undefined, true);
+    viewportRef.value?.focus({ preventScroll: true });
+  });
   window.addEventListener('keydown', handleEscape);
 });
 
@@ -957,16 +1054,21 @@ watch(
 </script>
 
 <template>
-  <section class="flow-map" data-canvas="map" aria-label="人生 IF 线流向画布">
+  <section id="story-flow-map" class="flow-map" data-canvas="map" aria-label="流向画布">
     <div
       ref="viewportRef"
       class="flow-map-viewport"
+      tabindex="0"
+      aria-label="路线画布，可用方向键移动，加减键缩放"
+      aria-describedby="flow-map-guide"
       :class="{ 'is-dragging': dragging }"
       @wheel="handleWheel"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
+      @keydown="handleMapKeys"
+      @click.capture="preventDragClick"
     >
       <div
         class="flow-map-board"
@@ -1024,7 +1126,7 @@ watch(
             :aria-current="playbackIndex !== undefined && node.visitIndex === playbackIndex ? 'step' : undefined"
             :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
               : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
-            @focus="keyboardNodeKey = node.key"
+            @focus="focusNode(node, $event)"
             @blur="keyboardNodeKey = undefined"
             @click="handleNodeClick(node)"
           >
@@ -1049,13 +1151,13 @@ watch(
           <button v-if="node.review && (playbackIndex === undefined || node.visitIndex === playbackIndex || node.retainedVisitIndex !== undefined)"
             type="button" class="flow-node-review"
             :aria-label="`回看 ${node.title}`" aria-haspopup="dialog" title="回看选择和结果"
-            @focus="keyboardNodeKey = node.key" @blur="keyboardNodeKey = undefined" @click="openReview(node)">
-            <Eye :size="14" aria-hidden="true" />
+            @focus="focusNode(node, $event)" @blur="keyboardNodeKey = undefined" @click="openReview(node)">
+            <Eye :size="14" aria-hidden="true" /><span>回看</span>
           </button>
         </div>
       </div>
 
-      <div ref="dockRef" class="flow-map-dock">
+      <div ref="dockRef" class="flow-map-dock" @wheel.stop>
         <div v-if="playbackStory" ref="replayPanel" class="flow-map-replay-panel" @wheel.stop @pointerdown.stop>
           <FlowReplayStory :key="playbackIndex" v-bind="playbackStory" :phase="playbackPhase"
             :running="playingReplay" :duration="replayReadingTime()" />
@@ -1063,7 +1165,7 @@ watch(
         <nav v-if="playbackIndex === undefined && contextNode && (previousNode || nextNodes.length)"
           class="flow-map-nearby" aria-label="相邻情境">
           <button v-if="previousNode" type="button" class="flow-map-scene-link" @click="locateScene(previousNode)">
-            <span>上一幕</span>
+            <span>定位上一幕</span>
             <strong>{{ previousNode.title }}</strong>
           </button>
           <ArrowRight v-if="previousNode" :size="12" aria-hidden="true" />
@@ -1073,7 +1175,7 @@ watch(
           </button>
           <ArrowRight v-if="nextNodes.length" :size="12" aria-hidden="true" />
           <button v-if="nextNodes.length" type="button" class="flow-map-scene-link" @click="locateNext">
-            <span>接下来</span>
+            <span>{{ nextNodes.length === 1 ? '定位下一幕' : '定位选项' }}</span>
             <strong>{{ nextNodes.length === 1 ? nextNodes[0].title : `${nextNodes.length} 个选择` }}</strong>
           </button>
         </nav>
@@ -1085,12 +1187,12 @@ watch(
           <div class="flow-map-route-pair" :class="{ 'flow-map-route-pair--forked': savedFork }">
             <button type="button" class="flow-map-scene-link flow-map-scene-link--active"
               :aria-label="`定位${currentNode.badge} · ${currentNode.title}`" @click="locateProgress(currentNode)">
-              <span>{{ currentNode.badge }}</span>
+              <span>定位{{ currentNode.badge }}</span>
               <strong>{{ currentNode.title }}</strong>
             </button>
             <button type="button" class="flow-map-scene-link flow-map-scene-link--saved"
               :aria-label="`定位${savedNode.badge} · ${savedNode.title}`" @click="locateProgress(savedNode)">
-              <span>{{ savedNode.badge }}</span>
+              <span>定位{{ savedNode.badge }}</span>
               <strong>{{ savedNode.title }}</strong>
             </button>
           </div>
@@ -1099,12 +1201,12 @@ watch(
           <button ref="replayToggle" type="button" class="flow-map-btn" @click="toggleReplay">
             {{ playingReplay ? '暂停' : playbackFinished ? '从头回播' : '继续回播' }}
           </button>
-          <span class="flow-map-zoom" role="status">{{ playbackAll ? '试玩顺序' : '本路线' }} · {{ playbackIndex + 1 }} / {{ playbackVisits.length }} 幕</span>
-          <button type="button" class="flow-map-btn" :disabled="playbackFinished" @click="advancePlayback">
+          <span class="flow-map-zoom" role="status">{{ playbackAll ? '试玩顺序' : '本路线' }} · {{ playbackIndex + 1 }} / {{ playbackVisits.length }} 幕 · {{ replayPart }}</span>
+          <button v-if="nextReplayAction && !playbackFinished" type="button" class="flow-map-btn" @click="advancePlayback">
             <SkipForward :size="14" aria-hidden="true" />
-            快进
+            {{ nextReplayAction }}
           </button>
-          <button type="button" class="flow-map-btn" @click="exitReplay">结束回播</button>
+          <button type="button" class="flow-map-btn" @click="exitReplay">退出回播</button>
           <button v-if="firstRetainedNode" type="button" class="flow-map-btn" @click="showHistory(true)">查看试玩顺序</button>
         </nav>
         <div v-else-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
@@ -1113,12 +1215,9 @@ watch(
           <button v-if="showingHistory || replayVisits.length" ref="replayToggle" type="button" class="flow-map-btn"
             @click="startReplay(showingHistory)">{{ replayButtonLabel }}</button>
         </div>
-        <div class="flow-map-hud">
-          <div class="flow-map-hint">
-            <GitBranch :size="14" aria-hidden="true" />
-            <span>{{ playbackIndex !== undefined ? (playbackAll ? '按试玩顺序回播' : '沿当前路线回播') : showingHistory ? '点亮的情境按试玩顺序连接'
-              : savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
-          </div>
+        <div class="flow-map-hud flow-map-toolbar">
+          <p id="flow-map-guide" class="flow-map-hint">{{ playbackIndex !== undefined
+            ? '拖动查看，点卡片暂停并定位' : '拖动移动 · 点卡片进入 · 点「回看」看结果' }}</p>
           <div class="flow-map-controls">
             <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
               <ZoomOut :size="14" aria-hidden="true" />
@@ -1127,9 +1226,9 @@ watch(
             <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
               <ZoomIn :size="14" aria-hidden="true" />
             </button>
-            <button type="button" class="flow-map-btn" @click="focusCard()">
+            <button type="button" class="flow-map-btn" @click="locateCurrentFrame">
               <Crosshair :size="14" aria-hidden="true" />
-              <span>定位</span>
+              <span>{{ playbackIndex === undefined && showingHistory ? '定位最新记录' : '定位当前幕' }}</span>
             </button>
             <button type="button" class="flow-map-btn" aria-label="定位到起点" @click="locateStart">
               <Flag :size="14" aria-hidden="true" />
@@ -1137,7 +1236,7 @@ watch(
             </button>
             <button type="button" class="flow-map-btn" @click="showOverview">
               <Focus :size="14" aria-hidden="true" />
-              <span>全局</span>
+              <span>查看全图</span>
             </button>
           </div>
         </div>
@@ -1184,7 +1283,7 @@ watch(
             </li>
           </ul>
         </section>
-        <nav v-if="reviewing?.visitIndex !== undefined" class="flow-review-actions" aria-label="回播控制">
+        <nav v-if="reviewing?.visitIndex !== undefined" class="flow-review-actions" aria-label="逐幕回看">
           <button type="button" class="btn btn-ghost" :disabled="reviewing.visitIndex === 0"
             @click="replayVisit(reviewing.visitIndex - 1)">上一幕</button>
           <span aria-live="polite">{{ reviewing.visitIndex + 1 }} / {{ reviewVisitCount }}</span>
@@ -1196,7 +1295,8 @@ watch(
             @click="emit('resume-saved')">继续这条路线</button>
           <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
             @click="emit('switch-route')">切到这条路线</button>
-          <button type="button" class="btn btn-soft" @click="emit('close')">回到当前进度</button>
+          <button type="button" class="btn btn-ghost" @click="reviewDialog?.close()">返回画布</button>
+          <button type="button" class="btn btn-soft" @click="emit('close')">返回试玩</button>
           <button v-if="review.rewindIndex !== undefined" type="button" class="btn btn-primary"
             @click="emit('rewind', review.rewindIndex, reviewing?.kind === 'alternate', reviewing?.kind === 'saved')">从这里重新选</button>
         </footer>

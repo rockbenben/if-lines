@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { GitBranch, Maximize2, Undo2, Workflow } from 'lucide-vue-next';
+import { ArrowLeft, GitBranch, Undo2, Workflow } from 'lucide-vue-next';
 import { scenes } from './data.ts';
 import type { Step } from './types.ts';
 
@@ -28,7 +28,6 @@ const trailNodes = computed(() =>
     return {
       key: `${index}:${step.id}:${step.pick}`,
       title: scene?.play?.title ?? scene?.title ?? step.label,
-      action: step.label,
       hasFork: step.picks.length > 1,
     };
   }),
@@ -54,7 +53,7 @@ watch(
         <button
           type="button"
           class="flow-ribbon-node flow-ribbon-node--past"
-          :title="`${node.title} · ${node.action}`"
+          :title="`在画布定位 · ${node.title}`"
           @click="emit('open-map-at', index)"
         >
           <span class="flow-ribbon-dot" :class="{ 'flow-ribbon-dot--fork': node.hasFork }" aria-hidden="true" />
@@ -71,7 +70,7 @@ watch(
         class="flow-ribbon-node flow-ribbon-node--active"
         :class="{ 'flow-ribbon-node--ended': atEnd }"
         aria-current="step"
-        :title="activeLabel"
+        :title="`在画布定位 · ${activeLabel}`"
         @click="emit('open-map-at', trailNodes.length)"
       >
         <span class="flow-ribbon-pulse" aria-hidden="true" />
@@ -90,12 +89,13 @@ watch(
         type="button"
         class="flow-ribbon-toggle"
         data-canvas-action="toggle-map"
-        :aria-pressed="mapOpen"
+        :aria-expanded="mapOpen"
+        :aria-controls="mapOpen ? 'story-flow-map' : undefined"
         @click="emit('toggle-map')"
       >
-        <Maximize2 v-if="mapOpen" :size="14" aria-hidden="true" />
+        <ArrowLeft v-if="mapOpen" :size="14" aria-hidden="true" />
         <Workflow v-else :size="14" aria-hidden="true" />
-        <span>{{ mapOpen ? '回到画面' : '流向画布' }}</span>
+        <span>{{ mapOpen ? '返回试玩' : '流向画布' }}</span>
       </button>
     </div>
   </div>

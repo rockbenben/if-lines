@@ -4,7 +4,7 @@ import { ChevronDown, Compass, Search, Shuffle, X } from 'lucide-vue-next';
 import ChoiceCard from './ChoiceCard.vue';
 import SimilarExperiences from './SimilarExperiences.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
-import { entries, exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
+import { exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
 defineProps<{ stage: number }>();
 const emit = defineEmits<{ pack: [id: string]; scene: [id: string]; stage: [index: number] }>();
@@ -108,7 +108,7 @@ function packDetail(id: string) {
       <p class="text-muted search-status" data-part="search-status" role="status" :hidden="!query">
         {{ matchingPacks.length || matches.length
           ? '找到 ' + matchingPacks.length + ' 个经验包，' + matches.length + ' 个抉择'
-          : '目录里没有找到相关经验包或抉择。' }}
+          : '目录里没有找到相关经验包或抉择。试试更短的关键词，如「转专业」。' }}
       </p>
     </section>
 
@@ -118,7 +118,7 @@ function packDetail(id: string) {
         <summary class="drawer-summary" data-part="archive-label">
           <span class="drawer-title">
             <Compass class="drawer-icon" :size="17" aria-hidden="true" />
-            <span>{{ query ? '查看 ' + matches.length + ' 个抉择' : '按阶段找抉择（' + entries.length + '）' }}</span>
+            <span>{{ query ? '查看 ' + matches.length + ' 个抉择' : '按阶段找抉择' }}</span>
           </span>
           <span class="drawer-meta">
             <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
