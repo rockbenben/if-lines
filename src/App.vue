@@ -28,6 +28,7 @@ import FlowRibbon from './FlowRibbon.vue';
 import FlowTransitionLayer, { type FlowGhost } from './FlowTransitionLayer.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
+import { continuationContexts } from './continuationContexts.ts';
 import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
 import { entryById, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, storyRoute } from './routes.ts';
@@ -70,7 +71,8 @@ const samePersonBridge = computed(() => {
   return previous && afterEndScene(previous.id, previous.pick) === start.value ? previous : undefined;
 });
 const carryover = computed(() => !last.value ? samePersonBridge.value : undefined);
-const displayedStep = computed(() => last.value ?? carryover.value);
+const evidenceStep = computed(() => last.value ?? carryover.value);
+const resultStep = computed(() => !state.closed || atEnd.value ? last.value : undefined);
 const visibleSceneId = computed(() => route.value.revealed?.id ?? route.value.id);
 const scene = computed(() => {
   if (visibleSceneId.value) return scenes[visibleSceneId.value];
@@ -149,7 +151,11 @@ const context = computed(() => {
   const { id, following } = route.value;
   if (!id) return '';
   if (chapterCut.value && scene.value?.chapterOpening) return scene.value.chapterOpening;
-  return ((following || carryover.value) && followupContexts[id]) || scene.value?.text;
+  const previous = carryover.value;
+  const opening = ((following || previous) && followupContexts[id]) || scene.value?.text || '';
+  return previous
+    ? continuationContexts[previous.id + ':' + previous.pick] ?? [previous.consequence, opening].join('\n')
+    : opening;
 });
 
 const progress = computed(() => {
@@ -270,21 +276,35 @@ const latestForkStep = computed(() => {
   return idx >= 0 ? { index: idx, step: route.value.steps[idx] } : null;
 });
 
-const endingAlternative = computed(() => {
+const untriedEndingFork = computed(() => {
   const fork = latestForkStep.value;
-  if (!fork || !atEnd.value || state.closed || nextInJourney.value || relatedPreview.value || nextStories.value.length) {
+  if (!atEnd.value || !fork) return null;
+  const paths = [...state.archivedPaths];
+  if (state.alternateRoute) paths.push(state.alternateRoute.path);
+  const tried = new Set(paths.flatMap(path => locate(path).steps
+    .filter(step => step.id === fork.step.id).map(step => step.pick)));
+  const picks = otherPicks(fork.step).filter(pick => !tried.has(pick));
+  return picks.length ? { ...fork, picks } : null;
+});
+
+const endingAlternative = computed(() => {
+  const fork = untriedEndingFork.value;
+  if (!fork || state.closed || nextInJourney.value || relatedPreview.value || nextStories.value.length) {
     return null;
   }
   const target = scenes[fork.step.id];
   return { ...fork, question: target.play?.title ?? target.title };
 });
 
+const showAlternativeShortcut = computed(() => !state.closed && !endingAlternative.value
+  && (atEnd.value ? Boolean(untriedEndingFork.value) : Boolean(latestForkStep.value)));
+
 const canStepBack = computed(() => !state.closed && Boolean(last.value || state.completed.length));
 const hasQuickActions = computed(() => playing.value && Boolean(
   canStepBack.value
-  || (displayedStep.value && !state.closed)
+  || (evidenceStep.value && !state.closed)
   || (atEnd.value && !state.closed && last.value)
-  || (!state.closed && latestForkStep.value && !endingAlternative.value)
+  || showAlternativeShortcut.value
   || state.alternateRoute
   || journal.value.length,
 ));
@@ -627,7 +647,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </div>
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
           <div class="stage-scrim" aria-hidden="true" />
-          <div class="story-copy" :class="{ 'story-copy--with-result': displayedStep && (!state.closed || atEnd) }">
+          <div class="story-copy" :class="{ 'story-copy--with-result': resultStep }">
             <div class="story-heading">
               <div v-if="progress || (scene?.play && !state.closed)" class="story-meta">
                 <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
@@ -645,17 +665,16 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               </p>
               <p v-else-if="last" class="story-person">{{ people[last.who][0] }}</p>
             </div>
-            <aside v-if="displayedStep && (!state.closed || atEnd)" class="story-result"
-              :aria-label="carryover ? '之前发生的事' : '行动结果'">
-              <p v-if="carryover" class="story-result-label">之前</p>
-              <p v-if="question !== actionLabel(displayedStep.id, displayedStep.pick)" class="story-result-action">
-                {{ actionLabel(displayedStep.id, displayedStep.pick) }}
+            <aside v-if="resultStep" class="story-result" aria-label="行动结果">
+              <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
+                {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
-              <p :data-part="carryover ? 'previous-outcome' : 'feedback-text'">{{ displayedStep.consequence }}</p>
+              <p data-part="feedback-text">{{ resultStep.consequence }}</p>
             </aside>
             <div class="story-body">
               <div v-if="context && !state.closed" class="story-narration" data-part="context">
-                <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose">{{ paragraph }}</p>
+                <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose"
+                  :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
               </div>
               <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
               <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
@@ -703,7 +722,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                   {{ endingAlternative.question }}
                 </h3>
                 <div class="options">
-                  <ChoiceCard v-for="pick in otherPicks(endingAlternative.step)" :key="pick" variant="choice"
+                  <ChoiceCard v-for="pick in endingAlternative.picks" :key="pick" variant="choice"
                     :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
                     :handoff="stepHandoff(endingAlternative.step, pick)"
                     @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
@@ -753,7 +772,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <Undo2 :size="15" aria-hidden="true" />
         <span>退回上一步</span>
       </button>
-      <button v-if="!state.closed && latestForkStep && !endingAlternative" class="quick-btn quick-btn--accent" type="button"
+      <button v-if="showAlternativeShortcut" class="quick-btn quick-btn--accent" type="button"
         data-quick="try-alt" @click="revealToolSection('try-alt')">
         <GitBranch :size="15" aria-hidden="true" />
         <span>试试另一种走法</span>
@@ -763,7 +782,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <ScrollText :size="15" aria-hidden="true" />
         <span>当事人的后续</span>
       </button>
-      <button v-if="displayedStep && !state.closed" class="quick-btn" type="button" data-quick="evidence"
+      <button v-if="evidenceStep && !state.closed" class="quick-btn" type="button" data-quick="evidence"
         @click="revealToolSection('evidence')">
         <BookOpen :size="15" aria-hidden="true" />
         <span>查看出处</span>
@@ -803,7 +822,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </button>
         </div>
 
-        <details v-if="displayedStep && !state.closed" ref="stepEvidenceRef" class="tool-section" data-part="step-evidence"
+        <details v-if="evidenceStep && !state.closed" ref="stepEvidenceRef" class="tool-section" data-part="step-evidence"
           :open="stepEvidenceOpen" @toggle="stepEvidenceOpen = ($event.currentTarget as HTMLDetailsElement).open">
           <summary>
             <span class="tool-summary-title">
@@ -813,7 +832,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
             <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
           </summary>
           <div class="tool-content">
-            <SourceList data-part="step-links" :steps="[displayedStep]" />
+            <SourceList data-part="step-links" :steps="[evidenceStep]" />
           </div>
         </details>
 

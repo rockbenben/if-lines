@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
 import { entries, nextExperience, packIdsForExperience, relatedExperience } from '../src/directory.ts';
 import { afterEndScene, choiceDetail, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
@@ -7,6 +8,7 @@ import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.jso
 import remainingRoutes from './fixtures/remaining-routes.json' with { type: 'json' };
 
 const directory = new Set(entries.map(({ id }) => id));
+const continuationKeys = new Set(Object.keys(continuationContexts));
 assert.equal(directory.size, entries.length);
 assert.deepEqual([...directory].sort(), Object.keys(scenes).sort());
 for (const [id, scene] of Object.entries(scenes)) {
@@ -28,6 +30,9 @@ for (const [id, scene] of Object.entries(scenes)) {
   }
   for (const [pick, target] of Object.entries(scene.afterEnd ?? {})) {
     assert.equal(afterEndScene(id, Number(pick)), target, id);
+    const key = id + ':' + pick;
+    assert.ok(continuationContexts[key]?.trim(), key);
+    continuationKeys.delete(key);
   }
   for (const [pick, target] of Object.entries(scene.nextChapter ?? {})) {
     assert.equal(scene.choices[Number(pick)][1], null, id);
@@ -39,6 +44,7 @@ for (const [id, scene] of Object.entries(scenes)) {
     assert.equal(typeof passage, 'string', id);
   }
 }
+assert.equal(continuationKeys.size, 0, [...continuationKeys].join(', '));
 
 const packs = Object.values(experiencePacks);
 const starts = packs.flatMap(pack => pack.tracks.map(([id]) => id));

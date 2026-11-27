@@ -1177,7 +1177,6 @@ details[open] > summary .drawer-chevron {
   margin-block-end: 0;
 }
 
-.story-result-label,
 .story-continuation-relation {
   color: var(--ink-muted);
   font-size: .83rem;
