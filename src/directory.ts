@@ -105,12 +105,41 @@ const nextOpenings: Partial<Record<string, GraduationOpening[]>> = {
   'weighOffersAfterRetakeExam:0': afterFirstOffer,
 };
 
-export function suggestedExperiences(ending: Pick<Step, 'id' | 'pick' | 'who'>, played: Set<string>) {
-  return (nextOpenings[ending.id + ':' + ending.pick] ?? []).flatMap(id => {
-    if (scenes[id].who === ending.who || !isUnplayedRoute(id, played)) return [];
-    const [label, detail] = graduationOpenings[id];
-    return [{ id, label, detail, packId: packsForScene(id)[0] ?? null }];
-  });
+const themesByStandaloneScene: Partial<Record<string, string[]>> = {
+  waitAtSchoolGate: ['pickup'],
+  renewAfterschoolCare: ['pickup'],
+  acceptAgencyJobAfterChildcare: ['pickup'],
+  closeSpendingAccounts: ['debt'],
+  leaveDiscountedBagInFavorites: ['debt'],
+};
+
+export function suggestedExperiences(
+  ending: Pick<Step, 'id' | 'pick' | 'who'>, currentPacks: string[], played: Set<string>, previousStarts: Set<string>,
+) {
+  const canSuggest = (id: string) => {
+    const scene = scenes[id];
+    return scene.who !== ending.who && scene.choices.every((_, pick) => choicePerson(scene, pick) !== ending.who)
+      && !previousStarts.has(id) && isUnplayedRoute(id, played);
+  };
+  const authored = (nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canSuggest);
+  if (authored.length) {
+    return authored.map(id => {
+      const [label, detail] = graduationOpenings[id];
+      return { id, label, detail, packId: packsForScene(id)[0] ?? null };
+    });
+  }
+
+  const themes = [...new Set([...packsForScene(ending.id), ...currentPacks, ...(themesByStandaloneScene[ending.id] ?? [])])];
+  const nearbyPacks = new Set([...themes, ...themes.flatMap(id => experiencePacks[id].related ?? [])]);
+  const options = new Map<string, { id: string; label: string; detail: string; packId: string }>();
+  for (const packId of nearbyPacks) {
+    for (const [id, label, detail] of experiencePacks[packId].tracks) {
+      if (options.has(id) || !canSuggest(id)) continue;
+      options.set(id, { id, label, detail, packId });
+      if (options.size === 3) return [...options.values()];
+    }
+  }
+  return [...options.values()];
 }
 
 function normalizeSearch(value: string) {

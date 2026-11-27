@@ -468,6 +468,8 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("journey-end")).to_be_visible()
         expect(self.part("continuation")).to_have_count(0)
+        expect(self.part("next-stories").get_by_role("button", name="学校午饭有不能吃的东西")).to_be_visible()
+        expect(self.part("next-stories").get_by_role("button", name="校服小了，去哪换一套")).to_have_count(0)
         self.page.locator('[data-quick="try-alt"]').click()
         choice = self.part("history").get_by_role("button", name="改选：在同校家长群等合适尺码")
         expect(choice).to_be_visible()
@@ -608,7 +610,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("continuation")).to_have_count(0)
 
         next_stories = self.part("next-stories")
-        expect(next_stories).to_contain_text("从其他人的处境出发")
+        expect(next_stories.get_by_role("heading")).to_have_text("其他人的经历")
         expect(next_stories.get_by_role("button")).to_have_count(3)
         expect(next_stories.get_by_role("button", name="毕业后，找第一份工作")).to_be_visible()
         expect(next_stories.get_by_role("button", name="读研时，安排一笔奖金")).to_be_visible()
@@ -626,10 +628,12 @@ class TrialTests(unittest.TestCase):
         expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
 
         self.choose(0)
-        self.action("browse-next").click()
-        expect(self.page.get_by_role("searchbox")).to_be_visible()
-        self.action("return-to-story").click()
         expect(self.part("feedback-text")).to_contain_text("逐一找学院负责人")
+        other_opening = next_stories.get_by_role("button", name="直博转硕后的下一步")
+        expect(other_opening).to_be_visible()
+        other_opening.click()
+        expect(self.part("question")).to_contain_text("直博转硕")
+        expect(self.part("step-count")).to_have_text("第 1 步")
 
     def test_publishing_handoff_keeps_the_two_developers_outcomes_separate(self):
         self.page.set_viewport_size({"width": 1366, "height": 850})
@@ -1216,6 +1220,17 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-quick="evidence"]').click()
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://cniter.github.io/posts/abe58f8c.html")
+        expect(self.part("next-stories")).to_have_count(0)
+        alternatives = self.part("ending-alternatives")
+        expect(alternatives.get_by_role("button")).to_have_count(2)
+        alternatives.get_by_role("button", name="步行下去").click()
+        expect(self.part("ending-alternatives").get_by_role("button", name="步行下去")).to_have_count(0)
+        self.page.reload()
+        self.page.locator('[data-quick="comparison"]').click()
+        expect(self.part("comparison-routes")).to_contain_text("坐车比接着走舒服")
+        saved = self.part("archived-packs")
+        saved.locator(":scope > summary").click()
+        expect(saved.get_by_role("button", name="改乘大巴", exact=False)).to_be_visible()
 
     def test_next_game_can_follow_another_team_through_release(self):
         self.page.goto(PAGE)

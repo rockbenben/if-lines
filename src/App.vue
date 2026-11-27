@@ -214,7 +214,7 @@ const nextPreview = computed(() => {
     ?? nextScene.play?.title ?? nextScene.title;
 });
 const relatedPreview = computed(() => {
-  if (!atEnd.value || !last.value) return null;
+  if (!atEnd.value || !last.value || nextInJourney.value) return null;
   const next = relatedExperience(last.value, currentPacks.value, playedScenes.value);
   if (!next) return null;
   const target = scenes[next.id];
@@ -232,9 +232,11 @@ const relatedPreview = computed(() => {
   };
 });
 
-const nextStories = computed(() => atEnd.value && last.value && !nextInJourney.value
-  ? suggestedExperiences(last.value, playedScenes.value).filter(({ id }) => id !== relatedPreview.value?.id)
-  : []);
+const nextStories = computed(() => {
+  if (!atEnd.value || !last.value || nextInJourney.value || relatedPreview.value) return [];
+  const previousStarts = new Set(state.archivedPaths.map(([start]) => start.jump!));
+  return suggestedExperiences(last.value, currentPacks.value, playedScenes.value, previousStarts);
+});
 
 const comparisonTitle = computed(() => {
   const alternate = state.alternateRoute;
@@ -258,6 +260,10 @@ const latestForkStep = computed(() => {
   const idx = route.value.steps.findLastIndex(step => step.picks.length > 1);
   return idx >= 0 ? { index: idx, step: route.value.steps[idx] } : null;
 });
+
+const endingAlternative = computed(() =>
+  atEnd.value && !state.closed && !nextInJourney.value && !relatedPreview.value && !nextStories.value.length
+    ? latestForkStep.value : null);
 
 const canStepBack = computed(() => !state.closed && Boolean(last.value || state.completed.length));
 const hasQuickActions = computed(() => playing.value && Boolean(
@@ -416,9 +422,13 @@ function setClosed(closed: boolean) {
   updateRoute();
 }
 
-function finishExperience() {
+function saveFinishedJourney() {
   archiveJourney();
-  state.archivedPaths = Array.from(uniquePaths([...state.archivedPaths, [...state.path]]).values());
+  state.archivedPaths = Array.from(uniquePaths([...state.archivedPaths, ...journeyPaths.value]).values());
+}
+
+function finishExperience() {
+  saveFinishedJourney();
   setClosed(true);
   void nextTick(() => activePack.value?.focusHeading());
 }
@@ -440,6 +450,11 @@ function switchChoice(step: Step, index: number, pick: number) {
   beginComparison(step.id, index);
   state.path = [...state.path.slice(0, step.position), { pick }];
   updateRoute();
+}
+
+function tryEndingChoice(step: Step, index: number, pick: number) {
+  saveFinishedJourney();
+  switchChoice(step, index, pick);
 }
 
 function switchRoute() {
@@ -601,17 +616,25 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </section>
           <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
             aria-labelledby="next-stories-title">
-            <h3 id="next-stories-title" class="story-continuation-title">接下来想体验哪一段？</h3>
-            <p class="story-continuation-relation">从其他人的处境出发。</p>
+            <h3 id="next-stories-title" class="story-continuation-title">其他人的经历</h3>
             <div class="options">
               <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
                 :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />
             </div>
           </section>
+          <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"
+            aria-labelledby="ending-alternatives-title">
+            <h3 id="ending-alternatives-title" class="story-continuation-title">这个问题还有别的走法</h3>
+            <p class="story-continuation-relation">{{ scenes[endingAlternative.step.id].title }}</p>
+            <div class="options">
+              <ChoiceCard v-for="pick in otherPicks(endingAlternative.step)" :key="pick" variant="choice"
+                :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
+                :handoff="stepHandoff(endingAlternative.step, pick)"
+                @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
+            </div>
+          </section>
           <div v-if="atEnd && !state.closed" class="story-actions viz-row"
             :data-part="nextPreview ? undefined : 'journey-end'">
-            <button v-if="!nextPreview" class="btn btn-soft" type="button" data-action="browse-next"
-              @click="browseDirectory(true)">从目录再选一段</button>
             <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
               回看这段经历
             </button>
