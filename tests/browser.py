@@ -346,30 +346,6 @@ class TrialTests(unittest.TestCase):
         expect(options).to_have_count(4)
         expect(skip).to_have_count(0)
 
-    def test_opening_can_be_replayed_with_reduced_motion_after_resume(self):
-        self.page.emulate_media(reduced_motion="reduce")
-        self.page.goto(PAGE)
-        self.page.locator('[data-pack="campus"]').click()
-        self.page.reload()
-        options = self.part("options").get_by_role("button")
-        original = options.all_text_contents()
-        self.assertEqual(len(original), 3)
-        replay = self.page.get_by_role("button", name="重播说明和选项")
-        skip = self.page.get_by_role("button", name="直接看选项")
-        now = datetime.now(timezone.utc)
-        self.page.clock.install(time=now)
-        self.page.clock.pause_at(now + timedelta(seconds=10))
-
-        replay.press("Enter")
-        expect(options).to_have_count(0)
-        self.page.clock.run_for(350)
-        expect(self.part("context").locator("p > span").first).to_be_visible()
-        expect(options).to_have_count(0)
-        skip.press("Enter")
-        expect(options).to_have_count(3)
-        self.assertEqual(options.all_text_contents(), original)
-        expect(self.part("question")).to_have_text("家里想送你到学校")
-
     def test_skipping_outcome_starts_the_next_opening_promptly(self):
         self.page.emulate_media(reduced_motion="no-preference")
         self.page.goto(PAGE)
@@ -1477,6 +1453,22 @@ class TrialTests(unittest.TestCase):
         self.page.add_init_script("window.openai = { setWidgetState() {} };")
         self.page.reload()
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+
+    def test_search_uses_one_focus_ring_for_each_control(self):
+        self.page.goto(PAGE)
+        search = self.page.get_by_role("searchbox")
+        field = self.part("search").locator(".search-field")
+        idle_border = field.evaluate("(el) => getComputedStyle(el).borderColor")
+        search.fill("带娃")
+        expect(search).to_be_focused()
+        expect(search).to_have_css("outline-style", "none")
+        expect(field).not_to_have_css("border-color", idle_border)
+
+        search.press("Tab")
+        clear = self.action("clear-search")
+        expect(clear).to_be_focused()
+        expect(clear).to_have_css("outline-style", "solid")
+        expect(field).to_have_css("border-color", idle_border)
 
     def test_search_submit_prefers_unique_exact_title_and_leaves_ambiguous_results(self):
         self.page.goto(PAGE)

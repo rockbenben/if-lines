@@ -483,7 +483,7 @@ body:has(#commute-if.is-playing) {
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.search-field:focus-within {
+.search-field:has(input:focus) {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
@@ -506,7 +506,7 @@ body:has(#commute-if.is-playing) {
   font: inherit;
 }
 
-.search-field input:focus {
+#commute-if .search-field input:focus {
   outline: none;
 }
 
@@ -1212,7 +1212,7 @@ details[open] > summary .drawer-chevron {
   padding: 0 clamp(1rem, 4vw, 2.5rem) clamp(1.8rem, 4.5dvh, 3rem);
 }
 
-.scene-stage .story-opening-control {
+.scene-stage .story-opening-skip {
   position: absolute;
   inset-block-end: calc(100% + .45rem);
   inset-inline-end: clamp(.85rem, 4vw, 2.5rem);

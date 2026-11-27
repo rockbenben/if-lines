@@ -247,7 +247,7 @@ const choices = computed(() => {
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const openingBeat = ref<number | null>(null);
 const openingWaiting = ref(false);
-const openingControl = ref<HTMLButtonElement>();
+const openingSkip = ref<HTMLButtonElement>();
 let openingTimer: number | undefined;
 const openingParagraphs = computed(() => {
   let nextBeat = 1;
@@ -276,7 +276,7 @@ function openingClass(beat: number) {
 function stopOpening(beat: number | null = null) {
   window.clearTimeout(openingTimer);
   openingTimer = undefined;
-  if (openingControl.value === document.activeElement) heading.value?.focus({ preventScroll: true });
+  if (openingSkip.value === document.activeElement) heading.value?.focus({ preventScroll: true });
   openingWaiting.value = false;
   openingBeat.value = beat;
 }
@@ -305,11 +305,6 @@ function handleOutcomeFinished() {
   if (!openingWaiting.value) return;
   openingWaiting.value = false;
   startOpeningClock();
-}
-
-function toggleOpening() {
-  if (openingPlaying.value) stopOpening();
-  else revealOpening();
 }
 
 function handleReducedMotion(event: MediaQueryListEvent) {
@@ -1100,8 +1095,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
-            <button v-if="choices.length && !openingWaiting" ref="openingControl" class="btn btn-ghost story-opening-control"
-              type="button" @click="toggleOpening">{{ openingPlaying ? '直接看选项' : '重播说明和选项' }}</button>
+            <button v-if="openingPlaying && !openingWaiting" ref="openingSkip" class="btn btn-ghost story-opening-skip"
+              type="button" @click="stopOpening()">直接看选项</button>
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
