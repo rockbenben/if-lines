@@ -572,7 +572,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </div>
           <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
           <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
-            <p v-if="choices.length === 1" class="story-continuation-relation">当事人当时这样做</p>
             <button v-if="choices.length === 1" class="btn story-next" type="button"
               @click="choose(choices[0].pick)">
               <span>
