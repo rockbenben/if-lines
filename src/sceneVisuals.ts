@@ -1290,6 +1290,231 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '一名住户坐在桌前，看着手机里的二手包照片，账本放在旁边。',
     focalPoint: '55% 25%',
   },
+  quitForChild: {
+    file: 'quitForChild',
+    alt: '孩子出院回家后，一名家长坐在婴儿床旁，正在考虑白天谁来照看。',
+    focalPoint: '43% 25%',
+  },
+  returnAfterCare: {
+    file: 'returnAfterCare',
+    alt: '一名在家带娃的家长看着手机，手边是家用账本和孩子的玩具。',
+    focalPoint: '48% 25%',
+  },
+  hireAfterReturn: {
+    file: 'hireAfterReturn',
+    alt: '两位已返岗的家长坐在桌边，一起查看工作日的照护安排。',
+    focalPoint: '34% 25%',
+  },
+  takeDaycarePlace: {
+    file: 'takeDaycarePlace',
+    alt: '家长站在附近托班的门边，准备问园长空出的位置。',
+    focalPoint: '43% 25%',
+  },
+  splitDaycareDropoffAndPickup: {
+    file: 'splitDaycareDropoffAndPickup',
+    alt: '傍晚，一名下班的家长带着工作包来到托班门口。',
+    focalPoint: '45% 25%',
+  },
+  sendChildToHalfDayCare: {
+    file: 'sendChildToHalfDayCare',
+    alt: '一名家长牵着孩子在托班门口停下，孩子背着小包。',
+    focalPoint: '50% 25%',
+  },
+  settleNewNurseryAtDoor: {
+    file: 'settleNewNurseryAtDoor',
+    alt: '刚到托班门口，家长蹲在孩子身边，老师等在门内。',
+    focalPoint: '44% 25%',
+  },
+  askTeacherAfterNurseryPickup: {
+    file: 'askTeacherAfterNurseryPickup',
+    alt: '放学时，一位家长牵着孩子在教室门边等老师。',
+    focalPoint: '39% 25%',
+  },
+  takeChildHomeForNurseryNap: {
+    file: 'takeChildHomeForNurseryNap',
+    alt: '午饭过后，家长蹲在孩子身边收拾小包，准备带孩子回家。',
+    focalPoint: '46% 25%',
+  },
+  grandparentsFirst: {
+    file: 'grandparentsFirst',
+    alt: '产假快结束时，一家人在家里围着婴儿推车商量下一步。',
+    focalPoint: '50% 25%',
+  },
+  rentForThree: {
+    file: 'rentForThree',
+    alt: '一名家长站在出租房里，打量能否住下三代人。',
+    focalPoint: '43% 25%',
+  },
+  sendBackAfterRent: {
+    file: 'sendBackAfterRent',
+    alt: '三代家人在出租屋里商量照护，桌边放着生活开支资料。',
+    focalPoint: '43% 25%',
+  },
+  separateChildcare: {
+    file: 'separateChildcare',
+    alt: '一家人坐在客厅里商量双胞胎的日常照料，桌边放着两只儿童杯。',
+    focalPoint: '44% 25%',
+  },
+  leaveSharedCare: {
+    file: 'leaveSharedCare',
+    alt: '一名家长和伴侣坐在桌边，没收好的旅行包还在一旁。',
+    focalPoint: '47% 25%',
+  },
+  returnSharedCare: {
+    file: 'returnSharedCare',
+    alt: '一名母亲坐在暂住处，手边放着手机和孩子的画，考虑回家的安排。',
+    focalPoint: '50% 25%',
+  },
+  replaceCitySitter: {
+    file: 'replaceCitySitter',
+    alt: '在住宅楼旁，一名家长蹲在孩子身边，旁边是日托入口。',
+    focalPoint: '46% 25%',
+  },
+  changeLocalNursery: {
+    file: 'changeLocalNursery',
+    alt: '一名家长站在小区底商的托育中心窗边，身后能看到教室。',
+    focalPoint: '47% 25%',
+  },
+  tryOfficeNursery: {
+    file: 'tryOfficeNursery',
+    alt: '一名上班的家长带着通勤包，来到写字楼里的托班入口。',
+    focalPoint: '42% 25%',
+  },
+  respondToDaycareRefundTerms: {
+    file: 'respondToDaycareRefundTerms',
+    alt: '一名家长在托班前台拿着退费材料，面前放着待看的纸。',
+    focalPoint: '45% 25%',
+  },
+  describeSignedDaycareTerms: {
+    file: 'describeSignedDaycareTerms',
+    alt: '一名家长与记者相对而坐，桌上有记录退费经过用的笔记本。',
+    focalPoint: '42% 25%',
+  },
+  settleNurseryRefundThroughMediation: {
+    file: 'settleNurseryRefundThroughMediation',
+    alt: '一名家长坐在电脑前，桌上放着线上调解用的材料。',
+    focalPoint: '46% 25%',
+  },
+  grandparentChangesCity: {
+    file: 'grandparentChangesCity',
+    alt: '外婆在客厅里抱着孩子，两代大人正商量往后的照护地点。',
+    focalPoint: '43% 25%',
+  },
+  interviewAfterChildcare: {
+    file: 'interviewAfterChildcare',
+    alt: '一名家长在桌前打开电脑准备面试，家人坐在后面陪孩子看书。',
+    focalPoint: '50% 25%',
+  },
+  fatherCare: {
+    file: 'fatherCare',
+    alt: '一名家属坐在家中，父亲在旁边休息，桌上放着记开支的本子。',
+    focalPoint: '31% 25%',
+  },
+  neighborCare: {
+    file: 'neighborCare',
+    alt: '出门上班前，一名女子在门边和邻居说话，屋里放着父亲的助行器。',
+    focalPoint: '56% 25%',
+  },
+  elderDay: {
+    file: 'elderDay',
+    alt: '家属和长辈在社区日间照料点入口停下，门内有供人休息的座位。',
+    focalPoint: '50% 25%',
+  },
+  hireAide: {
+    file: 'hireAide',
+    alt: '一名家属在家中看着手机，父亲坐在后面，旁边停着轮椅。',
+    focalPoint: '45% 25%',
+  },
+  quitForCare: {
+    file: 'quitForCare',
+    alt: '一对伴侣在家里坐下来商量工作安排，旁边是照护记录。',
+    focalPoint: '44% 25%',
+  },
+  noonJob: {
+    file: 'noonJob',
+    alt: '午间，一名照护者在厨房里查看时间，台面上摆着蔬菜和锅。',
+    focalPoint: '49% 25%',
+  },
+  bringMotherToCity: {
+    file: 'bringMotherToCity',
+    alt: '一名学生和母亲坐在湖南老家的桌边，学生手里拿着手机，桌上放着论文。',
+    focalPoint: '45% 25%',
+  },
+  jobWithCareTime: {
+    file: 'jobWithCareTime',
+    alt: '一名快毕业的学生在家里对照求职资料，母亲在旁边看书。',
+    focalPoint: '47% 25%',
+  },
+  acceptRelativeCare: {
+    file: 'acceptRelativeCare',
+    alt: '回乡过年时，两位家人陪母亲坐在桌边，商量她接下来住哪里。',
+    focalPoint: '48% 25%',
+  },
+  bringMotherAgain: {
+    file: 'bringMotherAgain',
+    alt: '母女重新商量同住的安排，桌上放着买菜袋和一张备忘纸。',
+    focalPoint: '41% 25%',
+  },
+  siblingsNeedHelp: {
+    file: 'siblingsNeedHelp',
+    alt: '几位家属围着家中的餐桌，翻看照护时间和社区服务的资料。',
+    focalPoint: '46% 25%',
+  },
+  hireSharedCareAide: {
+    file: 'hireSharedCareAide',
+    alt: '家属在桌前查看照护服务材料，准备商量接下来的居家照护。',
+    focalPoint: '32% 25%',
+  },
+  moveIntoCareCenter: {
+    file: 'moveIntoCareCenter',
+    alt: '几名家属站在照护机构的活动室外，查看里面的日常环境。',
+    focalPoint: '44% 25%',
+  },
+  rehabAfterStroke: {
+    file: 'rehabAfterStroke',
+    alt: '一名家属陪父亲到了康复室，正在等工作人员过来。',
+    focalPoint: '45% 25%',
+  },
+  learnFromCareVisits: {
+    file: 'learnFromCareVisits',
+    alt: '家属和上门回访的工作人员在桌边坐下，家属摊开了照护笔记。',
+    focalPoint: '38% 25%',
+  },
+  arrangeHomeDoctorVisit: {
+    file: 'arrangeHomeDoctorVisit',
+    alt: '一名家属坐在母亲的床边，手里拿着准备联系上门医疗团队的手机。',
+    focalPoint: '52% 25%',
+  },
+  visitMotherAtCenter: {
+    file: 'visitMotherAtCenter',
+    alt: '一名家属来到照护专区的活动桌旁，准备陪母亲玩一会儿。',
+    focalPoint: '71% 25%',
+  },
+  keepNearbyCareVisits: {
+    file: 'keepNearbyCareVisits',
+    alt: '几名家属坐在照护机构的休息区，商量探望和费用如何分担。',
+    focalPoint: '50% 25%',
+  },
+  visitAfterCloserCareMove: {
+    file: 'visitAfterCloserCareMove',
+    alt: '刚换到离家较近的照护机构，一名家属来到长辈的房间门口。',
+    focalPoint: '79% 25%',
+  },
+  visitFatherAfterCareIncident: {
+    file: 'visitFatherAfterCareIncident',
+    alt: '一名家属在父亲房间里坐下，准备和他聊聊照护近况。',
+    focalPoint: '33% 25%',
+  },
+  raiseMealConcernAtCareCenter: {
+    file: 'raiseMealConcernAtCareCenter',
+    alt: '家属与工作人员在院里的餐桌边交谈，桌上放着餐盘和笔记。',
+    focalPoint: '39% 25%',
+  },
+  askForHomeCareWorker: {
+    file: 'askForHomeCareWorker',
+    alt: '两位家属在家里看着值班安排，准备继续找能上门照护的人。',
+    focalPoint: '62% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
