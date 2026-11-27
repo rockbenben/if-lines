@@ -31,7 +31,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
-import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, storyRoute } from './routes.ts';
+import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
@@ -58,6 +58,7 @@ const last = computed(() => route.value.steps.at(-1));
 const atEnd = computed(() => inStory.value && !route.value.id);
 const finishedJourney = computed(() => state.closed && atEnd.value);
 const journeyPaths = computed(() => [...state.completed.map(({ path }) => path), state.path]);
+const replayVisits = computed(() => visitsFromPaths(journeyPaths.value));
 const archivedPackOpen = ref<number>();
 const activePack = ref<InstanceType<typeof ExperiencePack>>();
 const previousEnding = computed(() => {
@@ -917,6 +918,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :current-picks="route.picks"
           :continuations="canvasNext"
           :visits="state.visits"
+          :replay-visits="replayVisits"
           :active-path="state.path"
           :has-earlier-journeys="hasEarlierJourneys"
           :route-focus="canvasFocus"

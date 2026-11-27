@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import gsap from 'gsap';
-import { ArrowRight, Check, ChevronDown, Crosshair, Flag, Focus, GitBranch, GitCompareArrows, X, ZoomIn, ZoomOut } from 'lucide-vue-next';
+import { ArrowRight, Check, ChevronDown, Crosshair, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from 'lucide-vue-next';
+import FlowReplayStory from './FlowReplayStory.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, people, scenes } from './data.ts';
@@ -26,6 +27,7 @@ const props = defineProps<{
   currentPicks: number[];
   continuations: { id: string; title: string; detail: string }[];
   visits: CanvasVisit[];
+  replayVisits: CanvasVisit[];
   activePath: RoutePath;
   hasEarlierJourneys: boolean;
   routeFocus: { index: number } | null;
@@ -88,19 +90,23 @@ const COL_GAP = 64;
 const ROW_GAP = 32;
 const PAD_X = 72;
 const PAD_Y = 72;
-const REPLAY_INTERVAL = 2200;
 
 const viewportRef = ref<HTMLElement>();
 const dockRef = ref<HTMLElement>();
+const replayPanel = ref<HTMLElement>();
 const reviewDialog = ref<HTMLDialogElement>();
 const reviewing = ref<CanvasNode>();
 const focusedRouteIndex = ref(props.routeFocus?.index);
 const showingHistory = ref(!props.routeFocus && !props.savedProgress && props.hasEarlierJourneys);
 const replayIndex = ref<number>();
 const playbackIndex = ref<number>();
+const playbackPhase = ref<0 | 1 | 2>(0);
+const playbackFinished = ref(false);
 const playingReplay = ref(false);
 const replayToggle = ref<HTMLButtonElement>();
 let replayTimer: number | undefined;
+let replayDeadline = 0;
+let replayRemaining = 0;
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const dragging = ref(false);
 let dragStartX = 0;
@@ -464,16 +470,16 @@ const routeGraph = computed(() => {
   };
 });
 
-const historyGraph = computed(() => {
+function visitGraph(visits: CanvasVisit[], allowUpcoming = false) {
   const nodes: CanvasNode[] = [];
   const edges: CanvasEdge[] = [];
-  const lastVisit = props.visits.at(-1);
-  const liveVisit = lastVisit && Boolean(lastVisit.chosen) === props.atEnd
+  const lastVisit = visits.at(-1);
+  const liveVisit = allowUpcoming && lastVisit && Boolean(lastVisit.chosen) === props.atEnd
     && JSON.stringify(lastVisit.path) === JSON.stringify(props.activePath);
   const active = liveVisit ? routeGraph.value.nodes.find(node => node.kind === 'current') : undefined;
   const upcoming = active ? routeGraph.value.nodes.filter(node => node.kind === 'choice' || node.kind === 'continuation') : [];
   const rowY = PAD_Y + Math.max(0, upcoming.length - 1) * (NODE_H + ROW_GAP) / 2;
-  for (const [index, visit] of props.visits.entries()) {
+  for (const [index, visit] of visits.entries()) {
     const { id, step, previous, picks, startsSegment } = canvasVisitScene(visit);
     if (!id) continue;
     const scene = scenes[id];
@@ -489,7 +495,7 @@ const historyGraph = computed(() => {
       key: `record-${index}`, kind: 'record', visitIndex: index, x, y: rowY, sceneId: id,
       title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
       subtitle: step ? actionLabel(id, step.pick) : '',
-      badge: liveVisit && index === props.visits.length - 1 ? '当前进度' : undefined,
+      badge: liveVisit && index === visits.length - 1 ? '当前进度' : undefined,
       hasArtwork: Boolean(getSceneArtwork(id)), atmoStyle: atmo.style, atmoPaths: atmo.paths,
       review: { id, step, previous, picks, startsSegment },
     });
@@ -509,10 +515,30 @@ const historyGraph = computed(() => {
   const tail = nodes.at(-1);
   const width = (tail?.x ?? PAD_X) + NODE_W + PAD_X;
   return { nodes, edges, width, height: (tail?.y ?? PAD_Y) + NODE_H + PAD_Y, last };
+}
+const historyGraph = computed(() => visitGraph(props.visits, true));
+const replayGraph = computed(() => visitGraph(props.replayVisits));
+const graph = computed(() => playbackIndex.value !== undefined ? replayGraph.value
+  : showingHistory.value ? historyGraph.value : routeGraph.value);
+const playbackNode = computed(() => playbackIndex.value === undefined ? undefined
+  : replayGraph.value.nodes.find(node => node.visitIndex === playbackIndex.value));
+const playbackStory = computed(() => {
+  const node = playbackNode.value;
+  const target = node?.review;
+  if (!node || !target) return undefined;
+  const { id, previous, startsSegment, step } = target;
+  return {
+    title: node.title,
+    paragraphs: narrativeForScene(id, previous, startsSegment).trim().split(/\n+/),
+    action: step ? actionLabel(id, step.pick) : undefined,
+    outcome: step?.consequence,
+  };
 });
-const graph = computed(() => showingHistory.value ? historyGraph.value : routeGraph.value);
+const reviewVisitGraph = computed(() => playbackIndex.value === undefined ? historyGraph.value : replayGraph.value);
+const reviewVisitCount = computed(() => playbackIndex.value === undefined ? props.visits.length : props.replayVisits.length);
 
 const locatedNode = computed(() => {
+  if (playbackNode.value) return playbackNode.value;
   if (showingHistory.value) return historyGraph.value.nodes.find(node => node.visitIndex === replayIndex.value);
   const index = focusedRouteIndex.value;
   return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
@@ -581,7 +607,9 @@ function focusCard(node = contextNode.value, immediate = false) {
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!node || !rect?.width || !rect.height) return;
   const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W);
-  const tx = Math.round(rect.width / 2 - (node.x + NODE_W / 2) * targetZoom);
+  const storyLeft = replayPanel.value?.getBoundingClientRect().left;
+  const usableWidth = storyLeft !== undefined && storyLeft - rect.left > NODE_W + 32 ? storyLeft - rect.left : rect.width;
+  const tx = Math.round(usableWidth / 2 - (node.x + NODE_W / 2) * targetZoom);
   const centerY = Math.min(rect.height * 0.44, availableHeight(rect) / 2 + 28);
   const ty = Math.round(centerY - (node.y + NODE_H / 2) * targetZoom);
   animateCamera(tx, ty, targetZoom, immediate);
@@ -686,7 +714,7 @@ function handleNodeClick(node: CanvasNode) {
     if (node.visitIndex !== undefined) {
       pauseReplay();
       replayIndex.value = node.visitIndex;
-      if (playbackIndex.value !== undefined) playbackIndex.value = node.visitIndex;
+      if (playbackIndex.value !== undefined && playbackIndex.value !== node.visitIndex) showPlaybackFrame(node.visitIndex);
     }
     reviewing.value = node;
     void nextTick(() => reviewDialog.value?.showModal());
@@ -708,9 +736,16 @@ function showHistory(enabled: boolean) {
 }
 
 function pauseReplay() {
+  if (replayTimer !== undefined) {
+    replayRemaining = Math.max(0, replayDeadline - Date.now());
+    clearReplayTimer();
+  }
+  playingReplay.value = false;
+}
+
+function clearReplayTimer() {
   window.clearTimeout(replayTimer);
   replayTimer = undefined;
-  playingReplay.value = false;
 }
 
 function endReplay() {
@@ -718,29 +753,53 @@ function endReplay() {
   playbackIndex.value = undefined;
 }
 
+function replayReadingTime() {
+  const story = playbackStory.value;
+  if (playbackPhase.value === 0) return Math.max(3200, 1400 + (story?.paragraphs.join('').length ?? 0) * 55);
+  if (playbackPhase.value === 1) return Math.max(2000, 900 + (story?.action?.length ?? 0) * 55);
+  return Math.max(3400, 1500 + (story?.outcome?.length ?? 0) * 55);
+}
+
 function showPlaybackFrame(index: number, immediate = false) {
   playbackIndex.value = replayIndex.value = index;
+  playbackPhase.value = 0;
+  playbackFinished.value = false;
+  replayRemaining = replayReadingTime();
   void nextTick(() => {
     if (playbackIndex.value === index) focusCard(undefined, immediate);
   });
 }
 
 function scheduleReplay() {
+  replayDeadline = Date.now() + replayRemaining;
   replayTimer = window.setTimeout(() => {
-    const index = playbackIndex.value;
-    if (index === undefined || index + 1 >= props.visits.length) {
-      pauseReplay();
-      return;
-    }
+    replayTimer = undefined;
+    advancePlayback();
+  }, replayRemaining);
+}
+
+function advancePlayback() {
+  const index = playbackIndex.value;
+  if (index === undefined || playbackFinished.value) return;
+  clearReplayTimer();
+  if (playbackPhase.value === 0 && playbackStory.value?.action) {
+    playbackPhase.value = 1;
+  } else if (playbackPhase.value === 1 && playbackStory.value?.outcome) {
+    playbackPhase.value = 2;
+  } else if (index + 1 < props.replayVisits.length) {
     showPlaybackFrame(index + 1);
-    scheduleReplay();
-  }, REPLAY_INTERVAL);
+  } else {
+    playbackFinished.value = true;
+    pauseReplay();
+    return;
+  }
+  replayRemaining = replayReadingTime();
+  if (playingReplay.value) scheduleReplay();
 }
 
 function startReplay() {
-  if (!props.visits.length) return;
+  if (!props.replayVisits.length) return;
   endReplay();
-  showingHistory.value = true;
   focusedRouteIndex.value = undefined;
   playingReplay.value = true;
   showPlaybackFrame(0, true);
@@ -751,7 +810,7 @@ function startReplay() {
 function toggleReplay() {
   if (playingReplay.value) {
     pauseReplay();
-  } else if (playbackIndex.value === undefined || playbackIndex.value + 1 >= props.visits.length) {
+  } else if (playbackIndex.value === undefined || playbackFinished.value) {
     startReplay();
   } else {
     focusCard();
@@ -761,17 +820,17 @@ function toggleReplay() {
 }
 
 function exitReplay() {
-  showHistory(true);
+  showHistory(showingHistory.value);
   void nextTick(() => replayToggle.value?.focus({ preventScroll: true }));
 }
 
 function replayVisit(index: number) {
-  if (index < 0 || index >= props.visits.length) return;
-  const node = historyGraph.value.nodes[index];
+  if (index < 0 || index >= reviewVisitCount.value) return;
+  const node = reviewVisitGraph.value.nodes[index];
   if (!node) return;
-  showingHistory.value = true;
+  if (playbackIndex.value === undefined) showingHistory.value = true;
   replayIndex.value = node.visitIndex;
-  if (playbackIndex.value !== undefined) playbackIndex.value = index;
+  if (playbackIndex.value !== undefined) showPlaybackFrame(index);
   reviewing.value = node;
   void nextTick(() => {
     focusCard(node);
@@ -853,6 +912,9 @@ watch(
             <circle v-if="playbackIndex === undefined" class="flow-map-particle" r="3.2">
               <animateMotion :dur="edge.kind === 'walked' ? '2.4s' : '3.1s'" repeatCount="indefinite" :path="edge.d" />
             </circle>
+            <circle v-else-if="edge.visitIndex === playbackIndex" class="flow-map-replay-spark" r="3.8">
+              <animateMotion dur=".7s" fill="freeze" :path="edge.d" />
+            </circle>
           </g>
         </svg>
 
@@ -871,7 +933,6 @@ watch(
           ]"
           :style="{ left: `${node.x}px`, top: `${node.y}px` }"
           :aria-current="playbackIndex !== undefined && node.visitIndex === playbackIndex ? 'step' : undefined"
-          :disabled="playbackIndex !== undefined && node.visitIndex === undefined"
           :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
             : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
           :aria-haspopup="node.review && !resumesProgress(node) ? 'dialog' : undefined"
@@ -886,7 +947,8 @@ watch(
           </div>
           <div class="flow-node-body">
             <strong class="flow-node-title">{{ node.title }}</strong>
-            <span class="flow-node-sub">
+            <span v-if="playbackIndex === undefined || (node.visitIndex ?? Infinity) < playbackIndex
+              || (node.visitIndex === playbackIndex && playbackPhase > 0)" class="flow-node-sub">
               <GitCompareArrows v-if="node.kind === 'alternate'" :size="12" aria-hidden="true" />
               <ArrowRight v-else-if="node.kind === 'choice' || node.kind === 'branch' || node.kind === 'continuation'" :size="12" aria-hidden="true" />
               <span>{{ node.subtitle }}</span>
@@ -896,6 +958,10 @@ watch(
       </div>
 
       <div ref="dockRef" class="flow-map-dock">
+        <div v-if="playbackStory" ref="replayPanel" class="flow-map-replay-panel" @wheel.stop @pointerdown.stop>
+          <FlowReplayStory :key="playbackIndex" v-bind="playbackStory" :phase="playbackPhase"
+            :running="playingReplay" :duration="replayReadingTime()" />
+        </div>
         <nav v-if="playbackIndex === undefined && contextNode && (previousNode || nextNodes.length)"
           class="flow-map-nearby" aria-label="相邻情境">
           <button v-if="previousNode" type="button" class="flow-map-scene-link" @click="locateScene(previousNode)">
@@ -933,20 +999,25 @@ watch(
         </nav>
         <nav v-if="playbackIndex !== undefined" class="flow-map-hud flow-map-history-controls" aria-label="动态回播">
           <button ref="replayToggle" type="button" class="flow-map-btn" @click="toggleReplay">
-            {{ playingReplay ? '暂停' : playbackIndex + 1 < visits.length ? '继续回播' : '从头回播' }}
+            {{ playingReplay ? '暂停' : playbackFinished ? '从头回播' : '继续回播' }}
           </button>
-          <span class="flow-map-zoom" role="status">{{ playbackIndex + 1 }} / {{ visits.length }}</span>
+          <span class="flow-map-zoom" role="status">{{ playbackIndex + 1 }} / {{ replayVisits.length }}</span>
+          <button type="button" class="flow-map-btn" :disabled="playbackFinished" @click="advancePlayback">
+            <SkipForward :size="14" aria-hidden="true" />
+            快进
+          </button>
           <button type="button" class="flow-map-btn" @click="exitReplay">结束回播</button>
         </nav>
         <div v-else-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
           <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
           <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">试玩顺序</button>
-          <button ref="replayToggle" type="button" class="flow-map-btn" @click="startReplay">从头回播</button>
+          <button v-if="replayVisits.length" ref="replayToggle" type="button" class="flow-map-btn" @click="startReplay">从头回播</button>
         </div>
         <div class="flow-map-hud">
           <div class="flow-map-hint">
             <GitBranch :size="14" aria-hidden="true" />
-            <span>{{ showingHistory ? '点亮的情境按试玩顺序连接' : savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
+            <span>{{ playbackIndex !== undefined ? '沿当前路线回播' : showingHistory ? '点亮的情境按试玩顺序连接'
+              : savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
           </div>
           <div class="flow-map-controls">
             <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
@@ -1016,8 +1087,8 @@ watch(
         <nav v-if="reviewing?.visitIndex !== undefined" class="flow-review-actions" aria-label="回播控制">
           <button type="button" class="btn btn-ghost" :disabled="reviewing.visitIndex === 0"
             @click="replayVisit(reviewing.visitIndex - 1)">上一幕</button>
-          <span aria-live="polite">{{ reviewing.visitIndex + 1 }} / {{ visits.length }}</span>
-          <button type="button" class="btn btn-soft" :disabled="reviewing.visitIndex + 1 >= visits.length"
+          <span aria-live="polite">{{ reviewing.visitIndex + 1 }} / {{ reviewVisitCount }}</span>
+          <button type="button" class="btn btn-soft" :disabled="reviewing.visitIndex + 1 >= reviewVisitCount"
             @click="replayVisit(reviewing.visitIndex + 1)">下一幕</button>
         </nav>
         <footer class="flow-review-actions">
