@@ -407,6 +407,7 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['takeNewJobOffer'],
     title: '谈过条件留下，想再找机会时从哪儿开始？',
     text: '此前手里有外部录用，和原公司谈过后决定留下。再过一段时间，当初期待的岗位发展仍没到位。',
+    passages: { 0: '看牛客自述留任后的定制需求，以及八月投简历、上海面试和九月入职的段落', 1: '看 DirkNowitzkisWife 谈留任、晋升主管及隔年再收到同一经理岗的留言' },
     choices: [
       ['重新改简历投递，拿到录用再离开', 'learnNewJobFromRecords', '你通过上海一家公司的四轮面试，跟原公司谈了离职，九月实际赴上海入职。'],
       ['回头找之前给过录用的事务所', 'takeRenewedAuditOffer', '对方愿意再给你同一个经理岗，开出的薪资还比上次略高。', 'auditOfferAgain']
@@ -418,6 +419,7 @@ export const scenes: Record<string, Scene> = {
     title: '换到新团队，怎么上手现在的工作？',
     text: '新岗位和上一份工作不太一样。有人手边有可以追溯的旧记录，也有人能跟带教一起做具体任务。',
     chapterOpening: '上海，一位刚换到中台团队的员工打开飞书和 Git，想先弄清组里做过什么。也有人到了新的开发团队，有人带着一起写手头的小功能。',
+    passages: { 0: '看牛客自述九月到上海入职后翻看组内飞书和 Git 记录，至十二月岗位被裁撤的段落', 1: '看 Negin Melina S 自述「Current job and reflections」一节，结对、小功能及半年后的独立任务' },
     choices: [
       ['翻看团队留下的飞书和 Git 记录', 'searchAfterShanghaiLayoff', '你看到了此前有组员离职的记录。入职后花时间熟悉业务，到十一月中旬已基本能独立工作。十二月，公司裁撤了这个岗位。'],
       ['在安排好的结对环节跟带教一起编程', 'askPeersAfterMentorLeaves', '你从小功能做到独立负责一个较大的功能。带教后来离职，手头还有时间紧的项目。', 'pairedDeveloper']
@@ -427,6 +429,7 @@ export const scenes: Record<string, Scene> = {
     who: 'jobOfferStay',
     title: '试用期岗位被裁撤，求职从哪天开始？',
     text: '十二月初，你被告知中台组缩减，这个岗位要撤掉。刚熟悉的工作突然断了，接下来要再找一份。',
+    passages: { 0: '看牛客作者十二月被裁后开始求职的段落，以及同一作者的更新中三月底在广州入职的记录' },
     choices: [
       ['当天开始准备简历，随后投递找工作', null, '你持续投递。一家广州游戏公司的负责人看到你的简历后给了你面试机会。三月底，你入职做全栈开发。']
     ]
@@ -435,6 +438,7 @@ export const scenes: Record<string, Scene> = {
     who: 'pairedDeveloper',
     title: '带教走了，有时间紧的项目卡住怎么办？',
     text: '没有固定带教之后，你还得推进项目。团队有前端讨论群，其他开发同事也能一起看问题。',
+    passages: { 0: '看 Negin Melina S 自述「Creating your own mentorship」，带教离职后在群里提问、结对和看同事代码的段落' },
     choices: [
       ['先在前端群提问，卡得太久就找同事结对', null, '你继续通过同事的代码审查和结对工作获得反馈，也开始花更多时间弄清别人怎么实现类似功能。']
     ]
@@ -443,6 +447,7 @@ export const scenes: Record<string, Scene> = {
     who: 'auditOfferAgain',
     title: '之前推掉的经理岗再次给到你，要接吗？',
     text: '上次你接受加薪和奖金后留在原事务所。隔年升到了主管，这次另一家事务所又给了你经理岗录用。',
+    passages: { 0: '看 DirkNowitzkisWife 留言后半，同一经理岗隔年提高报价及本人最终接受' },
     choices: [
       ['接受这次录用，转去那家事务所', null, '第一次推掉后大约过了一年，你实际接下了同一个经理岗。']
     ]
@@ -511,6 +516,7 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['lookForWorkInShanghai'],
     title: '做过本地美食编辑后，下一步怎么走？',
     text: '已经有写稿和做本地内容的经验。有人在现有团队里换了职责，有人去外地的更大账号继续做编辑。',
+    passages: { 0: '看半岛新闻许苏韩自述在本地美食公众号做两年及从小编转做策划的段落', 1: '看看客 inSight 拍拍自述第二节，去北京美食号、参与粉丝活动以及疫情后的去向' },
     choices: [
       ['从美食小编做到内容策划', 'takeMediaRoleInHuizhou', '你在本地美食公众号做了两年，从写稿做到内容策划。后来这个号开始走下坡路。'],
       ['去北京的美食大号继续做内容', 'returnToLocalNewsroom', '你去了一个有数百万粉丝的美食号，和同事一起做过带美食主题的粉丝活动。后来疫情打断了这段工作。', 'foodEditorToBeijing']
@@ -529,6 +535,7 @@ export const scenes: Record<string, Scene> = {
     who: 'foodEditorToBeijing',
     title: '疫情期间从北京回乡，还继续做美食内容吗？',
     text: '你在北京做了一年美食内容。回到家乡时，本地餐馆陆续恢复营业，需要有人做推广。',
+    passages: { 0: '看看客 inSight 拍拍自述第三节开头，二〇二〇年回到家乡报社及当地菜馆联系推广' },
     choices: [
       ['加入家乡报社的新媒体部', 'writePromotionForLocalRestaurant', '你在报社继续做美食编辑，自己负责这个部门的工作。重新开门的本地菜馆也来联系你。']
     ]
@@ -537,6 +544,7 @@ export const scenes: Record<string, Scene> = {
     who: 'foodEditorToBeijing',
     title: '本地菜馆重新开张，怎么把消息发出去？',
     text: '一家菜馆歇业了两个多月。老板想让更多人知道重新开门的消息，自己定好了套餐。',
+    passages: { 0: '看看客 inSight 拍拍自述第三节的本地菜馆推广段，老板定套餐与发稿后卖出五百份' },
     choices: [
       ['给本地菜馆发一篇套餐推广推文', null, '推文发出去以后，餐馆卖出了五百份套餐。']
     ]
@@ -545,6 +553,7 @@ export const scenes: Record<string, Scene> = {
     who: 'freelanceGap',
     title: '写稿做了大半年，收入起伏大，接下来去哪找工作？',
     text: '有一个月稿费过万，接下来一个月只拿到两千。你在想怎么重新找到一份稳定的工作。',
+    passages: { 0: '看三联生活周刊采访李耳稿费从过万跌到两千及扩大求职范围的段落' },
     choices: [
       ['把求职范围从青岛扩大到北京', null, '你继续找，后来在扩大后的求职范围里找到了工作。采访未交代公司和岗位。']
     ]
@@ -796,6 +805,7 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['leaveOrSearch'],
     title: '工资停了，空窗期的开支怎么撑？',
     text: '你主动结束了上一份工作，还没有下一份固定工资。接下来有房租和生活费，求职又要时间。',
+    passages: { 0: '看澎湃采访陈乐谈离开杭州第一份工作后到书店学习、给每日开支设上限的段落', 1: '看三联生活周刊采访李耳在青岛不续约、朋友帮忙接到写稿及稿费变化的段落' },
     choices: [
       ['给自己排学习日程，把每天开支压下来', 'lookForWorkInShanghai', '你起早到书店学习，给日常开支设了很紧的上限。日子先靠积蓄撑住。'],
       ['请朋友介绍线上兼职，先靠写稿补收入', 'widenFreelanceJobSearch', '写稿做了大半年，收入时高时低。一个月稿费跌到两千之后，你开始重新考虑要不要靠接稿过下去。', 'freelanceGap']
@@ -815,9 +825,10 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['organizeInWorkSearch'],
     title: '在职求职拿到录用，接下来去还是留？',
     text: '求职时你一直保留原工作，现在手里有了外部录用。',
+    passages: { 0: '看蜗牛努力往上爬的牛客帖「Offer 的选择」，列出比较标准、决定及实际入职', 1: '看另一篇牛客自述中三月请假面试、拿到外部录用后和原公司负责人谈工作内容的段落' },
     choices: [
       ['按工作内容、薪资与长期发展选定一家', 'startWorkAfterOffer', '你接受了最想去的那家公司的录用，实际换到了新岗位。'],
-      ['拿录用去和原公司谈工作内容，谈完先留下', 'restartSearchAfterStaying', '负责人答应考虑新的产品机会，你婉拒了外部录用。几个月下来，手头仍然是原来那类需求。', 'jobOfferStay']
+      ['拿录用去和原公司谈工作内容，谈完先留下', 'restartSearchAfterStaying', '负责人答应给你更多产品机会，你婉拒了外部录用。几个月下来，手头仍以定制需求为主。', 'jobOfferStay']
     ]
   },
   commuteKeepOrMove: {
@@ -932,6 +943,7 @@ export const scenes: Record<string, Scene> = {
     guidedTitle: '在幼儿园工作十年，手里还没下家',
     text: '毕业后就一直在同一家幼儿园。压力一大，身体也难受。想过走，又不知道离开以后能做什么。',
     chapterOpening: '一位幼儿园老师从毕业起就在同一家园，做到第十年，压力一大身体也难受。手边还没有下一份工作。\n要是现在辞职，眼下这份收入就断了。',
+    passages: { 0: '看予于自述在幼儿园工作十年、离职时未准备下家和随后几个月焦虑的段落' },
     choices: [
       ['先提出辞职', 'saveBeforeLeaving', '没有提前准备下一份工作，也没拿到补偿。原来的工作停了，焦虑却持续了几个月。']
     ]
@@ -941,6 +953,7 @@ export const scenes: Record<string, Scene> = {
     title: '后来又要换工作，这次离开前准备什么？',
     guidedTitle: '后来又想离职，这次先留出生活费',
     text: '上一次离职后的空档让你记得很清楚。这次还在上班，有时间先确定住处和能留出多少存款。',
+    passages: { 0: '看予于自述再次离职前先落实住处、每月攒两千并持续三个月的段落' },
     choices: [
       ['先确定住处，每月强存两千', null, '你攒了三个月。再次提出离职时，住的地方和手头的储备都有了着落。']
     ]
@@ -949,6 +962,7 @@ export const scenes: Record<string, Scene> = {
     who: 'quitJobSearch',
     title: '辞职以后，投出去的简历一直没回音',
     text: '手上有一点积蓄，父母也能搭手。你本来想一边休息一边慢慢找工作，没给自己定时间，也没调整日常开支。',
+    passages: { 0: '看 Angela 自述离开第二份工作后在招聘网站投递两个月及面试反馈的段落' },
     choices: [
       ['继续在招聘网站投递', 'acceptQuickOffer', '过了两个月，投过的简历和做完的面试多半没有回音。慢慢挑的打算开始变得难以维持。']
     ]
@@ -958,9 +972,9 @@ export const scenes: Record<string, Scene> = {
     title: '找了一阵工作，接下眼前这份录用吗？',
     text: '已经找了一阵，眼前终于有份录用，但条件还没到自己原先的期待。先接下来，还是再找？',
     compareAfter: ['searchAfterQuitting'],
-    passages: { 0: '看投简历两个月、接工作，以及下次在职求职的段落', 1: '看 sixstring480 对门店实际时薪、拒绝及一周后拿到另一份录用的自述', 2: '看发帖人谈被裁后的空档、几天内答复、搬迁成本和拒绝以后的状态', 3: '看 2022 年 8 月 26 日下午 1:52，The New Wanderer 谈当天录用、24 小时答复及拒绝后一段时间没有新录用的留言' },
+    passages: { 0: '看 Angela 自述投简历两个月后面试当天收到录用并接受的段落', 1: '看 sixstring480 对门店实际时薪、拒绝及一周后拿到另一份录用的自述', 2: '看发帖人谈被裁后的空档、几天内答复、搬迁成本和拒绝以后的状态', 3: '看 2022 年 8 月 26 日下午 1:52，The New Wanderer 谈当天录用、24 小时答复及拒绝后一段时间没有新录用的留言' },
     choices: [
-      ['先接下这份工作', 'searchWhileEmployed', '你结束了这一段空档。回想辞职时想自己慢慢挑，最后还是在压力下接了眼前的机会。'],
+      ['先接下这份工作', 'searchWhileEmployed', '你接受了这份录用。回想辞职时想自己慢慢挑，最后还是在压力下接了眼前的机会。'],
       ['拒绝降了时薪的录用，接着找', null, '一周后，你收到另一份录用，时薪是门店那份的两倍，方向也更接近你想做的工作。', 'declineLowOffer'],
       ['几天内回绝需要自费搬家的录用', null, '你没有为这份工作搬去外地。写下这段经历时，你仍没有工作，也在犹豫要不要再联系这家公司。', 'declineRelocationOffer'],
       ['谢绝当天发来的录用，等其他面试', null, '你谢绝了当天的录用。手头还有其他面试，但接下来有一段时间，你没有收到新的录用。', 'declineOneDayOffer']
@@ -970,6 +984,7 @@ export const scenes: Record<string, Scene> = {
     who: 'quitJobSearch',
     title: '下一次换工作，什么时候开始投简历？',
     text: '有了上一次求职空档的经历，这回你手头还有在做的工作。',
+    passages: { 0: '看 Angela 自述末尾对照两次找工作的段落，在职投递不到一个月已有回音' },
     choices: [
       ['留在现岗位，先把简历投出去', null, '在职找工作不到一个月，就有了回音。']
     ]
