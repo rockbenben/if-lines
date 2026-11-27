@@ -71,6 +71,9 @@ class TrialTests(unittest.TestCase):
         drawer = self.part("stage-drawer")
         if drawer.count() > 0:
             drawer.get_by_role("button", name="关闭菜单").click()
+        records_drawer = self.part("records-drawer")
+        if records_drawer.count() > 0:
+            records_drawer.get_by_role("button", name="关闭手记").click()
 
     def quick(self, name):
         self.open_stage_menu()
@@ -83,9 +86,20 @@ class TrialTests(unittest.TestCase):
 
     def open_tools(self):
         self.open_stage_menu()
-        tools = self.part("tools")
-        if tools.get_attribute("open") is None:
-            tools.locator(":scope > summary").click()
+
+    def open_drawer_section(self, part):
+        self.open_stage_menu()
+        section = self.part(part)
+        if section.get_attribute("open") is None:
+            section.locator(":scope > summary").click()
+
+    def open_records(self):
+        records_btn = self.action("records")
+        if records_btn.count() > 0:
+            if self.part("records-drawer").count() == 0:
+                records_btn.click()
+        else:
+            self.open_drawer_section("journal")
 
     def advance(self):
         self.close_stage_menu()
@@ -294,15 +308,18 @@ class TrialTests(unittest.TestCase):
         self.action("close-ending").click()
         self.action("entries").click()
         expect(self.page.get_by_role("searchbox")).to_be_visible()
-        expect(self.part("journal")).to_contain_text("1 段已完成")
+        expect(self.part("journal")).to_have_count(0)
+        self.open_records()
+        expect(self.part("records-drawer")).to_contain_text("1 条记录")
+        self.close_stage_menu()
         self.action("return-to-story").click()
         self.page.reload()
         expect(self.part("question")).to_have_text(result_title)
+        self.open_records()
         journal = self.part("journal")
-        journal.locator("summary").first.click()
-        journal.get_by_text("高铁到站", exact=False).click()
+        journal.get_by_role("button", name="高铁到站", exact=False).click()
         expect(journal.get_by_text("跟着人群出站，到出口找室友", exact=True)).to_be_visible()
-        journal.get_by_text("这一步的出处", exact=True).click()
+        journal.get_by_text("当时的处境和出处", exact=True).click()
         expect(journal.get_by_role("link").first).to_be_visible()
 
     def test_preview_and_start_another_pack_preserves_journal(self):
@@ -318,7 +335,10 @@ class TrialTests(unittest.TestCase):
         self.action("entries").click()
         self.page.locator('[data-pack="commute"]').click()
         expect(self.part("question")).to_have_text("家和工作隔着一座城")
-        expect(journal).to_contain_text("1 段已完成")
+        expect(journal).to_have_count(0)
+        self.open_records()
+        expect(self.part("records-drawer")).to_contain_text("1 条记录")
+        self.close_stage_menu()
         self.action("return-to-story").click()
         expect(self.part("question")).to_have_text(current_question)
         self.action("entries").click()
@@ -332,12 +352,11 @@ class TrialTests(unittest.TestCase):
         self.open_stage_menu()
         expect(self.page.locator('[data-quick="back"]')).to_have_count(0)
         self.page.reload()
-        self.open_stage_menu()
-        expect(journal).to_contain_text("2 段已完成")
-        journal.locator(":scope > summary").click()
-        journal.get_by_text("第一次去外地上大学", exact=False).click()
+        self.open_records()
+        expect(journal).to_contain_text("1 条记录")
+        journal.get_by_role("button", name="第一次去外地上大学", exact=False).click()
         expect(journal.get_by_text("妈妈执意让哥哥送你", exact=False)).to_be_visible()
-        journal.get_by_text("这一步的出处", exact=True).first.click()
+        journal.get_by_text("当时的处境和出处", exact=True).first.click()
         expect(journal.get_by_role("link").first).to_be_visible()
 
     def test_leaving_an_ending_keeps_it_in_the_journal_without_continue(self):
@@ -348,8 +367,8 @@ class TrialTests(unittest.TestCase):
         self.action("entries").click()
         self.page.locator('[data-pack="campusTime"]').click()
         self.page.reload()
-        self.open_stage_menu()
-        expect(self.part("journal")).to_contain_text("1 段已完成")
+        self.open_records()
+        expect(self.part("journal")).to_contain_text("1 条记录")
 
     def test_mid_route_choices_keep_conditions_and_preserve_sources(self):
         self.page.goto(PAGE)
@@ -369,7 +388,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("校车")
         self.page.reload()
         expect(self.page.locator(".story-heading")).not_to_contain_text("朱丽叶")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links")).to_contain_text("朱丽叶")
         self.quick("back").click()
         keep_person.click()
@@ -378,7 +397,7 @@ class TrialTests(unittest.TestCase):
         revise = self.part("history").get_by_role("button", name="改选：跟迎上来的学长")
         expect(revise).to_contain_text("朱丽叶")
         revise.click()
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links")).to_contain_text("朱丽叶")
 
     def test_dorm_ending_continues_to_the_same_students_next_day(self):
@@ -402,7 +421,7 @@ class TrialTests(unittest.TestCase):
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
         self.page.reload()
         expect(self.part("previous-outcome")).to_contain_text("打扑克")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", "https://www.zhihu.com/answer/1530997555")
         self.close_stage_menu()
         self.part("options").get_by_role("button", name="和新同学一起去吃饭").click()
@@ -452,7 +471,7 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("previous-outcome")).to_be_visible()
                 self.choose(0)
                 expect(self.part("feedback-text")).to_contain_text(outcome)
-                self.quick("evidence").click()
+                self.open_drawer_section("step-evidence")
                 expect(self.part("step-links").get_by_role("link").first).to_have_attribute("href", source)
                 expected_steps = 2
                 if entry == "signPublisher":
@@ -515,15 +534,15 @@ class TrialTests(unittest.TestCase):
         expect(related).not_to_contain_text("另开")
         self.close_stage_menu()
         related.get_by_role("button", name="接下录用，从新工作重新开始").click()
-        self.open_stage_menu()
-        expect(self.part("journal")).to_contain_text("1 段已完成")
+        self.open_records()
+        expect(self.part("journal")).to_contain_text("1 条记录")
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("入职后你才发现")
         expect(self.part("feedback-text")).to_contain_text("近两年")
         expect(self.part("journey-end")).to_be_visible()
         self.action("close-ending").click()
         expect(self.part("earned-pack")).to_contain_text("共 1 步。")
-        expect(self.part("journal")).to_contain_text("2 段已完成")
+        expect(self.part("journal")).to_contain_text("2 条记录")
 
     def test_short_pack_ending_keeps_alternatives_at_the_original_question(self):
         self.page.goto(PAGE)
@@ -558,8 +577,8 @@ class TrialTests(unittest.TestCase):
         related.get_by_role("button", name="找熟悉的朋友合伙，换出白天接送的时间").click()
         expect(self.part("question")).to_have_text("合开书馆后，早上能接送孩子了")
         expect(self.part("feedback-text")).to_contain_text("和朋友合做的书馆")
-        self.open_stage_menu()
-        expect(self.part("journal")).to_contain_text("1 段已完成")
+        self.open_records()
+        expect(self.part("journal")).to_contain_text("1 条记录")
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("和朋友合做的书馆")
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
@@ -614,7 +633,7 @@ class TrialTests(unittest.TestCase):
         self.expect_immersive_heading()
         expect(self.part("earned-pack")).to_contain_text("共 3 步。")
         expect(self.part("continuation")).to_have_count(0)
-        expect(self.part("journal")).to_contain_text("3 段已完成")
+        expect(self.part("journal")).to_contain_text("1 条记录")
         self.action("review-journey").click()
         expect(self.part("history").locator(":scope > li")).to_have_count(3)
         expect(self.part("history")).to_contain_text("离第二次高考还有一个月")
@@ -622,7 +641,7 @@ class TrialTests(unittest.TestCase):
         self.action("resume").click()
         self.quick("back").click()
         self.open_stage_menu()
-        expect(self.part("journal")).to_contain_text("3 段已完成")
+        expect(self.part("journal")).to_contain_text("1 条记录")
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
     def test_finished_experience_pack_stays_together_and_downloads_offline(self):
@@ -660,9 +679,8 @@ class TrialTests(unittest.TestCase):
         self.page.get_by_role("button", name="经验目录").click()
         self.open_entry("大学与深造", "collegeTime")
         self.page.reload()
-        self.open_stage_menu()
-        saved = self.part("archived-packs")
-        saved.locator(":scope > summary").click()
+        self.open_records()
+        saved = self.part("journal")
         saved.get_by_role("button", name="退学", exact=False).click()
         expect(saved.locator(".earned-pack .route-steps > li")).to_have_count(3)
         expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
@@ -689,9 +707,8 @@ class TrialTests(unittest.TestCase):
         expect(self.part("previous-outcome")).to_have_count(0)
 
         self.page.reload()
-        self.open_stage_menu()
-        saved = self.part("archived-packs")
-        saved.locator(":scope > summary").click()
+        self.open_records()
+        saved = self.part("journal")
         saved.get_by_role("button", name="继续参加研究所的面试", exact=False).click()
         expect(saved).to_contain_text("被北京大学录取")
         expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
@@ -728,7 +745,7 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         self.expect_scene_image("sendGraduateAwardHome")
         expect(self.part("ending-alternatives")).to_have_count(0)
-        self.quick("comparison").click()
+        self.open_drawer_section("comparison")
         expect(title).to_have_text(prototype)
         comparison = self.part("comparison-routes")
         expect(comparison).to_contain_text(send_home)
@@ -745,7 +762,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("previous-outcome")).to_have_count(0)
 
         self.page.reload()
-        self.quick("comparison").click()
+        self.open_drawer_section("comparison")
         expect(comparison).to_contain_text(send_home)
         expect(comparison).to_contain_text(prototype)
         expect(self.action("switch-route")).to_have_count(0)
@@ -965,9 +982,8 @@ class TrialTests(unittest.TestCase):
         expect(flow_map.locator(".flow-node--visited")).to_have_count(1)
         expect(flow_map.locator(".flow-map-edge--walked")).to_have_count(1)
         toggle_map.click()
-        self.open_stage_menu()
-        saved = self.part("archived-packs")
-        saved.locator(":scope > summary").click()
+        self.open_records()
+        saved = self.part("journal")
         saved.get_by_role("button", name="跟学姐去办手续，再去宿舍").click()
         expect(saved).to_contain_text("约半小时")
 
@@ -1166,8 +1182,8 @@ class TrialTests(unittest.TestCase):
         options.nth(1).click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("联系后来淡下去")
-        self.open_stage_menu()
-        expect(self.part("journal")).to_contain_text("2 段已完成")
+        self.open_records()
+        expect(self.part("journal")).to_contain_text("2 条记录")
         expect(self.part("continuation")).to_have_count(0)
 
     def test_single_track_shows_its_last_result_and_can_pause_earlier(self):
@@ -1232,7 +1248,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("老师已经退休")
         expect(self.part("continuation")).to_have_count(0)
         self.action("close-ending").click()
-        expect(self.part("journal")).to_contain_text("2 段已完成")
+        expect(self.part("journal")).to_contain_text("1 条记录")
 
     def test_old_family_trip_keeps_the_housing_choice_in_the_journal(self):
         self.page.goto(PAGE)
@@ -1248,9 +1264,9 @@ class TrialTests(unittest.TestCase):
         self.action("close-ending").click()
         expect(self.part("earned-pack")).to_contain_text("共 2 步。")
         self.page.reload()
-        self.quick("journal").click()
+        self.open_records()
         journal = self.part("journal")
-        journal.get_by_text("这几年，要不要在工作城市另安个家？", exact=True).click()
+        journal.get_by_role("button", name="这几年，要不要在工作城市另安个家？", exact=False).click()
         expect(journal.get_by_text("在工作城市买下小两居，让孩子住过来", exact=True)).to_be_visible()
 
     def test_obsolete_snapshot_opens_home(self):
@@ -1290,7 +1306,7 @@ class TrialTests(unittest.TestCase):
         self.action("close-ending").click()
         self.page.reload()
         self.open_tools()
-        expect(self.part("journal")).to_contain_text("1 段已完成")
+        expect(self.part("journal")).to_contain_text("1 条记录")
         self.part("comparison").locator("summary").click()
         self.action("switch-route").click()
         expect(self.part("question")).to_have_text("哪条路能回宿舍？")
@@ -1340,7 +1356,7 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         expect(self.part("feedback-text")).to_contain_text("五只小猫陆续被领走")
         self.page.reload()
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://m.thepaper.cn/newsDetail_forward_7672065"
         )
@@ -1350,7 +1366,7 @@ class TrialTests(unittest.TestCase):
         expect(alternatives.get_by_role("heading")).to_have_text("遇到还没断奶的小猫，自己留下还是找领养？")
         alternatives.get_by_role("button", name="接下小猫").click()
         expect(self.part("question")).to_contain_text("难产")
-        self.quick("comparison").click()
+        self.open_drawer_section("comparison")
         expect(self.part("comparison")).to_contain_text("五只小猫陆续被领走")
 
     def test_new_alternatives_show_their_own_outcomes_and_sources(self):
@@ -1404,7 +1420,7 @@ class TrialTests(unittest.TestCase):
                 self.choose(1)
                 self.page.reload()
                 expect(self.part("feedback-text")).to_contain_text(outcome)
-                self.quick("evidence").click()
+                self.open_drawer_section("step-evidence")
                 expect(self.part("step-links").get_by_role("link").first).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
@@ -1419,7 +1435,7 @@ class TrialTests(unittest.TestCase):
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("你仍没有工作")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://www.reddit.com/r/careerguidance/comments/1tymtel/unsure_if_i_should_reach_out_again_after/")
 
@@ -1433,7 +1449,7 @@ class TrialTests(unittest.TestCase):
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("有一段时间，你没有收到新的录用")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://www.askamanager.org/2022/08/open-thread-august-26-27-2022.html#comment-3985781")
 
@@ -1443,7 +1459,7 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("受访时你仍做工程工作")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link", name="还债后的回访")).to_have_attribute(
             "href", "https://sjb.qlwb.com.cn/qlwb/PDF/20230802/A16.pdf")
 
@@ -1455,7 +1471,7 @@ class TrialTests(unittest.TestCase):
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("你也回了娘家")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://news.qingdaonews.com/zhongguo/2014-01/24/content_10247201.htm")
 
@@ -1467,7 +1483,7 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("联系后来淡下去")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://www.reddit.com/r/Millennials/comments/1i8ziu4/comment/m8ykbni/")
 
@@ -1479,7 +1495,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("question")).to_contain_text("工作八年")
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("利物浦大学能源与电力系统硕士")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://www.sohu.com/a/666137572_121124020")
 
@@ -1493,7 +1509,7 @@ class TrialTests(unittest.TestCase):
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("妻子要用车的时候")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         links = self.part("step-links")
         expect(links.get_by_role("link", name="通勤 · 骑车接公交的 MMACH")).to_have_attribute(
             "href", "https://www.bikeforums.net/16394116-post3.html")
@@ -1511,7 +1527,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("context")).to_contain_text("中天门有下山的大巴")
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("坐车比接着走舒服")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://cniter.github.io/posts/abe58f8c.html")
         expect(self.part("next-stories")).to_have_count(0)
@@ -1521,10 +1537,10 @@ class TrialTests(unittest.TestCase):
         alternatives.get_by_role("button", name="步行下去").click()
         expect(self.part("ending-alternatives").get_by_role("button", name="步行下去")).to_have_count(0)
         self.page.reload()
-        self.quick("comparison").click()
+        self.open_drawer_section("comparison")
         expect(self.part("comparison-routes")).to_contain_text("坐车比接着走舒服")
-        saved = self.part("archived-packs")
-        saved.locator(":scope > summary").click()
+        self.open_records()
+        saved = self.part("journal")
         expect(saved.get_by_role("button", name="改乘大巴", exact=False)).to_be_visible()
 
     def test_next_game_can_follow_another_team_through_release(self):
@@ -1537,7 +1553,7 @@ class TrialTests(unittest.TestCase):
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("11 月 2 日推出正式版")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link", name="正式版发售公告")).to_have_attribute(
             "href", "https://www.focus-entmt.com/en/news/my-time-at-sandrock-full-release-is-now-live-with-multiplayer-on-pc")
 
@@ -1551,7 +1567,7 @@ class TrialTests(unittest.TestCase):
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("第二天就飞往杭州")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://m.thepaper.cn/newsDetail_forward_20382169")
 
@@ -1565,7 +1581,7 @@ class TrialTests(unittest.TestCase):
         option.click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("第一晚要用的东西终于拿到了")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href",
             "https://hqc.ujs.edu.cn/2025/czxx.jsp?b166995bc=10&b166995bt=241&urltype=tree.TreeTempUrl&wbtreeid=1332&b166995bp=3",
@@ -1708,7 +1724,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("question")).to_have_text("大部分旧物处理了，留下部分首饰")
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("一本记账的本子")
-        self.quick("evidence").click()
+        self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link", name="李晓梅")).to_have_attribute(
             "href", "https://m.bjnews.com.cn/detail/164926030514574.html")
 
@@ -2112,7 +2128,6 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-pack="campus"]').click()
         title = self.part("question")
         self.open_stage_menu()
-        self.part("tools").locator("summary").first.click()
         self.part("navigation").locator("summary").first.click()
         expect(self.action("back")).not_to_be_visible()
         expect(self.part("navigation")).to_contain_text("做出选择后")

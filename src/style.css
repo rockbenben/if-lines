@@ -388,6 +388,19 @@ body:has(#commute-if.is-playing) {
   background: var(--surface);
 }
 
+#commute-if .masthead-actions .masthead-records {
+  width: auto;
+  padding-inline: .55rem;
+  gap: .28rem;
+}
+
+.masthead-records-count {
+  font-size: .74rem;
+  font-weight: 650;
+  color: var(--accent);
+  line-height: 1;
+}
+
 #commute-if .masthead--playing .btn-icon {
   min-width: 38px;
   min-height: 38px;
@@ -1499,8 +1512,36 @@ details[open] > summary .drawer-chevron {
 
 .stage-drawer .quick-bar {
   margin-top: 0;
+  margin-bottom: .75rem;
   padding-top: 0;
   border-top: 0;
+}
+
+.drawer-tools {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  margin-bottom: .6rem;
+}
+
+.stage-drawer .tool-section {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.records-list {
+  margin-bottom: 0;
+}
+
+.record-trigger-title {
+  flex: 1 1 auto;
+}
+
+.record-trigger-meta {
+  flex: 0 0 auto;
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1511,17 +1552,6 @@ details[open] > summary .drawer-chevron {
     from { opacity: .6; transform: translateX(1.25rem); }
     to { opacity: 1; transform: translateX(0); }
   }
-}
-
-/* Home Dock (saved journals & packs when on directory) */
-#commute-if:not(.is-playing) .story-dock {
-  max-width: none;
-  margin: 1.25rem 0 0;
-  padding: 0;
-}
-
-.life-journal {
-  margin-block-end: 1rem;
 }
 
 .earned-pack {
@@ -1548,12 +1578,10 @@ details[open] > summary .drawer-chevron {
 }
 
 .earned-pack-trigger {
+  width: 100%;
+  justify-content: space-between;
   text-align: start;
   white-space: normal;
-}
-
-#commute-if:not(.is-playing) .life-journal {
-  max-width: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1880,29 +1908,6 @@ details[open] > summary .drawer-chevron {
 
 .flow-bead {
   fill: var(--surface);
-}
-
-.flow-droplet-pill {
-  position: absolute;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .3rem .72rem;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid currentColor;
-  color: var(--ink);
-  font-size: .8rem;
-  font-weight: 600;
-  box-shadow: var(--shadow-md);
-}
-
-.flow-droplet-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 @media (prefers-reduced-motion: reduce) {

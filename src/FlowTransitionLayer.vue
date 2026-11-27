@@ -26,15 +26,10 @@ const pathRef = ref<SVGPathElement>();
 const bedPathRef = ref<SVGPathElement>();
 const rippleRef = ref<HTMLElement>();
 const cardRef = ref<HTMLElement>();
-const pillRef = ref<HTMLElement>();
 
 let activeTimeline: gsap.core.Timeline | undefined;
 
 const atmosphere = computed(() => props.ghost ? sceneAtmosphere(props.ghost.sceneId, props.ghost.stage) : null);
-const shortChoice = computed(() => {
-  const label = props.ghost?.chosenLabel?.trim() ?? '';
-  return label.length > 20 ? `${label.slice(0, 19)}…` : label;
-});
 
 const originPoint = computed(() => ({
   x: Math.min(84, Math.max(16, props.ghost?.originX ?? 34)),
@@ -140,19 +135,6 @@ function playTransition() {
       0.54,
     );
   }
-
-  if (pillRef.value) {
-    tl.fromTo(
-      pillRef.value,
-      { opacity: 0, x: -20, y: 12, scale: 0.92 },
-      { opacity: 1, x: 24, y: -14, scale: 1, duration: 0.28, ease: 'power2.out' },
-      0.06,
-    ).to(
-      pillRef.value,
-      { opacity: 0, x: 96, y: -40, scale: 0.94, duration: 0.36, ease: 'power2.in' },
-      0.38,
-    );
-  }
 }
 
 watch(
@@ -221,15 +203,5 @@ onUnmounted(killTimeline);
       />
       <circle v-for="i in 5" :key="i" class="flow-bead" :r="6.2 - i * 0.7" :filter="`url(#flowGlow-${ghost.id})`" />
     </svg>
-
-    <div
-      v-if="shortChoice"
-      ref="pillRef"
-      class="flow-droplet-pill"
-      :style="{ left: `${Math.min(64, originPoint.x + 4)}%`, top: `${Math.max(24, originPoint.y - 12)}%` }"
-    >
-      <span class="flow-droplet-dot" />
-      <span>{{ shortChoice }}</span>
-    </div>
   </div>
 </template>

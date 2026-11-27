@@ -9,7 +9,6 @@ import {
   Ellipsis,
   GitBranch,
   GitCompareArrows,
-  History,
   Library,
   MapPin,
   Moon,
@@ -29,6 +28,7 @@ import FlowCanvasMap from './FlowCanvasMap.vue';
 import FlowRibbon from './FlowRibbon.vue';
 import FlowTransitionLayer, { type FlowGhost } from './FlowTransitionLayer.vue';
 import FluidBackdrop from './FluidBackdrop.vue';
+import RecordList, { type SavedRecord } from './RecordList.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
@@ -62,7 +62,6 @@ const packCompleted = computed(() => state.completed.slice(state.completed.findL
 const journeyPaths = computed(() => [...packCompleted.value.map(({ path }) => path), state.path]);
 const canvasPaths = computed(() => [...state.completed.map(({ path }) => path), state.path]);
 const replayVisits = computed(() => visitsFromPaths(canvasPaths.value));
-const archivedPackOpen = ref<number>();
 const activePack = ref<InstanceType<typeof ExperiencePack>>();
 const previousEnding = computed(() => {
   const previous = packCompleted.value.at(-1);
@@ -138,7 +137,7 @@ let flowTimer: number | undefined;
 
 const heading = ref<HTMLElement>();
 const stageDrawerOpen = ref(false);
-const toolsOpen = ref(false);
+const recordsDrawerOpen = ref(false);
 const stepEvidenceOpen = ref(false);
 const endingOpen = ref(false);
 const navigationOpen = ref(false);
@@ -250,15 +249,39 @@ function uniquePaths(paths: RoutePath[]) {
   return new Map(paths.map(path => [JSON.stringify(path), path]));
 }
 
-const journal = computed(() => Array.from(
-  uniquePaths([...state.archivedPaths, ...state.completed.map(({ path }) => path)]),
-  ([key, path]) => ({ key, title: scenes[path[0].jump!].title, steps: locate(path).steps }),
-));
-const savedPacks = computed(() => state.archivedJourneys.map(paths => {
-  const first = scenes[paths[0][0].jump!];
-  const ending = locate(paths.at(-1)!).steps.at(-1)!;
-  return { paths, label: first.title + ' · ' + actionLabel(ending.id, ending.pick) };
-}));
+const records = computed<SavedRecord[]>(() => {
+  const result: SavedRecord[] = [];
+  const covered = new Set<string>();
+  for (const paths of state.archivedJourneys) {
+    const first = scenes[paths[0]?.[0]?.jump ?? ''];
+    const ending = locate(paths.at(-1)!).steps.at(-1);
+    if (!first || !ending) continue;
+    const stepCount = paths.reduce((sum, path) => sum + locate(path).steps.length, 0);
+    result.push({
+      key: 'j:' + JSON.stringify(paths),
+      paths,
+      title: first.title,
+      endingLabel: actionLabel(ending.id, ending.pick),
+      stepCount,
+    });
+    for (const path of paths) covered.add(JSON.stringify(path));
+  }
+  for (const [key, path] of uniquePaths([...state.archivedPaths, ...state.completed.map(({ path }) => path)])) {
+    if (covered.has(key)) continue;
+    const steps = locate(path).steps;
+    const first = scenes[path[0]?.jump ?? ''];
+    const ending = steps.at(-1);
+    if (!first || !ending) continue;
+    result.push({
+      key: 'p:' + key,
+      paths: [path],
+      title: first.title,
+      endingLabel: actionLabel(ending.id, ending.pick),
+      stepCount: steps.length,
+    });
+  }
+  return result;
+});
 const playedScenes = computed(() => new Set([...packCompletedSteps.value, ...route.value.steps].map(step => step.id)));
 const currentPacks = computed(() => start.value ? packIdsForExperience(state.pack, start.value) : []);
 const nextInJourney = computed(() => {
@@ -390,18 +413,15 @@ const showAlternativeShortcut = computed(() => !state.closed && !endingAlternati
 const canStepBack = computed(() => !state.closed && Boolean(last.value || state.completed.length));
 const hasQuickActions = computed(() => playing.value && Boolean(
   canStepBack.value
-  || (evidenceStep.value && !state.closed)
-  || (atEnd.value && !state.closed && last.value)
   || showAlternativeShortcut.value
-  || hasComparison.value
-  || journal.value.length,
+  || (!state.closed && !atEnd.value && last.value)
+  || (state.pack && pack.value && pack.value.tracks.length > 1),
 ));
 
 function restoreState(snapshot: Parameters<typeof restore>[0]) {
   const restored = restore(snapshot);
   if (restored) {
     Object.assign(state, { ...restored, stage: restored.stage >= 0 ? restored.stage : state.stage });
-    toolsOpen.value = state.closed;
     endingOpen.value = state.closed;
     stageDrawerOpen.value = state.closed;
   }
@@ -417,9 +437,13 @@ function handleMediaChange(event: MediaQueryListEvent) {
 }
 
 function handleGlobalEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape' && playing.value && stageDrawerOpen.value && !canvasMapOpen.value) {
+  if (event.key !== 'Escape') return;
+  if (playing.value && stageDrawerOpen.value && !canvasMapOpen.value) {
     event.preventDefault();
     stageDrawerOpen.value = false;
+  } else if (!playing.value && recordsDrawerOpen.value) {
+    event.preventDefault();
+    recordsDrawerOpen.value = false;
   }
 }
 
@@ -499,13 +523,12 @@ function updateRoute() {
     if (state.lastRouteId === matching.id) state.lastRouteId = state.savedRoutes.at(-1)?.id ?? null;
   }
   stageDrawerOpen.value = state.closed;
-  toolsOpen.value = state.closed;
+  recordsDrawerOpen.value = false;
   stepEvidenceOpen.value = false;
   endingOpen.value = state.closed;
   navigationOpen.value = false;
   comparisonOpen.value = false;
   journalOpen.value = false;
-  archivedPackOpen.value = undefined;
   save(state);
   void nextTick(() => {
     if (!canvasMapOpen.value) heading.value?.focus({ preventScroll: true });
@@ -551,6 +574,7 @@ function startRoute(id: string | null, startId: string, pick?: number, keepJourn
   }
   previewPackId.value = null;
   browsingDirectory.value = false;
+  recordsDrawerOpen.value = false;
   canvasFocus.value = null;
   clearFlowMotion();
   state.pack = id;
@@ -574,6 +598,7 @@ function openPack(id: string) {
     return;
   }
   browsingDirectory.value = false;
+  recordsDrawerOpen.value = false;
   canvasMapOpen.value = false;
   clearFlowMotion();
   previewPackId.value = id;
@@ -588,13 +613,12 @@ function browseDirectory(open: boolean) {
   journalOpen.value = false;
   if (open) {
     stageDrawerOpen.value = false;
-    toolsOpen.value = false;
     stepEvidenceOpen.value = false;
     endingOpen.value = false;
     navigationOpen.value = false;
     comparisonOpen.value = false;
   } else {
-    toolsOpen.value = state.closed;
+    recordsDrawerOpen.value = false;
     endingOpen.value = state.closed;
     stageDrawerOpen.value = state.closed;
   }
@@ -781,6 +805,7 @@ function switchSavedProgress(id = lastSavedRoute.value?.id) {
   Object.assign(state, point.progress, { activeRouteId: point.id });
   previewPackId.value = null;
   browsingDirectory.value = false;
+  recordsDrawerOpen.value = false;
   canvasFocus.value = null;
   clearFlowMotion();
   updateRoute();
@@ -870,14 +895,9 @@ function otherPicks(step: Step) {
   return step.picks.filter(pick => pick !== step.pick);
 }
 
-function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey' | 'comparison' | 'journal') {
+function revealToolSection(section: 'try-alt' | 'journey') {
   stageDrawerOpen.value = true;
-  if (section !== 'journal') toolsOpen.value = true;
-  if (section === 'evidence') stepEvidenceOpen.value = true;
-  else if (section === 'ending') endingOpen.value = true;
-  else if (section === 'try-alt' || section === 'journey') navigationOpen.value = true;
-  else if (section === 'comparison') comparisonOpen.value = true;
-  else journalOpen.value = true;
+  navigationOpen.value = true;
 
   void nextTick(() => {
     if (section === 'try-alt' && latestForkStep.value) {
@@ -889,13 +909,8 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         return;
       }
     }
-    const target = section === 'evidence' ? stepEvidenceRef.value
-      : section === 'ending' ? endingRef.value
-      : section === 'journey' ? historyRef.value
-      : section === 'comparison' ? comparisonRef.value
-      : journalRef.value;
-    target?.querySelector('summary')?.focus({ preventScroll: true });
-    target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    historyRef.value?.querySelector('summary')?.focus({ preventScroll: true });
+    historyRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 }
 </script>
@@ -910,6 +925,12 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       <div class="masthead-actions">
         <button v-if="lastSavedRoute" class="btn btn-ghost masthead-resume" type="button"
           :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
+        <button v-if="records.length" class="btn-icon masthead-records" type="button" data-action="records"
+          :aria-label="'手记（' + records.length + ' 条记录）'" :title="'手记（' + records.length + ' 条记录）'"
+          :aria-expanded="recordsDrawerOpen" @click="recordsDrawerOpen = !recordsDrawerOpen">
+          <NotebookText :size="17" aria-hidden="true" />
+          <span class="masthead-records-count" aria-hidden="true">{{ records.length }}</span>
+        </button>
         <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
           :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
           <Sun v-if="isDark" :size="17" aria-hidden="true" />
@@ -964,7 +985,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           @open-map-at="openCanvasAt"
           @return-to-progress="switchSavedProgress"
         />
-        <button class="flow-ribbon-toggle flow-ribbon-more" type="button" data-action="stage-menu"
+        <button v-if="!canvasMapOpen" class="flow-ribbon-toggle flow-ribbon-more" type="button" data-action="stage-menu"
           aria-label="更多操作" title="更多操作" :aria-expanded="stageDrawerOpen"
           @click="stageDrawerOpen = !stageDrawerOpen">
           <Ellipsis :size="16" aria-hidden="true" />
@@ -1153,284 +1174,174 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         </div>
 
         <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">
-      <button v-if="canStepBack" class="quick-btn" type="button" data-quick="back" @click="back">
-        <Undo2 :size="15" aria-hidden="true" />
-        <span>退回上一幕</span>
-      </button>
-      <button v-if="showAlternativeShortcut" class="quick-btn quick-btn--accent" type="button"
-        data-quick="try-alt" @click="revealToolSection('try-alt')">
-        <GitBranch :size="15" aria-hidden="true" />
-        <span>试试另一种走法</span>
-      </button>
-      <button v-if="atEnd && !state.closed && last" class="quick-btn" type="button" data-quick="ending"
-        @click="revealToolSection('ending')">
-        <ScrollText :size="15" aria-hidden="true" />
-        <span>查看后续</span>
-      </button>
-      <button v-if="evidenceStep && !state.closed" class="quick-btn" type="button" data-quick="evidence"
-        @click="revealToolSection('evidence')">
-        <BookOpen :size="15" aria-hidden="true" />
-        <span>查看出处</span>
-      </button>
-      <button v-if="hasComparison" class="quick-btn quick-btn--warm" type="button" data-quick="comparison"
-        @click="revealToolSection('comparison')">
-        <GitCompareArrows :size="15" aria-hidden="true" />
-        <span>对照两条路线</span>
-      </button>
-      <button v-if="journal.length" class="quick-btn" type="button" data-quick="journal"
-        @click="revealToolSection('journal')">
-        <NotebookText :size="15" aria-hidden="true" />
-        <span>手记（{{ journal.length }}）</span>
-      </button>
-    </div>
-
-    <details v-if="playing" class="story-tools" data-part="tools" :open="toolsOpen"
-      @toggle="toolsOpen = ($event.currentTarget as HTMLDetailsElement).open">
-      <summary class="tools-summary">
-        <span class="tools-summary-label">
-          <History :size="16" aria-hidden="true" />
-          <span>回看与出处</span>
-        </span>
-        <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
-      </summary>
-      <div v-if="toolsOpen" class="tools-body">
-        <div v-if="(!state.closed && !atEnd && last) || (pack && pack.tracks.length > 1)" class="viz-row controls">
-          <button class="btn btn-ghost" type="button" data-action="finish"
-            v-if="!state.closed && !atEnd && last" @click="setClosed(true)">
+          <button v-if="canStepBack" class="quick-btn" type="button" data-quick="back" @click="back">
+            <Undo2 :size="15" aria-hidden="true" />
+            <span>退回上一幕</span>
+          </button>
+          <button v-if="showAlternativeShortcut" class="quick-btn quick-btn--accent" type="button"
+            data-quick="try-alt" @click="revealToolSection('try-alt')">
+            <GitBranch :size="15" aria-hidden="true" />
+            <span>试试另一种走法</span>
+          </button>
+          <button v-if="!state.closed && !atEnd && last" class="quick-btn" type="button" data-action="finish"
+            @click="setClosed(true)">
             <CirclePause :size="15" aria-hidden="true" />
             <span>在这里停一停</span>
           </button>
-          <button class="btn btn-ghost" type="button" data-action="pack" v-if="state.pack && pack && pack.tracks.length > 1"
+          <button v-if="state.pack && pack && pack.tracks.length > 1" class="quick-btn" type="button" data-action="pack"
             @click="openPack(state.pack)">
             <RotateCcw :size="15" aria-hidden="true" />
             <span>查看包内其他情境</span>
           </button>
         </div>
 
-        <details v-if="evidenceStep && !state.closed" ref="stepEvidenceRef" class="tool-section" data-part="step-evidence"
-          :open="stepEvidenceOpen" @toggle="stepEvidenceOpen = ($event.currentTarget as HTMLDetailsElement).open">
-          <summary>
-            <span class="tool-summary-title">
-              <BookOpen class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>这一步的出处</span>
-            </span>
-            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
-          </summary>
-          <div class="tool-content">
-            <SourceList data-part="step-links" :steps="[evidenceStep]" />
-          </div>
-        </details>
-
-        <details v-if="last && (state.closed || atEnd)" ref="endingRef"
-          :key="last.id + ':' + last.pick + ':' + state.closed" class="tool-section" data-part="ending"
-          :open="endingOpen" @toggle="endingOpen = ($event.currentTarget as HTMLDetailsElement).open">
-          <summary>
-            <span class="tool-summary-title">
-              <ScrollText class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>当事人的后续</span>
-            </span>
-            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
-          </summary>
-          <div class="tool-content">
-            <p v-for="[who, text] in endings" :key="who" class="ending-item">
-              <strong>{{ people[who][0] }}。</strong>{{ text }}
-            </p>
-          </div>
-        </details>
-
-        <details class="tool-section" data-part="navigation" :open="navigationOpen"
-          @toggle="navigationOpen = ($event.currentTarget as HTMLDetailsElement).open">
-          <summary>
-            <span class="tool-summary-title">
-              <Route class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>{{ finishedJourney ? '这段经历的行动' : '回看路线' }}</span>
-            </span>
-            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
-          </summary>
-          <div class="tool-content">
-            <ol ref="historyRef" class="route-steps" data-part="history" :hidden="!last">
-              <li v-for="(step, index) in reviewSteps" :key="index + ':' + step.id + ':' + step.pick">
-                <details>
-                  <summary>{{ scenes[step.id].title }}</summary>
-                  <p v-if="!index || step.who !== reviewSteps[index - 1].who" class="text-muted">{{ people[step.who][0] }}</p>
-                  <p class="text-muted step-action-label">{{ actionLabel(step.id, step.pick) }}</p>
-                  <p class="step-consequence">{{ step.consequence }}</p>
-                  <details>
-                    <summary>这一步的出处</summary>
-                    <SourceList :steps="[step]" />
-                  </details>
-                  <div v-if="!finishedJourney && step.picks.length > 1" class="viz-row">
-                    <ChoiceCard v-for="pick in otherPicks(step)" :key="pick" variant="choice"
-                      :label="'改选：' + actionLabel(step.id, pick)" :detail="choiceDetail(step.id, pick)"
-                      :handoff="stepHandoff(step, pick)"
-                      @click="switchChoice(step, index, pick)" />
-                  </div>
-                </details>
-              </li>
-            </ol>
-            <p v-if="!reviewSteps.length" class="text-muted">做出选择后，可以在这里回看这一段的行动和结果。</p>
-            <button class="btn btn-ghost" type="button" data-action="back" :hidden="!canStepBack" @click="back">
-              <Undo2 :size="15" aria-hidden="true" />
-              <span>退回上一幕</span>
-            </button>
-          </div>
-        </details>
-
-        <details v-if="hasComparison" ref="comparisonRef" class="tool-section" data-part="comparison"
-          :open="comparisonOpen" @toggle="comparisonOpen = ($event.currentTarget as HTMLDetailsElement).open">
-          <summary>
-            <span class="tool-summary-title">
-              <GitCompareArrows class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>路线对照</span>
-            </span>
-            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
-          </summary>
-          <div class="tool-content">
-            <h3 data-part="fork-title">{{ comparisonTitle }}</h3>
-            <div class="route-comparison" data-part="comparison-routes">
-              <section v-for="alternate in comparedRoutes" :key="alternate.label" class="comparison-col">
-                <h4>{{ alternate.label }}</h4>
-                <ol v-if="alternate.played.length" class="route-steps">
-                  <li v-for="(step, index) in alternate.played" :key="step.id">
-                    <strong>{{ actionLabel(step.id, step.pick) }}</strong>
-                    <div v-if="alternate.label !== people[step.who][0] && (!index || step.who !== alternate.played[index - 1].who)"
-                      class="text-muted">{{ people[step.who][0] }}</div>
-                    <p>{{ step.consequence }}</p>
-                  </li>
-                </ol>
-                <p v-if="alternate.status" class="text-muted">{{ alternate.status }}</p>
-              </section>
+        <section v-if="playing" class="drawer-tools" data-part="tools">
+          <details v-if="evidenceStep && !state.closed" ref="stepEvidenceRef" class="tool-section" data-part="step-evidence"
+            :open="stepEvidenceOpen" @toggle="stepEvidenceOpen = ($event.currentTarget as HTMLDetailsElement).open">
+            <summary>
+              <span class="tool-summary-title">
+                <BookOpen class="tool-summary-icon" :size="15" aria-hidden="true" />
+                <span>这一步的出处</span>
+              </span>
+              <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
+            </summary>
+            <div class="tool-content">
+              <SourceList data-part="step-links" :steps="[evidenceStep]" />
             </div>
-            <button v-if="state.alternateRoute" class="btn btn-soft" type="button" data-action="switch-route" @click="switchRoute">
-              <GitCompareArrows :size="15" aria-hidden="true" />
-              <span>切到另一条路线</span>
-            </button>
-          </div>
-        </details>
+          </details>
 
-        <details v-if="last" class="tool-section" data-part="evidence">
-          <summary>
-            <span class="tool-summary-title">
-              <Library class="tool-summary-icon" :size="15" aria-hidden="true" />
-              <span>本段全部出处</span>
-            </span>
-            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
-          </summary>
-          <div class="tool-content">
-            <SourceList data-part="links" :steps="route.steps" />
-          </div>
-        </details>
-      </div>
-    </details>
+          <details v-if="last && (state.closed || atEnd)" ref="endingRef"
+            :key="last.id + ':' + last.pick + ':' + state.closed" class="tool-section" data-part="ending"
+            :open="endingOpen" @toggle="endingOpen = ($event.currentTarget as HTMLDetailsElement).open">
+            <summary>
+              <span class="tool-summary-title">
+                <ScrollText class="tool-summary-icon" :size="15" aria-hidden="true" />
+                <span>当事人的后续</span>
+              </span>
+              <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
+            </summary>
+            <div class="tool-content">
+              <p v-for="[who, text] in endings" :key="who" class="ending-item">
+                <strong>{{ people[who][0] }}。</strong>{{ text }}
+              </p>
+            </div>
+          </details>
 
-    <details v-if="journal.length" ref="journalRef" class="story-tools life-journal" data-part="journal"
-      :open="journalOpen" @toggle="journalOpen = ($event.currentTarget as HTMLDetailsElement).open">
-      <summary class="tools-summary">
-        <span class="tools-summary-label">
-          <NotebookText :size="16" aria-hidden="true" />
-          <span>人生手记（{{ journal.length }} 段已完成）</span>
-        </span>
-        <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
-      </summary>
-      <div v-if="journalOpen" class="tools-body">
-        <ol class="route-steps">
-          <li v-for="{ key, title, steps } in journal" :key="key">
-            <details>
-              <summary>{{ title }}</summary>
-              <ol class="route-steps">
-                <li v-for="step in steps" :key="step.id">
-                  <strong>{{ actionLabel(step.id, step.pick) }}</strong>
-                  <p class="text-muted">{{ people[step.who][0] }}</p>
-                  <p>{{ step.consequence }}</p>
+          <details class="tool-section" data-part="navigation" :open="navigationOpen"
+            @toggle="navigationOpen = ($event.currentTarget as HTMLDetailsElement).open">
+            <summary>
+              <span class="tool-summary-title">
+                <Route class="tool-summary-icon" :size="15" aria-hidden="true" />
+                <span>{{ finishedJourney ? '这段经历的行动' : '回看路线' }}</span>
+              </span>
+              <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
+            </summary>
+            <div class="tool-content">
+              <ol ref="historyRef" class="route-steps" data-part="history" :hidden="!last">
+                <li v-for="(step, index) in reviewSteps" :key="index + ':' + step.id + ':' + step.pick">
                   <details>
-                    <summary>这一步的出处</summary>
-                    <SourceList :steps="[step]" />
-                  </details>
-                </li>
-              </ol>
-            </details>
-          </li>
-        </ol>
-      </div>
-    </details>
-
-    <details v-if="savedPacks.length" class="story-tools life-journal" data-part="archived-packs"
-      @toggle="($event.currentTarget as HTMLDetailsElement).open || (archivedPackOpen = undefined)">
-      <summary class="tools-summary">
-        <span class="tools-summary-label">
-          <BookMarked :size="16" aria-hidden="true" />
-          <span>已保存的经验包（{{ savedPacks.length }}）</span>
-        </span>
-        <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
-      </summary>
-      <div class="tools-body">
-        <ol class="route-steps">
-          <li v-for="({ paths, label }, index) in savedPacks" :key="index">
-            <button type="button" class="btn btn-ghost earned-pack-trigger" :aria-expanded="archivedPackOpen === index"
-              @click="archivedPackOpen = archivedPackOpen === index ? undefined : index">
-              {{ label }}
-            </button>
-            <ExperiencePack v-if="archivedPackOpen === index" :paths="paths" />
-          </li>
-        </ol>
-      </div>
-    </details>
-      </div>
-    </aside>
-
-    <div v-if="!playing && (journal.length || savedPacks.length)" class="story-dock">
-      <details v-if="journal.length" class="story-tools life-journal" data-part="journal">
-        <summary class="tools-summary">
-          <span class="tools-summary-label">
-            <NotebookText :size="16" aria-hidden="true" />
-            <span>人生手记（{{ journal.length }} 段已完成）</span>
-          </span>
-          <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
-        </summary>
-        <div class="tools-body">
-          <ol class="route-steps">
-            <li v-for="{ key, title, steps } in journal" :key="key">
-              <details>
-                <summary>{{ title }}</summary>
-                <ol class="route-steps">
-                  <li v-for="step in steps" :key="step.id">
-                    <strong>{{ actionLabel(step.id, step.pick) }}</strong>
-                    <p class="text-muted">{{ people[step.who][0] }}</p>
-                    <p>{{ step.consequence }}</p>
+                    <summary>{{ scenes[step.id].title }}</summary>
+                    <p v-if="!index || step.who !== reviewSteps[index - 1].who" class="text-muted">{{ people[step.who][0] }}</p>
+                    <p class="text-muted step-action-label">{{ actionLabel(step.id, step.pick) }}</p>
+                    <p class="step-consequence">{{ step.consequence }}</p>
                     <details>
                       <summary>这一步的出处</summary>
                       <SourceList :steps="[step]" />
                     </details>
-                  </li>
-                </ol>
-              </details>
-            </li>
-          </ol>
-        </div>
-      </details>
-
-      <details v-if="savedPacks.length" class="story-tools life-journal" data-part="archived-packs"
-        @toggle="($event.currentTarget as HTMLDetailsElement).open || (archivedPackOpen = undefined)">
-        <summary class="tools-summary">
-          <span class="tools-summary-label">
-            <BookMarked :size="16" aria-hidden="true" />
-            <span>已保存的经验包（{{ savedPacks.length }}）</span>
-          </span>
-          <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
-        </summary>
-        <div class="tools-body">
-          <ol class="route-steps">
-            <li v-for="({ paths, label }, index) in savedPacks" :key="index">
-              <button type="button" class="btn btn-ghost earned-pack-trigger" :aria-expanded="archivedPackOpen === index"
-                @click="archivedPackOpen = archivedPackOpen === index ? undefined : index">
-                {{ label }}
+                    <div v-if="!finishedJourney && step.picks.length > 1" class="viz-row">
+                      <ChoiceCard v-for="pick in otherPicks(step)" :key="pick" variant="choice"
+                        :label="'改选：' + actionLabel(step.id, pick)" :detail="choiceDetail(step.id, pick)"
+                        :handoff="stepHandoff(step, pick)"
+                        @click="switchChoice(step, index, pick)" />
+                    </div>
+                  </details>
+                </li>
+              </ol>
+              <p v-if="!reviewSteps.length" class="text-muted">做出选择后，可以在这里回看这一段的行动和结果。</p>
+              <button class="btn btn-ghost" type="button" data-action="back" :hidden="!canStepBack" @click="back">
+                <Undo2 :size="15" aria-hidden="true" />
+                <span>退回上一幕</span>
               </button>
-              <ExperiencePack v-if="archivedPackOpen === index" :paths="paths" />
-            </li>
-          </ol>
+            </div>
+          </details>
+
+          <details v-if="hasComparison" ref="comparisonRef" class="tool-section" data-part="comparison"
+            :open="comparisonOpen" @toggle="comparisonOpen = ($event.currentTarget as HTMLDetailsElement).open">
+            <summary>
+              <span class="tool-summary-title">
+                <GitCompareArrows class="tool-summary-icon" :size="15" aria-hidden="true" />
+                <span>路线对照</span>
+              </span>
+              <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
+            </summary>
+            <div class="tool-content">
+              <h3 data-part="fork-title">{{ comparisonTitle }}</h3>
+              <div class="route-comparison" data-part="comparison-routes">
+                <section v-for="alternate in comparedRoutes" :key="alternate.label" class="comparison-col">
+                  <h4>{{ alternate.label }}</h4>
+                  <ol v-if="alternate.played.length" class="route-steps">
+                    <li v-for="(step, index) in alternate.played" :key="step.id">
+                      <strong>{{ actionLabel(step.id, step.pick) }}</strong>
+                      <div v-if="alternate.label !== people[step.who][0] && (!index || step.who !== alternate.played[index - 1].who)"
+                        class="text-muted">{{ people[step.who][0] }}</div>
+                      <p>{{ step.consequence }}</p>
+                    </li>
+                  </ol>
+                  <p v-if="alternate.status" class="text-muted">{{ alternate.status }}</p>
+                </section>
+              </div>
+              <button v-if="state.alternateRoute" class="btn btn-soft" type="button" data-action="switch-route" @click="switchRoute">
+                <GitCompareArrows :size="15" aria-hidden="true" />
+                <span>切到另一条路线</span>
+              </button>
+            </div>
+          </details>
+
+          <details v-if="last" class="tool-section" data-part="evidence">
+            <summary>
+              <span class="tool-summary-title">
+                <Library class="tool-summary-icon" :size="15" aria-hidden="true" />
+                <span>本段全部出处</span>
+              </span>
+              <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
+            </summary>
+            <div class="tool-content">
+              <SourceList data-part="links" :steps="route.steps" />
+            </div>
+          </details>
+        </section>
+
+        <details v-if="records.length" ref="journalRef" class="tool-section" data-part="journal"
+          :open="journalOpen" @toggle="journalOpen = ($event.currentTarget as HTMLDetailsElement).open">
+          <summary>
+            <span class="tool-summary-title">
+              <NotebookText class="tool-summary-icon" :size="15" aria-hidden="true" />
+              <span>手记（{{ records.length }} 条记录）</span>
+            </span>
+            <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
+          </summary>
+          <div v-if="journalOpen" class="tool-content">
+            <RecordList :records="records" />
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <div v-if="!playing && recordsDrawerOpen && records.length" class="stage-drawer-backdrop" @click="recordsDrawerOpen = false" />
+    <aside v-if="!playing && recordsDrawerOpen && records.length" class="stage-drawer" data-part="records-drawer"
+      role="dialog" aria-label="手记">
+      <header class="stage-drawer-header">
+        <h3>手记（{{ records.length }} 条记录）</h3>
+        <button class="btn-icon" type="button" aria-label="关闭手记" @click="recordsDrawerOpen = false">
+          <X :size="18" aria-hidden="true" />
+        </button>
+      </header>
+      <div class="stage-drawer-body">
+        <div data-part="journal">
+          <RecordList :records="records" />
         </div>
-      </details>
-    </div>
+      </div>
+    </aside>
 
     <Directory :hidden="!home" @pack="openPack" @scene="startRoute(null, $event)" />
   </main>
