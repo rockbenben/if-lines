@@ -851,7 +851,7 @@ class TrialTests(unittest.TestCase):
     def test_pickup_and_debt_chapters_follow_the_selected_action(self):
         cases = (
             ("童年与小学", "pickupSchool", (0, 0), "金华，一所小学的托管五点半结束", "下午五点五十"),
-            ("童年与小学", "pickupSchool", (1,), "一户双职工家庭的孩子五年级转了学", "继续晚上接孩子回家"),
+            ("童年与小学", "pickupSchool", (1,), "小艺五月就上了社区晚托班", "白沙社区党群服务中心"),
             ("安家与两地生活", "debt", (1,), "一位重新有了收入的上班族还欠着近五万元", "欠款还没清完"),
         )
         for stage, scene, selections, opening, result in cases:
