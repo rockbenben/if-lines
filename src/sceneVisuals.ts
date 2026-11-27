@@ -740,6 +740,101 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '一名研究生坐在桌前，拿着奖金材料，手边放着手机和一本合起的本子。',
     focalPoint: '50% 25%',
   },
+  signPublisher: {
+    file: 'signPublisher',
+    alt: '一名独立开发者坐在桌前查看待签文件，电脑放在一旁。',
+    focalPoint: '47% 25%',
+  },
+  releaseSeveredSteel: {
+    file: 'releaseSeveredSteel',
+    alt: '转为全职的开发者坐在桌前，键盘旁是准备发售的工作记录。',
+    focalPoint: '49% 25%',
+  },
+  reusePrototypeForEchoPointNova: {
+    file: 'reusePrototypeForEchoPointNova',
+    alt: '一名开发者坐在桌前，面前摆着表现原型地形的纸块和几张待办纸。',
+    focalPoint: '50% 25%',
+  },
+  launchGame: {
+    file: 'launchGame',
+    alt: '临近发售，小团队坐在桌边核对发布安排，电脑和纸质清单都放在手边。',
+    focalPoint: '48% 25%',
+  },
+  learnGame: {
+    file: 'learnGame',
+    alt: '下班后，业余开发者坐到桌前，电脑旁摆着手机和一本入门资料。',
+    focalPoint: '47% 25%',
+  },
+  switchToUnityAfterDelisting: {
+    file: 'switchToUnityAfterDelisting',
+    alt: '一名开发者在桌前对照旧手机和新的学习资料。',
+    focalPoint: '50% 25%',
+  },
+  portGame: {
+    file: 'portGame',
+    alt: '开发者坐在桌边，手机和一台电脑放在一起，面前是几张准备讨论的草图。',
+    focalPoint: '49% 25%',
+  },
+  waitRelist: {
+    file: 'waitRelist',
+    alt: '旧作下架后，开发者坐在桌前，手边并排放着旧作记录和新作的本子。',
+    focalPoint: '39% 25%',
+  },
+  relistGame: {
+    file: 'relistGame',
+    alt: '一名开发者停下手里的工作，看着手机上刚收到的回复。',
+    focalPoint: '50% 25%',
+  },
+  launchOutage: {
+    file: 'launchOutage',
+    alt: '暴雪夜里，开发者坐在没有开灯的屋内，电脑已经熄屏。',
+    focalPoint: '54% 25%',
+  },
+  patchAfterEastshadeLaunch: {
+    file: 'patchAfterEastshadeLaunch',
+    alt: '恢复供电后，开发者在桌前比较两份测试记录，准备修正字体问题。',
+    focalPoint: '50% 25%',
+  },
+  launchUpdate: {
+    file: 'launchUpdate',
+    alt: '首作发布后，小团队坐在桌边查看需要接手的更新事项。',
+    focalPoint: '38% 25%',
+  },
+  publishNextGameAlone: {
+    file: 'publishNextGameAlone',
+    alt: '一名开发者坐在电脑前，把两份发行准备资料摊在桌上。',
+    focalPoint: '50% 25%',
+  },
+  maintainGameAfterSale: {
+    file: 'maintainGameAfterSale',
+    alt: '下班后，开发者在家里打开新作的维护本，旧作资料也在手边。',
+    focalPoint: '50% 25%',
+  },
+  leave: {
+    file: 'leave',
+    alt: '一名上班族下班后坐在家中书桌前，手边放着自己的项目笔记。',
+    focalPoint: '50% 25%',
+  },
+  tryModel: {
+    file: 'tryModel',
+    alt: '一名学员站在培训教室外，手里拿着笔记和出行资料。',
+    focalPoint: '50% 25%',
+  },
+  startBrand: {
+    file: 'startBrand',
+    alt: '一名年轻母亲坐在家中桌边，放着面料小样和孩子的杯子。',
+    focalPoint: '50% 25%',
+  },
+  runway: {
+    file: 'runway',
+    alt: '一名创作者在家中的小桌前看着房租账本和未写完的稿纸。',
+    focalPoint: '50% 25%',
+  },
+  publish: {
+    file: 'publish',
+    alt: '一名开发者看着手机和电脑，桌上摊开了新平台的准备资料。',
+    focalPoint: '50% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
