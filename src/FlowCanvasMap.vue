@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import gsap from 'gsap';
-import { ArrowRight, Crosshair, Focus, GitBranch, GitCompareArrows, ZoomIn, ZoomOut } from 'lucide-vue-next';
+import { ArrowRight, Check, Crosshair, Focus, GitBranch, GitCompareArrows, X, ZoomIn, ZoomOut } from 'lucide-vue-next';
 import SceneImage from './SceneImage.vue';
-import { people, scenes } from './data.ts';
+import SourceList from './SourceList.vue';
+import { comparisonNotes, people, scenes } from './data.ts';
 import { entryById } from './directory.ts';
-import { actionLabel, locate } from './routes.ts';
+import { actionLabel, choiceDetail, locate, narrativeForScene } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import type { AlternateRoute, Step } from './types.ts';
 
@@ -22,6 +23,7 @@ const props = defineProps<{
   currentSceneId: string | null;
   currentTitle: string;
   currentChoices: ChoicePreview[];
+  currentPicks: number[];
   routeFocus: { index: number } | null;
   alternateRoute: AlternateRoute | null;
   atEnd: boolean;
@@ -50,7 +52,15 @@ interface CanvasNode {
   routeIndex?: number;
   actionPick?: number;
   branchTarget?: { step: Step; index: number; pick: number };
-  isAlternateTrigger?: boolean;
+  review?: ReviewTarget;
+}
+
+interface ReviewTarget {
+  id: string;
+  picks: number[];
+  previous?: Step;
+  startsSegment: boolean;
+  step?: Step;
 }
 
 interface CanvasEdge {
@@ -68,6 +78,8 @@ const PAD_X = 72;
 const PAD_Y = 72;
 
 const viewportRef = ref<HTMLElement>();
+const reviewDialog = ref<HTMLDialogElement>();
+const reviewing = ref<CanvasNode>();
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const dragging = ref(false);
 let dragStartX = 0;
@@ -84,6 +96,24 @@ function makeEdgePath(fromX: number, fromY: number, toX: number, toY: number): s
   const dx = Math.max(44, (toX - fromX) * 0.52);
   return `M ${fromX} ${fromY} C ${fromX + dx} ${fromY}, ${toX - dx} ${toY}, ${toX} ${toY}`;
 }
+
+function reviewForStep(step: Step, previous?: Step): ReviewTarget {
+  return { id: step.id, picks: step.picks, step, previous, startsSegment: step.position === 1 };
+}
+
+const review = computed(() => {
+  const target = reviewing.value?.review;
+  if (!target) return null;
+  const { id, picks, previous, startsSegment, step } = target;
+  const scene = scenes[id];
+  return {
+    title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
+    paragraphs: narrativeForScene(id, previous, startsSegment).trim().split(/\n+/),
+    note: picks.length > 1 ? comparisonNotes[id] : undefined,
+    choices: picks.map(pick => ({ pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick) })),
+    step,
+  };
+});
 
 const graph = computed(() => {
   const nodes: CanvasNode[] = [];
@@ -121,6 +151,7 @@ const graph = computed(() => {
       key: `walked-${idx}-${step.id}`,
       kind: 'visited',
       routeIndex: idx,
+      review: reviewForStep(step, allWalked[idx - 1]),
       x,
       y,
       sceneId: step.id,
@@ -185,11 +216,18 @@ const graph = computed(() => {
   const activeStage = entryById.get(activeSceneId)?.stage;
   const activeAtmo = sceneAtmosphere(activeSceneId, activeStage);
   const activeScene = activeSceneId ? scenes[activeSceneId] : undefined;
+  const last = allWalked.at(-1);
+  const activeReview = props.atEnd && last
+    ? reviewForStep(last, allWalked.at(-2))
+    : activeScene ? {
+      id: activeSceneId, picks: props.currentPicks, previous: last, startsSegment: !props.currentSteps.length,
+    } : undefined;
 
   nodes.push({
     key: `current-${activeSceneId}`,
     kind: 'current',
     routeIndex: allWalked.length,
+    review: activeReview,
     x: activeX,
     y: activeY,
     sceneId: activeSceneId,
@@ -211,14 +249,17 @@ const graph = computed(() => {
     });
   }
 
-  if (props.alternateRoute) {
-    const altSteps = locate(props.alternateRoute.path).steps.slice(props.alternateRoute.fork);
+  const alternateRoute = props.alternateRoute;
+  if (alternateRoute) {
+    const alternateSteps = locate(alternateRoute.path).steps;
+    const altSteps = alternateSteps.slice(alternateRoute.fork);
     if (altSteps.length) {
-      const forkAbsIdx = Math.max(0, completedCount + props.alternateRoute.fork - 1);
+      const forkAbsIdx = Math.max(0, completedCount + alternateRoute.fork - 1);
       const anchor = spineSlots[forkAbsIdx];
       let prevAltX = anchor ? anchor.x : activeX;
       let prevAltY = anchor ? anchor.y : activeY;
       altSteps.forEach((step, idx) => {
+        const previous = alternateSteps[alternateRoute.fork + idx - 1] ?? props.completedSteps.at(-1);
         const col = (anchor ? forkAbsIdx + 1 : activeCol + 1) + idx;
         const row = reserveSlot(col, -1);
         const ax = PAD_X + col * (NODE_W + COL_GAP);
@@ -229,6 +270,7 @@ const graph = computed(() => {
         nodes.push({
           key: `alt-${idx}-${step.id}`,
           kind: 'alternate',
+          review: reviewForStep(step, previous),
           x: ax,
           y: ay,
           sceneId: step.id,
@@ -238,7 +280,6 @@ const graph = computed(() => {
           hasArtwork: Boolean(getSceneArtwork(step.id)),
           atmoStyle: atmo.style,
           atmoPaths: atmo.paths,
-          isAlternateTrigger: true,
         });
         edges.push({
           key: `alt-edge-${idx}`,
@@ -408,22 +449,25 @@ function onPointerUp(event: PointerEvent) {
 }
 
 function handleNodeClick(node: CanvasNode) {
-  if (node.kind === 'current') {
-    emit('close');
+  if (node.review) {
+    reviewing.value = node;
+    void nextTick(() => reviewDialog.value?.showModal());
   } else if (node.kind === 'choice' && node.actionPick !== undefined) {
     emit('choose', node.actionPick);
   } else if (node.kind === 'branch' && node.branchTarget) {
     emit('branch', node.branchTarget.step, node.branchTarget.index, node.branchTarget.pick);
-  } else if (node.kind === 'alternate' && node.isAlternateTrigger) {
-    emit('switch-route');
   }
 }
 
 function handleEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && !reviewDialog.value?.open) {
     event.preventDefault();
     emit('close');
   }
+}
+
+function clearReview() {
+  if (!reviewDialog.value?.open) reviewing.value = undefined;
 }
 
 onMounted(() => {
@@ -481,7 +525,7 @@ watch(
           class="flow-node"
           :class="[`flow-node--${node.kind}`, { 'flow-node--located': locatedNode?.key === node.key }]"
           :style="{ left: `${node.x}px`, top: `${node.y}px` }"
-          :disabled="node.kind === 'visited'"
+          :aria-haspopup="node.review ? 'dialog' : undefined"
           @click="handleNodeClick(node)"
         >
           <div class="flow-node-visual" :style="node.atmoStyle">
@@ -508,7 +552,7 @@ watch(
       <div class="flow-map-hud">
         <div class="flow-map-hint">
           <GitBranch :size="14" aria-hidden="true" />
-          <span>点击分支或下一步即可流入</span>
+          <span>点路线节点回看，点分支试走</span>
         </div>
         <div class="flow-map-controls">
           <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
@@ -529,5 +573,47 @@ watch(
         </div>
       </div>
     </div>
+    <dialog ref="reviewDialog" class="flow-review" data-part="scene-review"
+      aria-labelledby="flow-review-title" @close="clearReview">
+      <template v-if="review">
+        <header class="flow-review-header">
+          <h2 id="flow-review-title">{{ review.title }}</h2>
+          <button type="button" class="btn-icon" aria-label="关闭回看" autofocus @click="reviewDialog?.close()">
+            <X :size="18" aria-hidden="true" />
+          </button>
+        </header>
+        <div data-part="scene-review-context">
+          <p v-for="(paragraph, index) in review.paragraphs" :key="index">{{ paragraph }}</p>
+        </div>
+        <section>
+          <h3>当时的选项</h3>
+          <p v-if="review.note" class="text-muted">{{ review.note }}</p>
+          <ul class="flow-review-choices" data-part="scene-review-choices">
+            <li v-for="option in review.choices" :key="option.pick"
+              :class="{ 'flow-review-choice--chosen': option.pick === review.step?.pick }">
+              <strong>{{ option.label }}</strong>
+              <span v-if="option.pick === review.step?.pick" class="flow-review-picked">
+                <Check :size="14" aria-hidden="true" />
+                <span>当时选了这项</span>
+              </span>
+              <p v-if="option.detail" class="text-muted">{{ option.detail }}</p>
+            </li>
+          </ul>
+        </section>
+        <section v-if="review.step" class="flow-review-result" data-part="scene-review-result">
+          <h3>结果</h3>
+          <p>{{ review.step.consequence }}</p>
+          <details>
+            <summary>出处</summary>
+            <SourceList :steps="[review.step]" />
+          </details>
+        </section>
+        <footer class="flow-review-actions">
+          <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
+            @click="emit('switch-route')">切到这条路线</button>
+          <button type="button" class="btn btn-soft" @click="emit('close')">回到当前进度</button>
+        </footer>
+      </template>
+    </dialog>
   </section>
 </template>

@@ -29,10 +29,9 @@ import FlowTransitionLayer, { type FlowGhost } from './FlowTransitionLayer.vue';
 import FluidBackdrop from './FluidBackdrop.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
-import { continuationContexts } from './continuationContexts.ts';
-import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
+import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
-import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, storyRoute } from './routes.ts';
+import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, storyRoute } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { Playthrough, RoutePath, Step } from './types.ts';
@@ -97,6 +96,11 @@ function openCanvasAt(index: number) {
 function toggleCanvasMap() {
   canvasFocus.value = null;
   canvasMapOpen.value = !canvasMapOpen.value;
+}
+
+function closeCanvasMap() {
+  canvasMapOpen.value = false;
+  void nextTick(() => heading.value?.focus({ preventScroll: true }));
 }
 const flowGhost = ref<FlowGhost | null>(null);
 const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 'flow-enter-branch'>('');
@@ -165,16 +169,9 @@ const comparisonNote = computed(() => route.value.id && route.value.picks.length
 
 const chapterCut = computed(() => Boolean(previousEnding.value && !samePersonBridge.value && state.path.length === 1));
 
-const context = computed(() => {
-  const { id, following } = route.value;
-  if (!id) return '';
-  if (chapterCut.value && scene.value?.chapterOpening) return scene.value.chapterOpening;
-  const previous = carryover.value;
-  const opening = ((following || previous) && followupContexts[id]) || scene.value?.text || '';
-  return previous
-    ? continuationContexts[previous.id + ':' + previous.pick] ?? [previous.consequence, opening].join('\n')
-    : opening;
-});
+const context = computed(() => route.value.id
+  ? narrativeForScene(route.value.id, last.value ?? previousEnding.value, !last.value)
+  : '');
 
 const hideStoryTitle = computed(() => atEnd.value ? !resultCaption.value
   : !state.closed && Boolean(context.value && scene.value?.guidedTitle) && route.value.picks.length === 1);
@@ -806,11 +803,12 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :current-scene-id="activeVisualSceneId"
           :current-title="canvasTitle"
           :current-choices="choices"
+          :current-picks="route.picks"
           :route-focus="canvasFocus"
           :alternate-route="state.alternateRoute"
           :at-end="atEnd"
           :closed="state.closed"
-          @close="canvasMapOpen = false"
+          @close="closeCanvasMap"
           @choose="choose"
           @branch="switchChoice"
           @switch-route="switchRoute"

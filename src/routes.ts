@@ -1,4 +1,5 @@
-import { choiceConditions, scenes } from './data.ts';
+import { continuationContexts } from './continuationContexts.ts';
+import { choiceConditions, followupContexts, scenes } from './data.ts';
 import type { RoutePath, Scene, Step } from './types.ts';
 
 export function choicePerson(scene: Scene, pick: number) {
@@ -15,6 +16,15 @@ export function afterEndScene(id: string, pick: number) {
   const scene = scenes[id];
   const next = scene.afterEnd?.[pick];
   return next && scene.choices[pick][1] === null && scenes[next]?.who === choicePerson(scene, pick) ? next : null;
+}
+
+export function narrativeForScene(id: string, previous?: Step, startsSegment = false) {
+  const scene = scenes[id];
+  if (!previous) return scene.text;
+  const opening = followupContexts[id] ?? scene.text;
+  if (!startsSegment) return opening;
+  if (afterEndScene(previous.id, previous.pick) !== id) return scene.chapterOpening ?? scene.text;
+  return continuationContexts[previous.id + ':' + previous.pick] ?? [previous.consequence, opening].join('\n');
 }
 
 export function eligiblePicks(id: string | null, who: string | null, previousId: string | null) {
