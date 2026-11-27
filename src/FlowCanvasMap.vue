@@ -79,14 +79,16 @@ interface CanvasEdge {
   d: string;
   kind: 'walked' | 'branch' | 'upcoming' | 'alternate' | 'saved';
   label?: string;
+  visitIndex?: number;
 }
 
 const NODE_W = 236;
-const NODE_H = 144;
+const NODE_H = 204;
 const COL_GAP = 64;
 const ROW_GAP = 32;
 const PAD_X = 72;
 const PAD_Y = 72;
+const REPLAY_INTERVAL = 2200;
 
 const viewportRef = ref<HTMLElement>();
 const dockRef = ref<HTMLElement>();
@@ -95,6 +97,10 @@ const reviewing = ref<CanvasNode>();
 const focusedRouteIndex = ref(props.routeFocus?.index);
 const showingHistory = ref(!props.routeFocus && !props.savedProgress && props.hasEarlierJourneys);
 const replayIndex = ref<number>();
+const playbackIndex = ref<number>();
+const playingReplay = ref(false);
+const replayToggle = ref<HTMLButtonElement>();
+let replayTimer: number | undefined;
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const dragging = ref(false);
 let dragStartX = 0;
@@ -476,6 +482,7 @@ const historyGraph = computed(() => {
     const preceding = nodes.at(-1);
     if (preceding) edges.push({
       key: `record-edge-${index}`, kind: 'walked',
+      visitIndex: index,
       d: makeEdgePath(preceding.x + NODE_W, rowY + NODE_H / 2, x, rowY + NODE_H / 2),
     });
     nodes.push({
@@ -581,6 +588,7 @@ function focusCard(node = contextNode.value, immediate = false) {
 }
 
 function showOverview() {
+  pauseReplay();
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!rect?.width || !rect.height) return;
   const targetZoom = overviewZoom(rect);
@@ -590,6 +598,7 @@ function showOverview() {
 }
 
 function locateStart() {
+  endReplay();
   if (showingHistory.value) {
     replayIndex.value = historyGraph.value.nodes[0]?.visitIndex;
     focusCard();
@@ -622,6 +631,7 @@ function locateProgress(node: CanvasNode) {
 }
 
 function adjustZoom(delta: number) {
+  pauseReplay();
   const vp = viewportRef.value;
   if (!vp) return;
   const rect = vp.getBoundingClientRect();
@@ -643,6 +653,7 @@ function handleWheel(event: WheelEvent) {
 
 function onPointerDown(event: PointerEvent) {
   if ((event.target as HTMLElement).closest('button')) return;
+  pauseReplay();
   gsap.killTweensOf(camera);
   dragging.value = true;
   dragStartX = event.clientX;
@@ -672,7 +683,11 @@ function handleNodeClick(node: CanvasNode) {
   } else if (resumesProgress(node)) {
     emit('close');
   } else if (node.review) {
-    if (node.visitIndex !== undefined) replayIndex.value = node.visitIndex;
+    if (node.visitIndex !== undefined) {
+      pauseReplay();
+      replayIndex.value = node.visitIndex;
+      if (playbackIndex.value !== undefined) playbackIndex.value = node.visitIndex;
+    }
     reviewing.value = node;
     void nextTick(() => reviewDialog.value?.showModal());
   } else if (node.kind === 'choice' && node.actionPick !== undefined) {
@@ -685,10 +700,69 @@ function handleNodeClick(node: CanvasNode) {
 }
 
 function showHistory(enabled: boolean) {
+  endReplay();
   showingHistory.value = enabled;
   focusedRouteIndex.value = undefined;
   replayIndex.value = undefined;
   void nextTick(() => focusCard());
+}
+
+function pauseReplay() {
+  window.clearTimeout(replayTimer);
+  replayTimer = undefined;
+  playingReplay.value = false;
+}
+
+function endReplay() {
+  pauseReplay();
+  playbackIndex.value = undefined;
+}
+
+function showPlaybackFrame(index: number, immediate = false) {
+  playbackIndex.value = replayIndex.value = index;
+  void nextTick(() => {
+    if (playbackIndex.value === index) focusCard(undefined, immediate);
+  });
+}
+
+function scheduleReplay() {
+  replayTimer = window.setTimeout(() => {
+    const index = playbackIndex.value;
+    if (index === undefined || index + 1 >= props.visits.length) {
+      pauseReplay();
+      return;
+    }
+    showPlaybackFrame(index + 1);
+    scheduleReplay();
+  }, REPLAY_INTERVAL);
+}
+
+function startReplay() {
+  if (!props.visits.length) return;
+  endReplay();
+  showingHistory.value = true;
+  focusedRouteIndex.value = undefined;
+  playingReplay.value = true;
+  showPlaybackFrame(0, true);
+  scheduleReplay();
+  void nextTick(() => replayToggle.value?.focus({ preventScroll: true }));
+}
+
+function toggleReplay() {
+  if (playingReplay.value) {
+    pauseReplay();
+  } else if (playbackIndex.value === undefined || playbackIndex.value + 1 >= props.visits.length) {
+    startReplay();
+  } else {
+    focusCard();
+    playingReplay.value = true;
+    scheduleReplay();
+  }
+}
+
+function exitReplay() {
+  showHistory(true);
+  void nextTick(() => replayToggle.value?.focus({ preventScroll: true }));
 }
 
 function replayVisit(index: number) {
@@ -697,6 +771,7 @@ function replayVisit(index: number) {
   if (!node) return;
   showingHistory.value = true;
   replayIndex.value = node.visitIndex;
+  if (playbackIndex.value !== undefined) playbackIndex.value = index;
   reviewing.value = node;
   void nextTick(() => {
     focusCard(node);
@@ -708,7 +783,8 @@ function replayVisit(index: number) {
 function handleEscape(event: KeyboardEvent) {
   if (event.key === 'Escape' && !reviewDialog.value?.open) {
     event.preventDefault();
-    emit('close');
+    if (playbackIndex.value !== undefined) exitReplay();
+    else emit('close');
   }
 }
 
@@ -722,6 +798,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  pauseReplay();
   gsap.killTweensOf(camera);
   window.removeEventListener('keydown', handleEscape);
 });
@@ -730,6 +807,7 @@ watch(
   () => [props.routeFocus, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length,
     props.hasEarlierJourneys, props.visits.length] as const,
   ([focus, , , , hasEarlier], [, , , , hadEarlier]) => {
+    endReplay();
     if (focus) showingHistory.value = false;
     else if (hasEarlier && !hadEarlier && !props.savedProgress) showingHistory.value = true;
     focusedRouteIndex.value = props.routeFocus?.index;
@@ -756,14 +834,23 @@ watch(
         :style="{
           width: `${graph.width}px`,
           height: `${graph.height}px`,
+          '--flow-card-height': `${NODE_H}px`,
+          '--flow-card-width': `${NODE_W}px`,
           transform: `translate(${camera.panX}px, ${camera.panY}px) scale(${camera.zoom})`,
         }"
       >
         <svg class="flow-map-edges" :width="graph.width" :height="graph.height" aria-hidden="true">
-          <g v-for="edge in graph.edges" :key="edge.key" :class="`flow-map-edge flow-map-edge--${edge.kind}`">
+          <g v-for="edge in graph.edges" :key="edge.key" class="flow-map-edge"
+            :class="[
+              `flow-map-edge--${edge.kind}`,
+              {
+                'flow-map-edge--replay-pending': playbackIndex !== undefined && (edge.visitIndex ?? Infinity) > playbackIndex,
+                'flow-map-edge--replay-arrival': playbackIndex !== undefined && edge.visitIndex === playbackIndex,
+              },
+            ]">
             <path class="flow-map-edge-bed" :d="edge.d" />
-            <path class="flow-map-edge-line" :d="edge.d" />
-            <circle class="flow-map-particle" r="3.2">
+            <path class="flow-map-edge-line" :d="edge.d" :pathLength="edge.visitIndex !== undefined ? 1 : undefined" />
+            <circle v-if="playbackIndex === undefined" class="flow-map-particle" r="3.2">
               <animateMotion :dur="edge.kind === 'walked' ? '2.4s' : '3.1s'" repeatCount="indefinite" :path="edge.d" />
             </circle>
           </g>
@@ -774,22 +861,28 @@ watch(
           :key="node.key"
           type="button"
           class="flow-node"
-          :class="[`flow-node--${node.kind}`, { 'flow-node--located': locatedNode?.key === node.key }]"
+          :class="[
+            `flow-node--${node.kind}`,
+            {
+              'flow-node--located': playbackIndex === undefined && locatedNode?.key === node.key,
+              'flow-node--replay-current': playbackIndex !== undefined && node.visitIndex === playbackIndex,
+              'flow-node--replay-pending': playbackIndex !== undefined && (node.visitIndex ?? Infinity) > playbackIndex,
+            },
+          ]"
           :style="{ left: `${node.x}px`, top: `${node.y}px` }"
+          :aria-current="playbackIndex !== undefined && node.visitIndex === playbackIndex ? 'step' : undefined"
+          :disabled="playbackIndex !== undefined && node.visitIndex === undefined"
           :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
             : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
           :aria-haspopup="node.review && !resumesProgress(node) ? 'dialog' : undefined"
           @click="handleNodeClick(node)"
         >
           <div class="flow-node-visual" :style="node.atmoStyle">
+            <svg class="flow-node-contours" viewBox="0 0 1280 440" preserveAspectRatio="none" aria-hidden="true">
+              <path v-for="(d, idx) in node.atmoPaths" :key="idx" :d="d" />
+            </svg>
             <SceneImage v-if="node.hasArtwork" :scene-id="node.sceneId" mode="thumb" />
-            <div v-else class="flow-node-atmo">
-              <svg class="flow-node-contours" viewBox="0 0 1280 440" preserveAspectRatio="none" aria-hidden="true">
-                <path v-for="(d, idx) in node.atmoPaths" :key="idx" :d="d" />
-              </svg>
-              <span v-if="node.sceneId" class="flow-node-slot">插画位 · {{ node.sceneId }}</span>
-            </div>
-            <span v-if="node.badge" class="flow-node-badge">{{ node.badge }}</span>
+            <span v-if="node.badge && playbackIndex === undefined" class="flow-node-badge">{{ node.badge }}</span>
           </div>
           <div class="flow-node-body">
             <strong class="flow-node-title">{{ node.title }}</strong>
@@ -803,7 +896,8 @@ watch(
       </div>
 
       <div ref="dockRef" class="flow-map-dock">
-        <nav v-if="contextNode && (previousNode || nextNodes.length)" class="flow-map-nearby" aria-label="相邻情境">
+        <nav v-if="playbackIndex === undefined && contextNode && (previousNode || nextNodes.length)"
+          class="flow-map-nearby" aria-label="相邻情境">
           <button v-if="previousNode" type="button" class="flow-map-scene-link" @click="locateScene(previousNode)">
             <span>上一幕</span>
             <strong>{{ previousNode.title }}</strong>
@@ -837,10 +931,17 @@ watch(
             </button>
           </div>
         </nav>
-        <div v-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
+        <nav v-if="playbackIndex !== undefined" class="flow-map-hud flow-map-history-controls" aria-label="动态回播">
+          <button ref="replayToggle" type="button" class="flow-map-btn" @click="toggleReplay">
+            {{ playingReplay ? '暂停' : playbackIndex + 1 < visits.length ? '继续回播' : '从头回播' }}
+          </button>
+          <span class="flow-map-zoom" role="status">{{ playbackIndex + 1 }} / {{ visits.length }}</span>
+          <button type="button" class="flow-map-btn" @click="exitReplay">结束回播</button>
+        </nav>
+        <div v-else-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
           <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
           <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">试玩顺序</button>
-          <button type="button" class="flow-map-btn" @click="replayVisit(0)">从头回播</button>
+          <button ref="replayToggle" type="button" class="flow-map-btn" @click="startReplay">从头回播</button>
         </div>
         <div class="flow-map-hud">
           <div class="flow-map-hint">

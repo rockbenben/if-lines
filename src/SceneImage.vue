@@ -61,6 +61,8 @@ watch(() => props.sceneId, () => {
 }
 
 .scene-image--thumb {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   border-radius: inherit;
@@ -73,6 +75,10 @@ watch(() => props.sceneId, () => {
   object-fit: cover;
   object-position: var(--scene-focal, center 25%);
   background: transparent;
+}
+
+.scene-image--thumb img {
+  object-position: center;
 }
 
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
