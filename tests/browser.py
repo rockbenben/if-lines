@@ -1135,7 +1135,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("question")).to_contain_text("校园论坛接单")
         self.part("options").get_by_role("button", name="发帖子，接第一批排版和表格的小单").click()
         expect(self.part("options").get_by_role("button")).to_have_count(0)
-        expect(self.part("feedback-text")).to_contain_text("第一周一共接了七单")
+        expect(self.part("feedback-text")).to_contain_text("大二时月收入三千多元")
 
     def test_partial_host_restores_local_state(self):
         self.page.add_init_script("window.openai = {};")
