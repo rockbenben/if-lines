@@ -1874,6 +1874,15 @@ details[open] > summary .drawer-chevron {
   fill: #fce0bc;
 }
 
+.flow-map-edge--saved .flow-map-edge-bed,
+.flow-map-edge--saved .flow-map-edge-line {
+  stroke: #a7b2fc;
+}
+
+.flow-map-edge--saved .flow-map-particle {
+  fill: #d3d9ff;
+}
+
 .flow-map-edge--branch .flow-map-edge-line,
 .flow-map-edge--upcoming .flow-map-edge-line {
   stroke-dasharray: 6 6;
@@ -2112,6 +2121,20 @@ details[open] > summary .drawer-chevron {
   border-color: #e9b16e;
 }
 
+.flow-node--saved {
+  border-color: rgba(167, 178, 252, 0.55);
+}
+
+.flow-node--resume {
+  border: 2px solid #a7b2fc;
+  box-shadow: 0 0 0 4px rgba(167, 178, 252, 0.22), 0 14px 32px -10px rgba(0, 0, 0, 0.65);
+}
+
+.flow-node--saved:not(:disabled):hover,
+.flow-node--resume:not(:disabled):hover {
+  border-color: #c5ccff;
+}
+
 .flow-node--choice {
   border-style: dashed;
   border-color: rgba(124, 222, 209, 0.45);
@@ -2173,6 +2196,11 @@ details[open] > summary .drawer-chevron {
 .flow-node--current .flow-node-badge {
   background: #67cfc2;
   color: #0b1b1a;
+}
+
+.flow-node--resume .flow-node-badge {
+  background: #a7b2fc;
+  color: #141931;
 }
 
 .flow-node--branch .flow-node-badge,

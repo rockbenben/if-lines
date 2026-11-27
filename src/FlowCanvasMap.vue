@@ -8,7 +8,7 @@ import { comparisonNotes, people, scenes } from './data.ts';
 import { entryById } from './directory.ts';
 import { actionLabel, choiceDetail, choicePerson, locate, narrativeForScene } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
-import type { AlternateRoute, Step } from './types.ts';
+import type { AlternateRoute, JourneyProgress, Step } from './types.ts';
 
 interface ChoicePreview {
   pick: number;
@@ -26,6 +26,8 @@ const props = defineProps<{
   currentPicks: number[];
   routeFocus: { index: number } | null;
   alternateRoute: AlternateRoute | null;
+  savedProgress: JourneyProgress | null;
+  replaying: boolean;
   atEnd: boolean;
   closed: boolean;
 }>();
@@ -36,11 +38,12 @@ const emit = defineEmits<{
   branch: [step: Step, index: number, pick: number];
   'switch-route': [];
   rewind: [index: number, onAlternate: boolean];
+  'resume-saved': [];
 }>();
 
 interface CanvasNode {
   key: string;
-  kind: 'visited' | 'current' | 'branch' | 'choice' | 'alternate';
+  kind: 'visited' | 'current' | 'branch' | 'choice' | 'alternate' | 'saved' | 'resume';
   x: number;
   y: number;
   sceneId: string;
@@ -68,7 +71,7 @@ interface ReviewTarget {
 interface CanvasEdge {
   key: string;
   d: string;
-  kind: 'walked' | 'branch' | 'upcoming' | 'alternate';
+  kind: 'walked' | 'branch' | 'upcoming' | 'alternate' | 'saved';
   label?: string;
 }
 
@@ -100,7 +103,7 @@ function makeEdgePath(fromX: number, fromY: number, toX: number, toY: number): s
   return `M ${fromX} ${fromY} C ${fromX + dx} ${fromY}, ${toX - dx} ${toY}, ${toX} ${toY}`;
 }
 
-function reviewForStep(step: Step, previous: Step | undefined, rewindIndex: number): ReviewTarget {
+function reviewForStep(step: Step, previous: Step | undefined, rewindIndex?: number): ReviewTarget {
   return { id: step.id, picks: step.picks, step, previous, rewindIndex, startsSegment: step.position === 1 };
 }
 
@@ -245,8 +248,8 @@ const graph = computed(() => {
     y: activeY,
     sceneId: activeSceneId,
     title: props.currentTitle || activeScene?.title || '当前节点',
-    subtitle: props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
-    badge: props.atEnd ? '落点' : '当前画面',
+    subtitle: props.savedProgress ? '继续试玩' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
+    badge: props.savedProgress ? (props.replaying ? '新路线' : '原路线') : props.atEnd ? '落点' : '当前画面',
     hasArtwork: Boolean(getSceneArtwork(activeSceneId)),
     atmoStyle: activeAtmo.style,
     atmoPaths: activeAtmo.paths,
@@ -346,6 +349,67 @@ const graph = computed(() => {
     maxCol = Math.max(maxCol, col);
   }
 
+  const saved = props.savedProgress;
+  if (saved) {
+    const savedRoute = locate(saved.path);
+    const savedSteps = [...saved.completed.flatMap(segment => locate(segment.path).steps), ...savedRoute.steps];
+    const ending = savedRoute.steps.at(-1);
+    const endpoint = savedRoute.id ?? ending?.id;
+    if (endpoint) {
+      let shared = 0;
+      while (shared < Math.min(allWalked.length, savedSteps.length)) {
+        const walked = allWalked[shared];
+        const parked = savedSteps[shared];
+        if (walked.id !== parked.id || walked.pick !== parked.pick || walked.position !== parked.position) break;
+        shared++;
+      }
+
+      const startId = savedSteps[0]?.id ?? endpoint;
+      const sharesStart = startId === (allWalked[0]?.id ?? activeSceneId);
+      let previous: { x: number; y: number } | undefined = spineSlots[shared - 1];
+      let startCol = shared;
+      if (!previous && sharesStart) {
+        previous = spineSlots[0] ?? { x: activeX, y: activeY };
+        startCol = 1;
+      }
+      const rowY = Math.max(...nodes.map(node => node.y), 0) + NODE_H + ROW_GAP;
+      const parkedLabel = props.replaying ? '原路线' : '新路线';
+      const scene = scenes[endpoint];
+      const endpointTitle = savedRoute.id
+        ? (savedRoute.picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title
+        : ending && (scene.resultTitles?.[ending.pick] ?? scene.closingTitle ?? actionLabel(endpoint, ending.pick));
+      const tail: (Step | undefined)[] = [...savedSteps.slice(shared), undefined];
+      tail.forEach((step, index) => {
+        const id = step?.id ?? endpoint;
+        const target = scenes[id];
+        const col = startCol + index;
+        const x = PAD_X + col * (NODE_W + COL_GAP);
+        const atmo = sceneAtmosphere(id, entryById.get(id)?.stage);
+        nodes.push({
+          key: `saved-${index}-${id}`,
+          kind: step ? 'saved' : 'resume',
+          x, y: rowY, sceneId: id,
+          title: step ? target.play?.title ?? target.title : endpointTitle ?? target.title,
+          subtitle: step ? trimText(actionLabel(id, step.pick), 24) : '继续试玩',
+          badge: step ? undefined : parkedLabel,
+          review: step ? reviewForStep(step, savedSteps[shared + index - 1]) : undefined,
+          hasArtwork: Boolean(getSceneArtwork(id)),
+          atmoStyle: atmo.style,
+          atmoPaths: atmo.paths,
+        });
+        if (previous) {
+          edges.push({
+            key: `saved-edge-${index}`,
+            kind: 'saved',
+            d: makeEdgePath(previous.x + NODE_W, previous.y + NODE_H / 2, x, rowY + NODE_H / 2),
+          });
+        }
+        previous = { x, y: rowY };
+        maxCol = Math.max(maxCol, col);
+      });
+    }
+  }
+
   const minY = Math.min(...nodes.map(n => n.y), 0) - PAD_Y;
   const maxY = Math.max(...nodes.map(n => n.y + NODE_H), NODE_H) + PAD_Y;
   const shiftY = -minY;
@@ -367,6 +431,11 @@ const locatedNode = computed(() => {
   const index = focusedRouteIndex.value;
   return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
 });
+
+function resumesProgress(node: CanvasNode) {
+  return node.kind === 'resume'
+    || (node.kind === 'current' && Boolean(props.savedProgress) && locatedNode.value?.key !== node.key);
+}
 
 function overviewZoom(rect: DOMRect) {
   return Math.min(
@@ -469,7 +538,11 @@ function onPointerUp(event: PointerEvent) {
 }
 
 function handleNodeClick(node: CanvasNode) {
-  if (node.review) {
+  if (node.kind === 'resume') {
+    emit('resume-saved');
+  } else if (resumesProgress(node)) {
+    emit('close');
+  } else if (node.review) {
     reviewing.value = node;
     void nextTick(() => reviewDialog.value?.showModal());
   } else if (node.kind === 'choice' && node.actionPick !== undefined) {
@@ -491,7 +564,7 @@ function clearReview() {
 }
 
 onMounted(() => {
-  void nextTick(() => fitCanvas(true, true));
+  void nextTick(() => fitCanvas(!props.savedProgress || Boolean(props.routeFocus), true));
   window.addEventListener('keydown', handleEscape);
 });
 
@@ -546,7 +619,8 @@ watch(
           class="flow-node"
           :class="[`flow-node--${node.kind}`, { 'flow-node--located': locatedNode?.key === node.key }]"
           :style="{ left: `${node.x}px`, top: `${node.y}px` }"
-          :aria-haspopup="node.review ? 'dialog' : undefined"
+          :aria-label="resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
+          :aria-haspopup="node.review && !resumesProgress(node) ? 'dialog' : undefined"
           @click="handleNodeClick(node)"
         >
           <div class="flow-node-visual" :style="node.atmoStyle">
@@ -573,7 +647,7 @@ watch(
       <div class="flow-map-hud">
         <div class="flow-map-hint">
           <GitBranch :size="14" aria-hidden="true" />
-          <span>点路线节点回看，点分支试走</span>
+          <span>{{ savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
         </div>
         <div class="flow-map-controls">
           <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
@@ -640,6 +714,8 @@ watch(
           </ul>
         </section>
         <footer class="flow-review-actions">
+          <button v-if="reviewing?.kind === 'saved'" type="button" class="btn btn-primary"
+            @click="emit('resume-saved')">继续这条路线</button>
           <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
             @click="emit('switch-route')">切到这条路线</button>
           <button type="button" class="btn btn-soft" @click="emit('close')">回到当前进度</button>

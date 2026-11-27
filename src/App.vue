@@ -34,14 +34,15 @@ import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperi
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, storyRoute } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
-import type { Experience, Playthrough, RoutePath, Step } from './types.ts';
+import type { Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
 
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
 
 const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
-  archivedJourneys: [], returnPoint: null,
+  archivedJourneys: [], returnPoint: null, replaying: false,
 });
+const resumeLabel = computed(() => state.replaying ? '回到原进度' : '继续新路线');
 const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
 const start = computed(() => state.path[0]?.jump);
@@ -550,6 +551,10 @@ function copyExperience({ path, pack, alternateRoute }: Experience): Experience 
   };
 }
 
+function captureProgress(): JourneyProgress {
+  return { ...copyExperience(state), closed: state.closed, completed: state.completed.map(copyExperience) };
+}
+
 function rewindToChoice(index: number, onAlternate: boolean) {
   const alternate = onAlternate ? state.alternateRoute : null;
   if (onAlternate && !alternate) return;
@@ -573,11 +578,8 @@ function rewindToChoice(index: number, onAlternate: boolean) {
   if (locate(prefix).id !== step.id) return;
 
   if (!state.returnPoint) {
-    state.returnPoint = {
-      ...copyExperience(state),
-      closed: state.closed,
-      completed: state.completed.map(copyExperience),
-    };
+    state.returnPoint = captureProgress();
+    state.replaying = true;
   }
   state.completed = state.completed.slice(0, segment);
   state.path = prefix;
@@ -589,11 +591,12 @@ function rewindToChoice(index: number, onAlternate: boolean) {
   updateRoute();
 }
 
-function returnToOriginalProgress() {
+function switchSavedProgress() {
   const point = state.returnPoint;
   if (!point) return;
   if (atEnd.value && !nextInJourney.value) saveFinishedJourney();
-  Object.assign(state, point, { returnPoint: null });
+  const returnPoint = state.path.length ? captureProgress() : null;
+  Object.assign(state, point, { returnPoint, replaying: returnPoint !== null && !state.replaying });
   previewPackId.value = null;
   browsingDirectory.value = false;
   canvasMapOpen.value = false;
@@ -694,7 +697,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       </div>
       <div class="masthead-actions">
         <button v-if="state.returnPoint && !playing" class="btn btn-ghost" type="button"
-          @click="returnToOriginalProgress">回到原进度</button>
+          @click="switchSavedProgress">{{ resumeLabel }}</button>
         <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
           :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
           <Sun v-if="isDark" :size="17" aria-hidden="true" />
@@ -740,10 +743,10 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :at-end="atEnd"
           :map-open="canvasMapOpen"
           :has-alternate="Boolean(state.alternateRoute)"
-          :has-return-point="Boolean(state.returnPoint)"
+          :resume-label="state.returnPoint ? resumeLabel : undefined"
           @toggle-map="toggleCanvasMap"
           @open-map-at="openCanvasAt"
-          @return-to-progress="returnToOriginalProgress"
+          @return-to-progress="switchSavedProgress"
         />
       </div>
 
@@ -869,6 +872,8 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :current-picks="route.picks"
           :route-focus="canvasFocus"
           :alternate-route="state.alternateRoute"
+          :saved-progress="state.returnPoint"
+          :replaying="state.replaying"
           :at-end="atEnd"
           :closed="state.closed"
           @close="closeCanvasMap"
@@ -876,6 +881,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           @branch="switchChoice"
           @switch-route="switchRoute"
           @rewind="rewindToChoice"
+          @resume-saved="switchSavedProgress"
         />
 
         <button v-if="!canvasMapOpen" type="button" class="stage-dock-cue" @click="scrollToDock">

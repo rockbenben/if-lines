@@ -1644,7 +1644,7 @@ class TrialTests(unittest.TestCase):
         review.get_by_role("button", name="切到这条路线").click()
         expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
 
-    def test_rewind_reopens_an_earlier_choice_and_can_restore_original_progress(self):
+    def test_rewind_keeps_both_routes_resumable_on_the_canvas(self):
         self.page.set_viewport_size({"width": 320, "height": 844})
         self.page.emulate_media(reduced_motion="reduce")
         self.page.goto(PAGE)
@@ -1673,6 +1673,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(title).to_have_text("出了站，怎么去学校？")
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        replayed = self.page.evaluate(read_progress, STORAGE_KEY)
 
         self.page.reload()
         expect(title).to_have_text("出了站，怎么去学校？")
@@ -1682,7 +1683,34 @@ class TrialTests(unittest.TestCase):
         expect(title).to_have_text("和新同学坐到一桌")
         expect(self.part("feedback-text")).to_contain_text("你们一起吃了饭")
         self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), original)
-        expect(original_button).to_have_count(0)
+        expect(self.page.get_by_role("button", name="继续新路线", exact=True)).to_be_visible()
+
+        self.page.reload()
+        expect(title).to_have_text("和新同学坐到一桌")
+        toggle_map = self.page.locator('[data-canvas-action="toggle-map"]')
+        flow_map = self.page.locator('[data-canvas="map"]')
+        toggle_map.click()
+        expect(flow_map.get_by_role("button", name="继续原路线 · 和新同学坐到一桌")).to_be_in_viewport()
+        parked = flow_map.get_by_role("button", name="继续新路线 · 出了站，怎么去学校？")
+        expect(parked).to_be_in_viewport()
+        expect(flow_map.locator(".flow-map-edge--saved").first).to_be_visible()
+        parked.click()
+        expect(flow_map).to_have_count(0)
+        expect(title).to_have_text("出了站，怎么去学校？")
+        self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), replayed)
+
+        self.choose(0)
+        updated_title = title.inner_text()
+        self.assertNotEqual(updated_title, "出了站，怎么去学校？")
+        updated = self.page.evaluate(read_progress, STORAGE_KEY)
+        toggle_map.click()
+        flow_map.get_by_role("button", name="继续原路线 · 和新同学坐到一桌").click()
+        self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), original)
+
+        toggle_map.click()
+        flow_map.get_by_role("button", name=f"继续新路线 · {updated_title}").click()
+        expect(title).to_have_text(updated_title)
+        self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), updated)
 
     def test_rewind_from_a_result_reopens_that_decision_before_the_action(self):
         self.page.emulate_media(reduced_motion="reduce")

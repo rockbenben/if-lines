@@ -20,6 +20,7 @@ interface Snapshot {
     archivedPaths?: RoutePath[];
     archivedJourneys?: RoutePath[][];
     returnPoint?: JourneyProgress | null;
+    replaying?: boolean;
     playerChoices?: true;
     collegeTimeIncludesGameReset?: true;
     includesGameEngineSwitch?: true;
@@ -43,11 +44,13 @@ export function widgetHost() {
 }
 
 export function save(state: Playthrough) {
-  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint } = state;
+  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys,
+    returnPoint, replaying } = state;
   const snapshot: Snapshot = {
     modelContent: { start: path[0]?.jump ?? null, choices: locate(path).steps.map(step => step.label), closed },
     privateContent: { version: storageVersion, path, pack, closed, stageName: entryGroups[stage][0],
-      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint, playerChoices: true, collegeTimeIncludesGameReset: true,
+      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint, replaying,
+      playerChoices: true, collegeTimeIncludesGameReset: true,
       includesGameEngineSwitch: true },
   };
   const serialized = JSON.stringify(snapshot);
@@ -198,7 +201,9 @@ export function restore(snapshot?: Snapshot) {
       }
     }
   }
-  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint };
+  // Earlier saves only kept a return point while the new route was active.
+  const replaying = returnPoint !== null && saved.replaying !== false;
+  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint, replaying };
 }
 
 export function snapshotFromEvent(event: Event) {

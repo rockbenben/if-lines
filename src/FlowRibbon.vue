@@ -11,7 +11,7 @@ const props = defineProps<{
   atEnd: boolean;
   mapOpen: boolean;
   hasAlternate: boolean;
-  hasReturnPoint: boolean;
+  resumeLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -81,10 +81,10 @@ watch(
 
     <div class="flow-ribbon-actions">
       <span v-if="mapOpen && hasAlternate" class="flow-ribbon-branch-badge" title="正在对照两条路线">双线对照</span>
-      <button v-if="hasReturnPoint" type="button" class="flow-ribbon-toggle"
+      <button v-if="resumeLabel" type="button" class="flow-ribbon-toggle"
         @click="emit('return-to-progress')">
         <Undo2 :size="14" aria-hidden="true" />
-        <span>回到原进度</span>
+        <span>{{ resumeLabel }}</span>
       </button>
       <button
         type="button"

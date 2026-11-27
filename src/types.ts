@@ -67,4 +67,5 @@ export interface Playthrough extends JourneyProgress {
   archivedPaths: RoutePath[];
   archivedJourneys: RoutePath[][];
   returnPoint: JourneyProgress | null;
+  replaying: boolean;
 }
