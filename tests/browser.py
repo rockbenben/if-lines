@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -231,6 +232,71 @@ class TrialTests(unittest.TestCase):
         self.part("comparison").locator("summary").click()
         self.action("switch-route").click()
         expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
+
+    def test_new_outcomes_reveal_in_segments_and_can_be_skipped(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.emulate_media(reduced_motion="no-preference")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        now = datetime.now(timezone.utc)
+        self.page.clock.install(time=now)
+        self.page.clock.pause_at(now + timedelta(seconds=10))
+
+        feedback = self.part("feedback-text")
+        skip = self.page.get_by_role("button", name="显示全部", exact=True)
+        self.part("options").get_by_role("button").first.dispatch_event("click")
+        expect(skip).to_be_visible()
+        expect(feedback).to_be_empty()
+        self.page.clock.run_for(249)
+        expect(feedback).to_be_empty()
+        self.page.clock.run_for(1)
+        expect(feedback).to_have_text("爸爸最终只送你到市区的高铁站。")
+        self.page.clock.run_for(300)
+        expect(feedback).to_have_text("爸爸最终只送你到市区的高铁站。接下来这段，你可以自己走了。")
+        expect(skip).to_have_count(0)
+
+        self.page.keyboard.press("1")
+        expect(feedback).to_be_empty()
+        expect(skip).to_be_visible()
+        skip.focus()
+        self.page.keyboard.press("Enter")
+        ending = "室友就在出站口等你。她哥哥已经叫好了车，你们一起坐车到了学校。下了车，接下来就是报到了。"
+        expect(feedback).to_have_text(ending)
+        expect(feedback).to_be_focused()
+        self.page.clock.run_for(1200)
+        expect(feedback).to_have_text(ending)
+        expect(skip).to_have_count(0)
+
+    def test_unfinished_reveal_resumes_as_full_text(self):
+        self.page.emulate_media(reduced_motion="no-preference")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        now = datetime.now(timezone.utc)
+        self.page.clock.install(time=now)
+        self.page.clock.pause_at(now + timedelta(seconds=10))
+
+        feedback = self.part("feedback-text")
+        skip = self.page.get_by_role("button", name="显示全部", exact=True)
+        self.page.keyboard.press("1")
+        expect(skip).to_be_visible()
+        expect(feedback).to_be_empty()
+        outcome = "爸爸最终只送你到市区的高铁站。接下来这段，你可以自己走了。"
+        self.action("stage-menu").press("Enter")
+        self.part("navigation").locator(":scope > summary").press("Enter")
+        self.part("history").locator("li > details > summary").first.press("Enter")
+        review = self.part("history").locator(".step-consequence").first
+        expect(review).to_be_visible()
+        expect(review).to_have_text(outcome)
+        expect(feedback).to_be_empty()
+
+        self.page.reload()
+        expect(feedback).to_have_text(outcome)
+        expect(skip).to_have_count(0)
+
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.keyboard.press("1")
+        expect(feedback).to_contain_text("下了车，接下来就是报到了。")
+        expect(skip).to_have_count(0)
 
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()

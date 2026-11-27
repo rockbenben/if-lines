@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,6 +31,7 @@ import FluidBackdrop from './FluidBackdrop.vue';
 import RecordList, { type SavedRecord } from './RecordList.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
+import StoryOutcome from './StoryOutcome.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
@@ -91,6 +92,10 @@ const stageAtmosphere = computed(() => sceneAtmosphere(activeVisualSceneId.value
 const hasSceneArtwork = computed(() => Boolean(mediaId.value && !state.closed && getSceneArtwork(mediaId.value)));
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
 const canvasMapOpen = ref(false);
+const outcomeReveal = ref<symbol>();
+watch([playing, canvasMapOpen], ([isPlaying, mapOpen]) => {
+  if (!isPlaying || mapOpen) outcomeReveal.value = undefined;
+});
 const canvasFocus = ref<{ index: number } | null>(null);
 const retainedCanvasExpanded = ref<boolean>();
 const lastSavedRoute = computed(() => state.savedRoutes.find(({ id }) => id === state.lastRouteId) ?? state.savedRoutes.at(-1));
@@ -421,6 +426,7 @@ const hasQuickActions = computed(() => playing.value && Boolean(
 function restoreState(snapshot: Parameters<typeof restore>[0]) {
   const restored = restore(snapshot);
   if (restored) {
+    outcomeReveal.value = undefined;
     Object.assign(state, { ...restored, stage: restored.stage >= 0 ? restored.stage : state.stage });
     endingOpen.value = state.closed;
     stageDrawerOpen.value = state.closed;
@@ -513,7 +519,8 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: 
   }, 780);
 }
 
-function updateRoute() {
+function updateRoute(revealOutcome = false) {
+  outcomeReveal.value = revealOutcome && !canvasMapOpen.value ? Symbol() : undefined;
   const currentKey = progressKey(state);
   const matching = state.savedRoutes.find(({ progress }) => progressKey(progress) === currentKey);
   if (matching) {
@@ -584,7 +591,7 @@ function startRoute(id: string | null, startId: string, pick?: number, keepJourn
   state.previousPacks = [];
   state.completed = completed;
   recordCanvasVisit(pick !== undefined);
-  updateRoute();
+  updateRoute(pick !== undefined);
 }
 
 function followSuggestedScene(packId: string | null, sceneId: string, pick?: number) {
@@ -631,7 +638,7 @@ function choose(pick: number, event?: MouseEvent) {
   if (!canvasMapOpen.value) triggerFlow('forward', chosenLabel, event);
   state.path.push({ pick });
   recordCanvasVisit(true);
-  updateRoute();
+  updateRoute(true);
 }
 
 function chooseByKey(event: KeyboardEvent) {
@@ -866,7 +873,7 @@ function switchChoice(step: Step, index: number, pick: number) {
   beginComparison(step.id, index);
   state.path = path;
   recordCanvasVisit(true);
-  updateRoute();
+  updateRoute(true);
 }
 
 function tryEndingChoice(step: Step, index: number, pick: number) {
@@ -1011,7 +1018,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
-              <p data-part="feedback-text">{{ resultStep.consequence }}</p>
+              <StoryOutcome :text="resultStep.consequence" :reveal="outcomeReveal" />
             </aside>
             <div class="story-heading">
               <p v-if="scene?.play && !state.closed" class="story-place">
@@ -1023,7 +1030,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 data-part="question" tabindex="-1">{{ question }}</h2>
             </div>
             <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
-              <p data-part="feedback-text">{{ resultStep.consequence }}</p>
+              <StoryOutcome :text="resultStep.consequence" :reveal="outcomeReveal" />
             </aside>
             <div class="story-body">
               <div v-if="context && !state.closed" class="story-narration" data-part="context">

@@ -1291,6 +1291,34 @@ details[open] > summary .drawer-chevron {
   font-size: .88rem;
 }
 
+.story-outcome-copy {
+  display: grid;
+}
+
+.story-outcome-copy::before {
+  content: attr(data-layout-text);
+  visibility: hidden;
+}
+
+.story-outcome-copy::before,
+.story-outcome-copy > p {
+  grid-area: 1 / 1;
+}
+
+.story-result .story-outcome-skip {
+  margin-block-start: .35rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .story-outcome-segment {
+    animation: story-outcome-in 140ms ease-out;
+  }
+
+  @keyframes story-outcome-in {
+    from { opacity: 0; }
+  }
+}
+
 .story-options {
   max-width: none;
   width: 100%;
