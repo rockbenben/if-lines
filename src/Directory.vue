@@ -112,27 +112,29 @@ function packDetail(id: string) {
 
     <SimilarExperiences />
 
-    <div v-if="!query" class="directory-views" role="group" aria-label="目录浏览方式">
-      <button class="btn" type="button" :aria-pressed="view === 'packs'" @click="view = 'packs'">经验包</button>
-      <button class="btn" type="button" :aria-pressed="view === 'scenes'" @click="view = 'scenes'">单个抉择</button>
-    </div>
+    <div v-if="!query" class="directory-controls">
+      <div class="directory-views" role="group" aria-label="目录浏览方式">
+        <button class="btn" type="button" :aria-pressed="view === 'packs'" @click="view = 'packs'">经验包</button>
+        <button class="btn" type="button" :aria-pressed="view === 'scenes'" @click="view = 'scenes'">单个抉择</button>
+      </div>
 
-    <div v-if="!query && view === 'packs'" class="directory-filters" role="group" aria-label="按人生阶段筛选经验包">
-      <button class="filter-pill" type="button" :aria-pressed="selectedPackStage === ''"
-        @click="selectedPackStage = ''">
-        <span>全部</span>
-        <span class="pill-count">{{ packIds.length }}</span>
-      </button>
-      <button v-for="item in packsByStage" :key="item.title" class="filter-pill" type="button"
-        :aria-pressed="selectedPackStage === item.title"
-        @click="selectedPackStage = selectedPackStage === item.title ? '' : item.title">
-        <span>{{ item.title }}</span>
-        <span class="pill-count">{{ item.ids.length }}</span>
-      </button>
-    </div>
-    <div v-else-if="!query" class="directory-filters" role="group" aria-label="按人生阶段筛选单个抉择">
-      <button v-for="([name], index) in entryGroups" :key="name" class="filter-pill" type="button"
-        :data-stage="name" :aria-pressed="index === stage" @click="emit('stage', index)">{{ name }}</button>
+      <div v-if="view === 'packs'" class="directory-filters" role="group" aria-label="按人生阶段筛选经验包">
+        <button class="filter-pill" type="button" :aria-pressed="selectedPackStage === ''"
+          @click="selectedPackStage = ''">
+          <span>全部</span>
+          <span class="pill-count">{{ packIds.length }}</span>
+        </button>
+        <button v-for="item in packsByStage" :key="item.title" class="filter-pill" type="button"
+          :aria-pressed="selectedPackStage === item.title"
+          @click="selectedPackStage = selectedPackStage === item.title ? '' : item.title">
+          <span>{{ item.title }}</span>
+          <span class="pill-count">{{ item.ids.length }}</span>
+        </button>
+      </div>
+      <div v-else class="directory-filters" role="group" aria-label="按人生阶段筛选单个抉择">
+        <button v-for="([name], index) in entryGroups" :key="name" class="filter-pill" type="button"
+          :data-stage="name" :aria-pressed="index === stage" @click="emit('stage', index)">{{ name }}</button>
+      </div>
     </div>
 
     <nav v-if="query ? matchingPacks.length : view === 'packs'" data-part="packages" class="packages-nav"

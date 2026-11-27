@@ -127,7 +127,6 @@ const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 
 const fluidSurgeKey = ref(0);
 const choiceHovering = ref(false);
 const flowViewportRef = ref<HTMLElement>();
-const storyDockRef = ref<HTMLElement>();
 let flowSeq = 0;
 let flowTimer: number | undefined;
 
@@ -471,12 +470,6 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: 
     flowMotionClass.value = '';
     flowTimer = undefined;
   }, 780);
-}
-
-function scrollToDock() {
-  const dock = storyDockRef.value;
-  dock?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  dock?.querySelector<HTMLElement>('.quick-btn, .tools-summary')?.focus({ preventScroll: true });
 }
 
 function updateRoute() {
@@ -892,7 +885,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
 
 <template>
   <main id="commute-if" :class="{ 'is-playing': playing }">
-    <header class="masthead" :class="{ 'masthead--floating': playing }">
+    <header class="masthead" :class="{ 'masthead--playing': playing }">
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
         <h1>人生 IF 线</h1>
@@ -964,25 +957,30 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
             :hover-active="choiceHovering"
             :subtle="hasSceneArtwork"
           />
-          <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
-          <div class="stage-scrim" aria-hidden="true" />
-          <div class="story-copy" :class="{ 'story-copy--with-result': resultStep && !atEnd }">
-            <div class="story-heading">
-              <p v-if="scene?.play && !state.closed" class="story-place">
-                <MapPin :size="14" aria-hidden="true" />
-                <span>{{ scene.play.place }}</span>
-              </p>
-              <h2 id="story-title" ref="heading" class="story-title"
-                :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
-                data-part="question" tabindex="-1">{{ question }}</h2>
+          <div class="story-spread">
+            <div v-if="mediaId && !state.closed" class="story-media">
+              <SceneImage :key="mediaId" :scene-id="mediaId" />
             </div>
-            <aside v-if="resultStep" class="story-result" aria-label="行动结果">
-              <p v-if="!atEnd && question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
-                {{ actionLabel(resultStep.id, resultStep.pick) }}
-              </p>
-              <p data-part="feedback-text">{{ resultStep.consequence }}</p>
-            </aside>
-            <div class="story-body">
+            <div class="story-copy" :class="{ 'story-copy--with-result': resultStep && !atEnd }">
+              <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
+                <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
+                  {{ actionLabel(resultStep.id, resultStep.pick) }}
+                </p>
+                <p data-part="feedback-text">{{ resultStep.consequence }}</p>
+              </aside>
+              <div class="story-heading">
+                <p v-if="scene?.play && !state.closed" class="story-place">
+                  <MapPin :size="14" aria-hidden="true" />
+                  <span>{{ scene.play.place }}</span>
+                </p>
+                <h2 id="story-title" ref="heading" class="story-title"
+                  :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
+                  data-part="question" tabindex="-1">{{ question }}</h2>
+              </div>
+              <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
+                <p data-part="feedback-text">{{ resultStep.consequence }}</p>
+              </aside>
+              <div class="story-body">
               <div v-if="context && !state.closed" class="story-narration" data-part="context">
                 <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose"
                   :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
@@ -1060,6 +1058,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
               </div>
+              </div>
             </div>
           </div>
         </article>
@@ -1093,15 +1092,10 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           @enter-visit="enterRecordedVisit"
           @resume-saved="switchSavedProgress"
         />
-
-        <button v-if="!canvasMapOpen" type="button" class="stage-dock-cue" @click="scrollToDock">
-          <ChevronDown :size="14" aria-hidden="true" />
-          <span>回看与出处</span>
-        </button>
       </div>
     </section>
 
-    <div v-show="!canvasMapOpen" ref="storyDockRef" class="story-dock">
+    <div v-show="!canvasMapOpen" class="story-dock">
       <ExperiencePack v-if="playing && finishedJourney" ref="activePack" :paths="journeyPaths" />
 
     <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">

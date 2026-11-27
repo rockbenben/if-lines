@@ -27,7 +27,6 @@ defineProps<{
       <span v-if="handoff" class="option-person">{{ handoff }}</span>
       <span v-if="detail" class="text-muted option-detail">{{ detail }}</span>
     </span>
-    <span v-if="variant === 'choice'" class="option-flow-port" aria-hidden="true" />
     <ChevronRight class="option-arrow" :size="16" aria-hidden="true" />
   </button>
 </template>

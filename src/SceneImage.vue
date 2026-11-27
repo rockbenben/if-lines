@@ -53,12 +53,20 @@ watch(() => props.sceneId, () => {
 }
 
 .scene-image--stage {
-  position: absolute;
-  inset: 0;
+  position: relative;
   width: 100%;
-  height: 100%;
-  z-index: 1;
-  border-radius: 0;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 59.99rem) {
+  .scene-image--stage {
+    aspect-ratio: 16 / 10;
+  }
 }
 
 .scene-image--thumb {
@@ -104,16 +112,16 @@ watch(() => props.sceneId, () => {
 
 .scene-image-caption {
   position: absolute;
-  top: 6.25rem;
-  inset-inline-end: clamp(.85rem, 2.5vw, 1.75rem);
+  bottom: .65rem;
+  inset-inline-end: .65rem;
   z-index: 3;
   margin: 0;
   padding: .2rem .58rem;
   border-radius: 999px;
-  background: rgba(10, 18, 17, 0.48);
+  background: rgba(16, 24, 23, 0.62);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(242, 246, 244, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(248, 250, 249, 0.92);
   font-size: .7rem;
   line-height: 1.3;
   letter-spacing: .04em;
