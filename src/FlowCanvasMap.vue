@@ -714,6 +714,7 @@ const locatedNode = computed(() => {
 });
 const currentNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'current'));
 const routeTrayOpen = ref(!window.matchMedia('(max-width: 40rem) and (max-height: 48rem)').matches);
+const expandedHistoryKey = ref<HistorySection['key']>();
 const hasRouteTray = computed(() => !showingHistory.value && playbackIndex.value === undefined && props.savedRoutes.length > 1);
 const hasFoldableContent = computed(() => foldableSections.value.length > 0 || hasRouteTray.value);
 const allExpanded = computed(() => foldableSections.value.every(section => Boolean(section.graph))
@@ -774,6 +775,24 @@ const routeGroups = computed(() => {
 });
 const contextNode = computed(() => locatedNode.value
   ?? (showingHistory.value && timelineExpanded.value ? historyGraph.value.last : currentNode.value));
+const expandedHistory = computed(() => foldableSections.value.find(section =>
+  section.key === expandedHistoryKey.value && section.graph));
+const nearbyFork = computed(() => {
+  const current = currentNode.value;
+  if (!current) return undefined;
+  return routeGraph.value.nodes.filter(node => Math.abs(node.x - current.x) <= 2 * (NODE_W + COL_GAP)
+    && ['branch', 'choice', 'continuation', 'alternate'].includes(node.kind))
+    .sort((a, b) => Math.hypot(a.x - current.x, a.y - current.y) - Math.hypot(b.x - current.x, b.y - current.y))[0];
+});
+const expandedPreviewNodes = computed(() => {
+  const nodes = expandedHistory.value?.graph?.nodes ?? [];
+  const current = currentNode.value;
+  if (!current) return [];
+  const otherNodes = nodes.filter(node => node.sceneId !== current.sceneId);
+  const sorted = [...(otherNodes.length ? otherNodes : nodes)].sort((a, b) =>
+    Number(Boolean(b.relationship)) - Number(Boolean(a.relationship)) || Math.abs(a.x - current.x) - Math.abs(b.x - current.x));
+  return sorted.slice(0, nearbyFork.value ? 1 : 2);
+});
 const cameraTarget = computed(() => {
   return playbackIndex.value === undefined && showingHistory.value && !timelineExpanded.value && !locatedNode.value
     ? sectionAnchor(PAD_Y + historyOffset.value) : contextNode.value;
@@ -849,17 +868,39 @@ function sectionAnchor(rowY: number) {
   return { x: PAD_X, y: rowY - NODE_H / 2 - 24 };
 }
 
-function focusCard(node: Pick<CanvasNode, 'x' | 'y'> | undefined = cameraTarget.value, immediate = false) {
+function focusCard(node: Pick<CanvasNode, 'x' | 'y'> | undefined = cameraTarget.value, immediate = false, nearby: CanvasNode[] = []) {
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!node || !rect?.width || !rect.height) return;
   viewingOverview.value = false;
   const top = topClearance(rect);
   const bottom = availableHeight(rect) - 8;
   const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W, Math.max(1, bottom - top) / NODE_H);
-  const tx = Math.round(availableWidth(rect) / 2 - (node.x + NODE_W / 2) * targetZoom);
+  const width = availableWidth(rect);
+  const tx = Math.round(width / 2 - (node.x + NODE_W / 2) * targetZoom);
   const halfCard = NODE_H * targetZoom / 2;
   const centerY = Math.max(top + halfCard, Math.min(rect.height * .44, bottom - halfCard));
   const ty = Math.round(centerY - (node.y + NODE_H / 2) * targetZoom);
+  // Fit neighboring cards only when they fit at the current card's reading size.
+  let minX = node.x;
+  let maxX = node.x + NODE_W;
+  let minY = node.y;
+  let maxY = node.y + NODE_H;
+  for (const candidate of nearby) {
+    const left = Math.min(minX, candidate.x);
+    const right = Math.max(maxX, candidate.x + NODE_W);
+    const upper = Math.min(minY, candidate.y);
+    const lower = Math.max(maxY, candidate.y + NODE_H);
+    if ((right - left) * targetZoom > width - 24 || (lower - upper) * targetZoom > bottom - top) continue;
+    minX = left;
+    maxX = right;
+    minY = upper;
+    maxY = lower;
+  }
+  if (nearby.length) {
+    animateCamera(Math.max(12 - minX * targetZoom, Math.min(tx, width - 12 - maxX * targetZoom)),
+      Math.max(top - minY * targetZoom, Math.min(ty, bottom - maxY * targetZoom)), targetZoom, immediate);
+    return;
+  }
   animateCamera(tx, ty, targetZoom, immediate);
 }
 
@@ -874,11 +915,16 @@ function showOverview() {
   animateCamera(tx, ty, targetZoom);
 }
 
-function focusCurrentAfterFold() {
+function focusCurrentAfterFold(expanded = false) {
   hoveredNodeKey.value = keyboardNodeKey.value = undefined;
   replayIndex.value = playbackIndex.value;
   focusedRouteIndex.value = showingHistory.value ? currentNode.value?.routeIndex : undefined;
-  void nextTick(() => focusCard(playbackNode.value ?? currentNode.value));
+  void nextTick(() => {
+    const nearby = expanded && playbackIndex.value === undefined
+      ? [...expandedPreviewNodes.value, nearbyFork.value, previousNode.value].filter(node => node !== undefined)
+      : [];
+    focusCard(playbackNode.value ?? currentNode.value, false, nearby);
+  });
 }
 
 function setSectionExpanded(section: HistorySection, expanded: boolean) {
@@ -888,9 +934,10 @@ function setSectionExpanded(section: HistorySection, expanded: boolean) {
 
 function toggleAll() {
   const expanded = !allExpanded.value;
+  expandedHistoryKey.value = expanded ? foldableSections.value.find(section => !section.graph)?.key : undefined;
   for (const section of foldableSections.value) setSectionExpanded(section, expanded);
   if (hasRouteTray.value) routeTrayOpen.value = expanded;
-  focusCurrentAfterFold();
+  focusCurrentAfterFold(expanded);
 }
 
 function locateStart() {
@@ -948,7 +995,7 @@ function locateProgress(node: CanvasNode) {
 
 function toggleRouteTray() {
   routeTrayOpen.value = !routeTrayOpen.value;
-  focusCurrentAfterFold();
+  focusCurrentAfterFold(routeTrayOpen.value);
 }
 
 function adjustZoom(delta: number) {
@@ -1100,6 +1147,7 @@ function openReview(node: CanvasNode) {
 function showHistory(enabled: boolean) {
   endReplay();
   showingHistory.value = enabled;
+  expandedHistoryKey.value = undefined;
   if (enabled) timelineExpanded.value = true;
   focusedRouteIndex.value = undefined;
   replayIndex.value = undefined;
@@ -1108,8 +1156,10 @@ function showHistory(enabled: boolean) {
 }
 
 function toggleHistorySection(section: HistorySection) {
-  setSectionExpanded(section, !section.graph);
-  focusCurrentAfterFold();
+  const expanded = !section.graph;
+  expandedHistoryKey.value = expanded ? section.key : undefined;
+  setSectionExpanded(section, expanded);
+  focusCurrentAfterFold(expanded);
 }
 
 function pauseReplay() {
@@ -1249,6 +1299,7 @@ watch(
     props.savedRoutes.length, props.hasEarlierJourneys, props.visits.length, props.closed] as const,
   ([focus, , , , , , hasEarlier], [, , , , , , hadEarlier]) => {
     endReplay();
+    expandedHistoryKey.value = undefined;
     if (focus) showingHistory.value = false;
     else if (hasEarlier && !hadEarlier && !props.savedRoutes.length && props.visits.length <= 4) showingHistory.value = true;
     focusedRouteIndex.value = props.routeFocus?.index;
@@ -1391,7 +1442,20 @@ watch(
           <FlowReplayStory :key="playbackIndex" v-bind="playbackStory" :phase="playbackPhase"
             :running="playingReplay" :duration="replayReadingTime()" />
         </div>
-        <nav v-if="playbackIndex === undefined && contextNode && (previousNode || nextNodes.length)"
+        <nav v-if="playbackIndex === undefined && expandedHistory && expandedPreviewNodes.length"
+          class="flow-map-expanded-preview" aria-label="刚展开的情境">
+          <button v-for="node in expandedPreviewNodes" :key="node.key" type="button" class="flow-map-scene-link"
+            :title="`在画布定位 · ${node.title}`" @click="locateScene(node)">
+            <span>{{ node.relationship ? '和当前路线相连' : expandedHistory.title }}</span>
+            <strong>{{ node.title }}</strong>
+          </button>
+          <button v-if="nearbyFork" type="button" class="flow-map-scene-link"
+            :title="`在画布定位 · ${nearbyFork.title}`" @click="locateScene(nearbyFork)">
+            <span>{{ nearbyFork.kind === 'continuation' ? '下一段情境' : '附近的选择' }}</span>
+            <strong>{{ nearbyFork.title }}</strong>
+          </button>
+        </nav>
+        <nav v-else-if="playbackIndex === undefined && !(hasRouteTray && routeTrayOpen) && contextNode && (previousNode || nextNodes.length)"
           class="flow-map-nearby" aria-label="相邻情境">
           <button v-if="previousNode" type="button" class="flow-map-scene-link" @click="locateScene(previousNode)">
             <span>定位上一幕</span>

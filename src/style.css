@@ -2036,6 +2036,7 @@ details[open] > summary .drawer-chevron {
 }
 
 .flow-map-nearby,
+.flow-map-expanded-preview,
 .flow-map-routes,
 .flow-map-hud {
   max-width: 100%;
@@ -2052,6 +2053,26 @@ details[open] > summary .drawer-chevron {
   border-radius: .75rem;
   padding: .3rem;
   color: #9dc8c2;
+}
+
+.flow-map-expanded-preview {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: min(100%, 28rem);
+  gap: .35rem;
+  padding: .3rem;
+  border-radius: .75rem;
+}
+
+.flow-map-expanded-preview .flow-map-scene-link {
+  border-color: #6074a4;
+}
+
+.flow-map-expanded-preview .flow-map-scene-link strong {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .flow-map-routes {
@@ -2182,6 +2203,10 @@ details[open] > summary .drawer-chevron {
 
 @media (max-width: 55rem) {
   .flow-map-nearby { display: flex; width: min(100%, 28rem); }
+}
+
+@media (max-width: 40rem) and (max-height: 48rem) {
+  .flow-map-routes--multiple { max-block-size: clamp(4.5rem, 19dvh, 8rem); }
 }
 
 .flow-map-hud {
