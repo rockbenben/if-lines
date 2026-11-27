@@ -490,6 +490,136 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '一名住户坐在桌边，手边放着四张卡和一本合起的开支记录。',
     focalPoint: '52% 25%',
   },
+  blindHighSchool: {
+    file: 'blindHighSchool',
+    alt: '一名读完初中的学生坐在教室里，桌前放着准备升学的资料。',
+    focalPoint: '48% 25%',
+  },
+  examAccess: {
+    file: 'examAccess',
+    alt: '高考前，学生坐在桌前，手边是复习卷和一份待查看的材料。',
+    focalPoint: '52% 25%',
+  },
+  askInterpreter: {
+    file: 'askInterpreter',
+    alt: '一名新生拿着课程资料，等在学校办公室门外。',
+    focalPoint: '48% 25%',
+  },
+  readHandout: {
+    file: 'readHandout',
+    alt: '一名学生坐在宿舍电脑前，桌上还放着本子和笔。',
+    focalPoint: '50% 25%',
+  },
+  teachAfterStudyingInFudan: {
+    file: 'teachAfterStudyingInFudan',
+    alt: '两位老师在教室里迎候新生，四个孩子已经坐到课桌边。',
+    focalPoint: '46% 25%',
+  },
+  assignInterpreter: {
+    file: 'assignInterpreter',
+    alt: '一名学生坐在大学课堂里，桌上打开了课件和文字转写。',
+    focalPoint: '50% 25%',
+  },
+  askGroup: {
+    file: 'askGroup',
+    alt: '同学们已围成几组，一名学生在原座位上转身。',
+    focalPoint: '50% 25%',
+  },
+  coverInterpreter: {
+    file: 'coverInterpreter',
+    alt: '一名学生拿着文件夹，坐在办事大厅的等候座位上。',
+    focalPoint: '52% 25%',
+  },
+  commuteStudy: {
+    file: 'commuteStudy',
+    alt: '清晨地铁里，一名通勤者戴着耳机，把手机拿在手边。',
+    focalPoint: '53% 25%',
+  },
+  accessibleGradExam: {
+    file: 'accessibleGradExam',
+    alt: '备考者坐在桌边，手边是盲文练习页和电脑。',
+    focalPoint: '48% 25%',
+  },
+  seekMoreInterpretingSupport: {
+    file: 'seekMoreInterpretingSupport',
+    alt: '一名学生在宿舍桌前看着选课安排和手边的资助资料。',
+    focalPoint: '46% 25%',
+  },
+  listenToResearchPapers: {
+    file: 'listenToResearchPapers',
+    alt: '学生坐在电脑前，耳机还放在待处理的文献旁。',
+    focalPoint: '48% 25%',
+  },
+  applyForDoctorateAfterPractice: {
+    file: 'applyForDoctorateAfterPractice',
+    alt: '一名做过助盲培训的成年人坐在电脑前，手边是准备提交的申请材料。',
+    focalPoint: '47% 25%',
+  },
+  navigateCampusAfterDoctoralAdmission: {
+    file: 'navigateCampusAfterDoctoralAdmission',
+    alt: '一名新生拿着折叠盲杖，停在宿舍楼外的步道岔口。',
+    focalPoint: '42% 25%',
+  },
+  acceptDoctoralRoommate: {
+    file: 'acceptDoctoralRoommate',
+    alt: '两名新生在宿舍的书桌边交谈，两边各有床铺。',
+    focalPoint: '49% 25%',
+  },
+  filmScreenReaderWithRoommate: {
+    file: 'filmScreenReaderWithRoommate',
+    alt: '一名新生拿着手机，室友坐在近处，拍摄还未开始。',
+    focalPoint: '51% 25%',
+  },
+  homeRadio: {
+    file: 'homeRadio',
+    alt: '一名孕妇坐在家中，桌上放着旧收音机和几节用过的电池。',
+    focalPoint: '50% 25%',
+  },
+  playOutside: {
+    file: 'playOutside',
+    alt: '母亲和孩子站在门边，屋里的书还摊在矮桌上。',
+    focalPoint: '50% 25%',
+  },
+  textbook: {
+    file: 'textbook',
+    alt: '一年级孩子在桌上翻着黑白复印课本，家长从旁俯身看。',
+    focalPoint: '50% 25%',
+  },
+  artSchool: {
+    file: 'artSchool',
+    alt: '小学毕业的孩子在桌前摆着画稿，母亲坐在近旁看。',
+    focalPoint: '50% 25%',
+  },
+  schoolTrack: {
+    file: 'schoolTrack',
+    alt: '体验过中职课程的学生坐在教室里，桌前摊着两本不同的学习资料。',
+    focalPoint: '50% 25%',
+  },
+  migrantSchool: {
+    file: 'migrantSchool',
+    alt: '一名初中生和家长坐在桌边，面前放着几份供比较的学校资料。',
+    focalPoint: '50% 25%',
+  },
+  nearHighSchool: {
+    file: 'nearHighSchool',
+    alt: '一家人坐在桌边谈选高中，桌上摊开学校介绍。',
+    focalPoint: '50% 25%',
+  },
+  artRide: {
+    file: 'artRide',
+    alt: '母亲和女孩站在院门边，电动三轮车已经停好，准备出发。',
+    focalPoint: '48% 25%',
+  },
+  earlyExam: {
+    file: 'earlyExam',
+    alt: '一名高中生摊开练习册，母亲坐在旁边听她说话。',
+    focalPoint: '50% 25%',
+  },
+  highSchoolAfterExam: {
+    file: 'highSchoolAfterExam',
+    alt: '一名学生和家长看着桌上的成绩资料，正在商量接下来去哪读。',
+    focalPoint: '50% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
