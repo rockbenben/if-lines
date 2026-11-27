@@ -84,7 +84,7 @@ function normalizeSearch(value: string) {
 
 const searchIndex = entries.map(entry => {
   const scene = scenes[entry.id];
-  const titles = [scene.title, scene.play?.title ?? ''].map(normalizeSearch).filter(Boolean);
+  const titles = [scene.title, scene.play?.title ?? '', scene.guidedTitle ?? ''].map(normalizeSearch).filter(Boolean);
   const actions = scene.choices.flatMap(([label], pick) => {
     const display = scene.actionLabels?.[pick];
     return display ? [normalizeSearch(label), normalizeSearch(display)] : [normalizeSearch(label)];

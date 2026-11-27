@@ -10,9 +10,11 @@ export interface Scene {
   afterEnd?: Partial<Record<number, string>>;
   nextChapter?: Partial<Record<number, string>>;
   chapterOpening?: string;
+  guidedTitle?: string;
   actionLabels?: Partial<Record<number, string>>;
   compareAfter?: string[];
   closingTitle?: string;
+  resultTitles?: Partial<Record<number, string>>;
   ending?: string;
   passages?: Partial<Record<number, string>>;
   play?: {

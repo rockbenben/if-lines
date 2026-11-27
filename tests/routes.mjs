@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { experiencePacks, people, scenes } from '../src/data.ts';
 import { entries, nextExperience, packIdsForExperience, relatedExperience } from '../src/directory.ts';
-import { afterEndScene, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
+import { afterEndScene, choiceDetail, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore } from '../src/storage.ts';
 import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
 import remainingRoutes from './fixtures/remaining-routes.json' with { type: 'json' };
@@ -21,6 +21,7 @@ for (const [id, scene] of Object.entries(scenes)) {
     assert.ok(target === null || Object.hasOwn(scenes, target), id);
     assert.equal(nextScene(id, pick), target, id);
     assert.ok(Object.hasOwn(people, choicePerson(scene, pick)), id);
+    if (scene.choices.length > 1) assert.ok(choiceDetail(id, pick).trim(), `${id}:${pick}`);
   }
   for (const previous of scene.compareAfter ?? []) {
     assert.ok(directory.has(previous), id);
@@ -85,7 +86,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 237,
-  directory: 299, endings: 543, prefixes: 1204 });
+  directory: 301, endings: 546, prefixes: 1209 });
 
 for (const [id, person, later = null] of [
   ['takeKitten', 'kittenFoster'],
@@ -285,12 +286,12 @@ for (const [id, pick, pack, chapter, chapterPack] of [
 const oneChoiceStops = {
   collegeChange: [1], highSchoolAfterExam: [0, 1, 2], schoolTrack: [0, 1],
   migrantSchool: [0, 1, 2], uniform: [0, 1], examAccess: [0, 1], gradExam: [0, 1],
-  afterPhD: [0, 1], changeAdvisor: [0, 1], extendStudy: [0], coverPhd: [0], abroadWork: [1],
+  afterPhD: [0, 1], changeAdvisor: [0, 1], extendStudy: [0], abroadWork: [1],
   firstLayoff: [1], afterHometown: [1], hometownIncome: [0, 1], leave: [2], runway: [0, 1],
   signPublisher: [0], firstHoliday: [0, 1, 2], parenthood: [0, 1], unexpectedBaby: [0, 1],
   pregnantCommute: [1], returnFromLeave: [0, 1], acceptPartnerSalary: [1],
   moveOutForRent: [0], home: [1], rail: [0, 1], visits: [0, 1], elderDay: [0, 1],
-  retireClass: [2], chooseSinging: [0], retireTeach: [0, 1], elderTrust: [1], careHomeRoom: [0, 1],
+  retireClass: [2], retireTeach: [0, 1], elderTrust: [1], careHomeRoom: [0, 1],
   latePartner: [0, 1], communityWard: [0, 1], sortKeepsakes: [0], reconnect: [1],
   reconnectAfterReply: [0, 1], mountain: [0, 1], takeKitten: [1],
 };
@@ -315,6 +316,7 @@ const recoveredShortRoutes = [
   ['daily', 0, 'buyCarAfterPublicTransit'], ['reconnect', 0, 'reconnectAfterReply'],
   ['payInternRent', 1, 'rentAfterHotelInternship'], ['settle', 0, 'addFamilyTripsAfterMove'],
   ['afterHometown', 0, 'learnToCookAtHome'],
+  ['coverPhd', 0, 'setDeliveryShiftLimit'], ['chooseSinging', 0, 'startChoirAfterRetirement'],
 ];
 function historicalTarget(ending, packs, played) {
   return nextExperience(ending, packs, played) ?? (scenes[ending.id].nextChapter?.[ending.pick]
