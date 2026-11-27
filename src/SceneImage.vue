@@ -1,54 +1,88 @@
-<script lang="ts">
-const descriptions: Record<string, string> = {
-  firstCampusTrip: '家人和新生在门口看手机，旁边放着准备带走的行李。',
-  campusRideFromStation: '一位新生拉着行李箱，在宽阔的高铁站出站大厅张望。',
-  askCampusDirections: '放下行李后，新生和哥哥在两栋宿舍楼之间的岔路口停下。',
-  uninstallCollegeGames: '宿舍窗外天已黑，一名学生坐在电脑前，桌上放着手机和课本。',
-};
-</script>
-
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { getSceneArtwork } from './sceneVisuals.ts';
 
-const props = defineProps<{ sceneId: string }>();
+const props = withDefaults(defineProps<{
+  sceneId: string;
+  mode?: 'stage' | 'thumb';
+}>(), {
+  mode: 'stage',
+});
 
-const file = computed(() => props.sceneId === 'askCampusDirections' ? 'askCampusDirections-brothers' : props.sceneId);
+const artwork = computed(() => getSceneArtwork(props.sceneId));
 const failed = ref(false);
+
+watch(() => props.sceneId, () => {
+  failed.value = false;
+});
 </script>
 
 <template>
-  <figure v-if="Object.hasOwn(descriptions, sceneId) && !failed" class="scene-image" data-part="scene-image">
-    <img :src="`./scenes/${file}.webp`" :alt="descriptions[sceneId]" width="1080" height="720"
-      decoding="async" @error="failed = true">
-    <figcaption class="text-muted">情境插图</figcaption>
+  <figure
+    v-if="artwork && !failed"
+    class="scene-image"
+    :class="mode === 'thumb' ? 'scene-image--thumb' : 'scene-image--stage'"
+    :data-part="mode === 'thumb' ? undefined : 'scene-image'"
+    :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
+  >
+    <img
+      :src="`./scenes/${artwork.file}.webp`"
+      :alt="artwork.alt"
+      width="1080"
+      height="720"
+      decoding="async"
+      @error="failed = true"
+    >
+    <figcaption v-if="mode !== 'thumb'" class="scene-image-caption text-muted">情境插图</figcaption>
   </figure>
 </template>
 
 <style scoped>
 .scene-image {
-  margin: .9rem 0 1rem;
+  margin: 0;
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-md, .5rem);
   background: var(--surface-muted, #e9efea);
+}
+
+.scene-image--stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  border-radius: 0;
+}
+
+.scene-image--thumb {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .scene-image img {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   object-fit: cover;
-  object-position: center 35%;
+  object-position: var(--scene-focal, center 35%);
   background: var(--surface-muted, #e9efea);
 }
 
-.scene-image figcaption {
+.scene-image-caption {
+  position: absolute;
+  top: .85rem;
+  inset-inline-end: .95rem;
+  z-index: 3;
   margin: 0;
-  padding: .22rem .55rem;
-  font-size: .75rem;
+  padding: .24rem .6rem;
+  border-radius: 999px;
+  background: rgba(16, 24, 23, 0.66);
+  backdrop-filter: blur(8px);
+  color: #f3f6f4;
+  font-size: .74rem;
   line-height: 1.3;
-  letter-spacing: .02em;
-  text-align: end;
+  letter-spacing: .03em;
+  pointer-events: none;
 }
 </style>

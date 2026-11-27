@@ -1414,6 +1414,58 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("一本记账的本子")
 
+    def test_flow_canvas_stage_and_ribbon_update_across_choices(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        expect(self.page.locator('[data-canvas="workspace"]')).to_be_visible()
+        expect(self.page.locator('[data-canvas="stage"]')).to_be_visible()
+        ribbon = self.page.locator(".flow-ribbon-trail")
+        expect(ribbon.locator(".flow-ribbon-node")).to_have_count(1)
+        self.choose(0)
+        expect(ribbon.locator(".flow-ribbon-node")).to_have_count(2)
+        expect(ribbon).to_contain_text("出了站，怎么去学校？")
+
+        self.action("entries").click()
+        self.open_entry("大学与深造", "major")
+        expect(self.page.locator(".stage-backdrop")).to_be_visible()
+        expect(self.part("scene-image")).to_have_count(0)
+
+    def test_flow_canvas_map_displays_branches_and_switches_route(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(0)
+        self.choose(0)
+        toggle = self.page.locator('[data-canvas-action="toggle-map"]')
+        toggle.click()
+        flow_map = self.page.locator('[data-canvas="map"]')
+        expect(flow_map).to_be_visible()
+        expect(flow_map.locator(".flow-node--visited")).to_have_count(2)
+        expect(flow_map.locator(".flow-node--current")).to_have_count(1)
+        branch_node = flow_map.locator(".flow-node--branch", has_text="让哥哥陪我到学校")
+        expect(branch_node).to_be_visible()
+        branch_node.click()
+        expect(flow_map).to_have_count(0)
+        expect(self.part("question")).to_have_text("哪条路能回宿舍？")
+        self.expect_scene_image("askCampusDirections-brothers")
+        toggle.click()
+        expect(flow_map.locator(".flow-node--alternate")).to_have_count(2)
+        flow_map.locator(".flow-node--alternate").first.click()
+        expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
+
+    def test_flow_canvas_and_map_have_no_horizontal_overflow_on_narrow_mobile(self):
+        self.page.set_viewport_size({"width": 320, "height": 844})
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        expect(self.page.locator('[data-canvas="stage"]')).to_be_visible()
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        flow_map = self.page.locator('[data-canvas="map"]')
+        expect(flow_map).to_be_visible()
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.page.keyboard.press("Escape")
+        expect(flow_map).to_have_count(0)
+        expect(self.page.locator('[data-canvas="stage"]')).to_be_visible()
+
 
 if __name__ == "__main__":
     unittest.main()

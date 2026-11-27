@@ -23,11 +23,15 @@ import {
 import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
 import ExperiencePack from './ExperiencePack.vue';
+import FlowCanvasMap from './FlowCanvasMap.vue';
+import FlowRibbon from './FlowRibbon.vue';
+import FlowTransitionLayer, { type FlowGhost } from './FlowTransitionLayer.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
 import { entryById, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, storyRoute } from './routes.ts';
+import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { Playthrough, RoutePath, Step } from './types.ts';
 
@@ -74,6 +78,17 @@ const scene = computed(() => {
   return ended?.play ? ended : null;
 });
 const mediaId = computed(() => visibleSceneId.value ?? (scene.value?.play && last.value?.id));
+const activeVisualSceneId = computed(() => mediaId.value ?? last.value?.id ?? start.value ?? '');
+const activeStage = computed(() => activeVisualSceneId.value ? entryById.get(activeVisualSceneId.value)?.stage : undefined);
+const stageAtmosphere = computed(() => sceneAtmosphere(activeVisualSceneId.value, activeStage.value));
+const hasSceneArtwork = computed(() => Boolean(mediaId.value && !state.closed && getSceneArtwork(mediaId.value)));
+const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
+const canvasMapOpen = ref(false);
+const flowGhost = ref<FlowGhost | null>(null);
+const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 'flow-enter-branch'>('');
+let flowSeq = 0;
+let flowTimer: number | undefined;
+
 const heading = ref<HTMLElement>();
 const toolsOpen = ref(false);
 const stepEvidenceOpen = ref(false);
@@ -309,7 +324,36 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('openai:set_globals', handleHostState);
   mediaQuery?.removeEventListener('change', handleMediaChange);
+  clearFlowMotion();
 });
+
+function clearFlowMotion() {
+  if (flowTimer !== undefined) {
+    window.clearTimeout(flowTimer);
+    flowTimer = undefined;
+  }
+  flowGhost.value = null;
+  flowMotionClass.value = '';
+}
+
+function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: string) {
+  if (!playing.value || !activeVisualSceneId.value) return;
+  if (flowTimer !== undefined) window.clearTimeout(flowTimer);
+  flowGhost.value = {
+    id: ++flowSeq,
+    sceneId: activeVisualSceneId.value,
+    title: question.value,
+    chosenLabel,
+    direction,
+    stage: activeStage.value,
+  };
+  flowMotionClass.value = `flow-enter-${direction}`;
+  flowTimer = window.setTimeout(() => {
+    flowGhost.value = null;
+    flowMotionClass.value = '';
+    flowTimer = undefined;
+  }, 620);
+}
 
 function updateRoute() {
   toolsOpen.value = state.closed;
@@ -337,6 +381,8 @@ function startRoute(id: string | null, startId: string, pick?: number) {
   }
   previewPackId.value = null;
   browsingDirectory.value = false;
+  canvasMapOpen.value = false;
+  clearFlowMotion();
   state.pack = id;
   state.path = pick === undefined ? [{ jump: startId }] : [{ jump: startId }, { pick }];
   state.closed = false;
@@ -353,6 +399,8 @@ function openPack(id: string) {
     return;
   }
   browsingDirectory.value = false;
+  canvasMapOpen.value = false;
+  clearFlowMotion();
   previewPackId.value = id;
   journalOpen.value = false;
   void nextTick(() => heading.value?.focus());
@@ -361,6 +409,7 @@ function openPack(id: string) {
 function browseDirectory(open: boolean) {
   previewPackId.value = null;
   browsingDirectory.value = open;
+  if (open) canvasMapOpen.value = false;
   journalOpen.value = false;
   if (open) {
     toolsOpen.value = false;
@@ -381,11 +430,15 @@ function selectStage(stage: number) {
 }
 
 function choose(pick: number) {
+  const chosenLabel = route.value.id ? actionLabel(route.value.id, pick) : '';
+  canvasMapOpen.value = false;
+  triggerFlow('forward', chosenLabel);
   state.path.push({ pick });
   updateRoute();
 }
 
 function chooseByKey(event: KeyboardEvent) {
+  if (canvasMapOpen.value) return;
   if (choices.value.length < 2 || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (!/^[1-9]$/.test(event.key)) return;
   const choice = choices.value[Number(event.key) - 1];
@@ -397,6 +450,8 @@ function chooseByKey(event: KeyboardEvent) {
 function continueExperience() {
   const next = continuation.value;
   if (!next) return;
+  canvasMapOpen.value = false;
+  triggerFlow('forward', nextPreview.value ?? '继续下一段');
   state.completed.push({ path: state.path, pack: state.pack, alternateRoute: state.alternateRoute });
   state.pack = next.packId;
   state.path = [{ jump: next.id }];
@@ -405,6 +460,8 @@ function continueExperience() {
 }
 
 function back() {
+  canvasMapOpen.value = false;
+  triggerFlow('backward', '退回上一幕');
   state.path.pop();
   if (!state.path.length || (state.alternateRoute && route.value.steps.length < state.alternateRoute.fork)) {
     state.alternateRoute = null;
@@ -446,6 +503,8 @@ function beginComparison(id: string, fork: number) {
 }
 
 function switchChoice(step: Step, index: number, pick: number) {
+  canvasMapOpen.value = false;
+  triggerFlow('branch', actionLabel(step.id, pick));
   beginComparison(step.id, index);
   state.path = [...state.path.slice(0, step.position), { pick }];
   updateRoute();
@@ -459,6 +518,8 @@ function tryEndingChoice(step: Step, index: number, pick: number) {
 function switchRoute() {
   const previous = state.alternateRoute;
   if (!previous) return;
+  canvasMapOpen.value = false;
+  triggerFlow('branch', '切到另一条路线');
   state.alternateRoute = { ...previous, path: state.path, closed: state.closed };
   state.path = previous.path;
   state.closed = previous.closed;
@@ -540,110 +601,150 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       </div>
     </section>
 
-    <article v-if="playing" :key="start" class="story-page"
-      :class="{ 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed }"
-      aria-labelledby="story-title" @keydown="chooseByKey">
-      <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
-      <div class="story-copy" :class="{ 'story-copy--with-result': displayedStep && (!state.closed || atEnd) }">
-        <div class="story-heading">
-          <div v-if="progress || (scene?.play && !state.closed)" class="story-meta">
-            <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
-            <p v-if="scene?.play && !state.closed" class="story-place">
-              <MapPin :size="14" aria-hidden="true" />
-              <span>{{ scene.play.place }}</span>
-            </p>
+    <section v-if="playing" class="flow-workspace" data-canvas="workspace" :class="{ 'flow-workspace--map': canvasMapOpen }">
+      <FlowRibbon
+        :steps="ribbonSteps"
+        :current-title="question"
+        :current-scene-id="activeVisualSceneId"
+        :at-end="atEnd"
+        :closed="state.closed"
+        :map-open="canvasMapOpen"
+        :has-alternate="Boolean(state.alternateRoute)"
+        @toggle-map="canvasMapOpen = !canvasMapOpen"
+        @open-map-at="canvasMapOpen = true"
+      />
+
+      <div class="flow-viewport">
+        <FlowTransitionLayer :ghost="flowGhost" />
+
+        <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
+          :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
+          aria-labelledby="story-title" @keydown="chooseByKey">
+          <div class="stage-backdrop" aria-hidden="true" :style="stageAtmosphere.style">
+            <svg class="stage-contours" viewBox="0 0 1280 440" preserveAspectRatio="none">
+              <path v-for="(d, idx) in stageAtmosphere.paths" :key="idx" :d="d" />
+            </svg>
           </div>
-          <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-          <p v-if="recentHandoff && !state.closed" class="story-handoff" data-part="handoff">
-            {{ recentHandoff }}
-          </p>
-          <p v-else-if="openingPerson && !state.closed" class="story-person" data-part="opening-person">
-            {{ openingPerson }}
-          </p>
-          <p v-else-if="last" class="story-person">{{ people[last.who][0] }}</p>
-        </div>
-        <aside v-if="displayedStep && (!state.closed || atEnd)" class="story-result"
-          :aria-label="carryover ? '之前发生的事' : '行动结果'">
-          <p v-if="carryover" class="story-result-label">之前</p>
-          <p v-if="question !== actionLabel(displayedStep.id, displayedStep.pick)" class="story-result-action">
-            {{ actionLabel(displayedStep.id, displayedStep.pick) }}
-          </p>
-          <p :data-part="carryover ? 'previous-outcome' : 'feedback-text'">{{ displayedStep.consequence }}</p>
-        </aside>
-        <div class="story-body">
-          <div v-if="context && !state.closed" class="story-narration" data-part="context">
-            <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose">{{ paragraph }}</p>
-          </div>
-          <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
-          <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
-            <button v-if="choices.length === 1" class="btn story-next" type="button"
-              @click="choose(choices[0].pick)">
-              <span>
-                {{ choices[0].label }}
-                <span v-if="choices[0].handoff" class="option-person">另一位当事人 · {{ choices[0].handoff }}</span>
-                <span v-if="choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
-              </span>
-              <ArrowRight :size="16" aria-hidden="true" />
-            </button>
-            <template v-else>
-              <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-                :detail="choice.detail" :handoff="choice.handoff" :shortcut="index + 1" @click="choose(choice.pick)" />
-            </template>
-          </div>
-          <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-            <button class="btn story-next" type="button" @click="continueExperience">
-              <span>{{ nextPreview }}</span>
-              <ArrowRight :size="16" aria-hidden="true" />
-            </button>
-          </div>
-          <section v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience"
-            aria-labelledby="related-question">
-            <h3 id="related-question" class="story-continuation-title">{{ relatedPreview.title }}</h3>
-            <p class="story-continuation-relation">{{ relatedPreview.context }}</p>
-            <p v-if="relatedPreview.note" class="story-continuation-relation">{{ relatedPreview.note }}</p>
-            <div class="options">
-              <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" variant="choice"
-                :label="option.label" :detail="option.detail" :handoff="option.person"
-                @click="startRoute(relatedPreview.packId, relatedPreview.id, option.pick)" />
+          <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
+          <div class="stage-scrim" aria-hidden="true" />
+          <div class="story-copy" :class="{ 'story-copy--with-result': displayedStep && (!state.closed || atEnd) }">
+            <div class="story-heading">
+              <div v-if="progress || (scene?.play && !state.closed)" class="story-meta">
+                <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
+                <p v-if="scene?.play && !state.closed" class="story-place">
+                  <MapPin :size="14" aria-hidden="true" />
+                  <span>{{ scene.play.place }}</span>
+                </p>
+              </div>
+              <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
+              <p v-if="recentHandoff && !state.closed" class="story-handoff" data-part="handoff">
+                {{ recentHandoff }}
+              </p>
+              <p v-else-if="openingPerson && !state.closed" class="story-person" data-part="opening-person">
+                {{ openingPerson }}
+              </p>
+              <p v-else-if="last" class="story-person">{{ people[last.who][0] }}</p>
             </div>
-          </section>
-          <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
-            aria-label="接下来可以体验的情境">
-            <div class="options">
-              <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
-                :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />
+            <aside v-if="displayedStep && (!state.closed || atEnd)" class="story-result"
+              :aria-label="carryover ? '之前发生的事' : '行动结果'">
+              <p v-if="carryover" class="story-result-label">之前</p>
+              <p v-if="question !== actionLabel(displayedStep.id, displayedStep.pick)" class="story-result-action">
+                {{ actionLabel(displayedStep.id, displayedStep.pick) }}
+              </p>
+              <p :data-part="carryover ? 'previous-outcome' : 'feedback-text'">{{ displayedStep.consequence }}</p>
+            </aside>
+            <div class="story-body">
+              <div v-if="context && !state.closed" class="story-narration" data-part="context">
+                <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose">{{ paragraph }}</p>
+              </div>
+              <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
+              <div v-if="choices.length" class="options story-options" data-part="options" aria-label="这一段的走法">
+                <button v-if="choices.length === 1" class="btn story-next" type="button"
+                  @click="choose(choices[0].pick)">
+                  <span>
+                    {{ choices[0].label }}
+                    <span v-if="choices[0].handoff" class="option-person">另一位当事人 · {{ choices[0].handoff }}</span>
+                    <span v-if="choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
+                  </span>
+                  <ArrowRight :size="16" aria-hidden="true" />
+                </button>
+                <template v-else>
+                  <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
+                    :detail="choice.detail" :handoff="choice.handoff" :shortcut="index + 1" @click="choose(choice.pick)" />
+                </template>
+              </div>
+              <div v-if="nextPreview" class="story-continuation" data-part="continuation">
+                <button class="btn story-next" type="button" @click="continueExperience">
+                  <span>{{ nextPreview }}</span>
+                  <ArrowRight :size="16" aria-hidden="true" />
+                </button>
+              </div>
+              <section v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience"
+                aria-labelledby="related-question">
+                <h3 id="related-question" class="story-continuation-title">{{ relatedPreview.title }}</h3>
+                <p class="story-continuation-relation">{{ relatedPreview.context }}</p>
+                <p v-if="relatedPreview.note" class="story-continuation-relation">{{ relatedPreview.note }}</p>
+                <div class="options">
+                  <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" variant="choice"
+                    :label="option.label" :detail="option.detail" :handoff="option.person"
+                    @click="startRoute(relatedPreview.packId, relatedPreview.id, option.pick)" />
+                </div>
+              </section>
+              <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
+                aria-label="接下来可以体验的情境">
+                <div class="options">
+                  <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
+                    :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />
+                </div>
+              </section>
+              <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"
+                aria-label="同一处境的其他走法">
+                <h3 v-if="endingAlternative.question !== question" class="story-continuation-title">
+                  {{ endingAlternative.question }}
+                </h3>
+                <div class="options">
+                  <ChoiceCard v-for="pick in otherPicks(endingAlternative.step)" :key="pick" variant="choice"
+                    :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
+                    :handoff="stepHandoff(endingAlternative.step, pick)"
+                    @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
+                </div>
+              </section>
+              <div v-if="atEnd && !state.closed" class="story-actions viz-row"
+                :data-part="nextPreview ? undefined : 'journey-end'">
+                <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
+                  回看这段经历
+                </button>
+              </div>
+              <div v-if="state.closed" class="story-actions viz-row">
+                <button v-if="finishedJourney" class="btn btn-ghost" type="button" data-action="review-journey"
+                  @click="revealToolSection('journey')">展开路线</button>
+                <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'story-next'"
+                  type="button" data-action="resume" @click="setClosed(false)">
+                  <span>{{ atEnd ? '回到结果' : '继续走' }}</span>
+                  <ArrowRight :size="16" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </section>
-          <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"
-            aria-label="同一处境的其他走法">
-            <h3 v-if="endingAlternative.question !== question" class="story-continuation-title">
-              {{ endingAlternative.question }}
-            </h3>
-            <div class="options">
-              <ChoiceCard v-for="pick in otherPicks(endingAlternative.step)" :key="pick" variant="choice"
-                :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
-                :handoff="stepHandoff(endingAlternative.step, pick)"
-                @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
-            </div>
-          </section>
-          <div v-if="atEnd && !state.closed" class="story-actions viz-row"
-            :data-part="nextPreview ? undefined : 'journey-end'">
-            <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
-              回看这段经历
-            </button>
           </div>
-          <div v-if="state.closed" class="story-actions viz-row">
-            <button v-if="finishedJourney" class="btn btn-ghost" type="button" data-action="review-journey"
-              @click="revealToolSection('journey')">展开路线</button>
-            <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'story-next'"
-              type="button" data-action="resume" @click="setClosed(false)">
-              <span>{{ atEnd ? '回到结果' : '继续走' }}</span>
-              <ArrowRight :size="16" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+        </article>
+
+        <FlowCanvasMap
+          v-if="canvasMapOpen"
+          :completed-steps="completedSteps"
+          :current-steps="route.steps"
+          :current-scene-id="activeVisualSceneId"
+          :current-title="question"
+          :current-choices="choices"
+          :alternate-route="state.alternateRoute"
+          :at-end="atEnd"
+          :closed="state.closed"
+          @close="canvasMapOpen = false"
+          @choose="choose"
+          @branch="switchChoice"
+          @switch-route="switchRoute"
+        />
       </div>
-    </article>
+    </section>
 
     <ExperiencePack v-if="playing && finishedJourney" ref="activePack" :paths="journeyPaths" />
 
