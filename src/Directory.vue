@@ -1,21 +1,26 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { ChevronDown, Compass, Search, Shuffle, X } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import { Search, Shuffle, X } from '@lucide/vue';
 import ChoiceCard from './ChoiceCard.vue';
 import SimilarExperiences from './SimilarExperiences.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
-defineProps<{ stage: number }>();
+const props = defineProps<{ stage: number }>();
 const emit = defineEmits<{ pack: [id: string]; scene: [id: string]; stage: [index: number] }>();
 
 const search = ref('');
+const view = ref<'packs' | 'scenes'>('packs');
 const selectedPackStage = ref('');
 const input = ref<HTMLInputElement>();
-const archive = ref<HTMLDetailsElement>();
 const query = computed(() => search.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
+const visibleEntries = computed(() => {
+  if (query.value) return matches.value;
+  const [stage, ids] = entryGroups[props.stage];
+  return ids.map(id => ({ id, stage }));
+});
 const featuredIds = ['campus', 'childcare', 'college'];
 const packOpenings: Record<string, string> = {
   campus: '准室友和你坐同一班车，家里却想把你送到学校。',
@@ -46,10 +51,6 @@ const packGroups = computed(() => {
   ].filter(group => group.ids.length);
 });
 
-watch([matches, matchingPacks], ([scenes, packs]) => {
-  if (query.value && scenes.length && !packs.length && archive.value) archive.value.open = true;
-});
-
 function clearSearch() {
   search.value = '';
   input.value?.focus();
@@ -71,8 +72,6 @@ function submitSearch() {
     const [entry] = matches.value;
     if (entry) emit('scene', entry.id);
     else emit('pack', matchingPacks.value[0]);
-  } else if (matches.value.length && archive.value) {
-    archive.value.open = true;
   }
 }
 
@@ -84,13 +83,12 @@ function packDetail(id: string) {
 <template>
   <div data-part="home" class="directory">
     <section class="directory-hero">
-      <p class="hero-lead">从真实处境出发，看看有人怎么选，这一步后来又改变了什么。</p>
       <div class="search-toolbar">
         <form class="entry-search" data-part="search" role="search" @submit.prevent="submitSearch">
           <div class="search-field">
             <Search class="search-icon" :size="17" aria-hidden="true" />
             <input ref="input" v-model="search" type="search" aria-label="搜索经验包和抉择"
-              placeholder="搜经验包或抉择，例如带娃、转专业" enterkeyhint="search" autocomplete="off" @keydown="searchKeydown">
+              placeholder="搜带娃、转专业等关键词" enterkeyhint="search" autocomplete="off" @keydown="searchKeydown">
             <button class="btn-icon" type="button" data-action="clear-search" aria-label="清除搜索"
               :hidden="!query" @click="clearSearch">
               <X :size="16" aria-hidden="true" />
@@ -112,42 +110,14 @@ function packDetail(id: string) {
       </p>
     </section>
 
-    <div class="utility-drawers">
-      <SimilarExperiences />
-      <details ref="archive" class="archive-drawer drawer-card" data-part="archive" :hidden="!!query && !matches.length">
-        <summary class="drawer-summary" data-part="archive-label">
-          <span class="drawer-title">
-            <Compass class="drawer-icon" :size="17" aria-hidden="true" />
-            <span>{{ query ? '查看 ' + matches.length + ' 个抉择' : '按阶段找抉择' }}</span>
-          </span>
-          <span class="drawer-meta">
-            <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
-          </span>
-        </summary>
-        <div class="drawer-body">
-          <div class="viz-row entry-stages" data-part="entry-stages" role="group" aria-label="人生阶段" :hidden="!!query">
-            <button v-for="([name], index) in entryGroups" :key="name" class="btn stage-pill" type="button"
-              :data-stage="name" :aria-pressed="index === stage" @click="emit('stage', index)">{{ name }}</button>
-          </div>
-          <nav class="entry-list" data-part="entry-options" aria-label="抉择入口">
-            <ul data-part="search-results" aria-label="抉择搜索结果" :hidden="!matches.length">
-              <li v-for="entry in matches" :key="entry.id">
-                <ChoiceCard variant="entry" :data-entry="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
-                  :detail="entry.stage" @click="emit('scene', entry.id)" />
-              </li>
-            </ul>
-            <ul v-for="([name, ids], index) in entryGroups" :key="name" :aria-label="name"
-              :data-stage-index="index" :hidden="!!query || index !== stage">
-              <li v-for="id in ids" :key="id">
-                <ChoiceCard variant="entry" :data-entry="id" :label="scenes[id].title" @click="emit('scene', id)" />
-              </li>
-            </ul>
-          </nav>
-        </div>
-      </details>
+    <SimilarExperiences />
+
+    <div v-if="!query" class="directory-views" role="group" aria-label="目录浏览方式">
+      <button class="btn" type="button" :aria-pressed="view === 'packs'" @click="view = 'packs'">经验包</button>
+      <button class="btn" type="button" :aria-pressed="view === 'scenes'" @click="view = 'scenes'">单个抉择</button>
     </div>
 
-    <div v-if="!query" class="pack-filter-bar" role="group" aria-label="按人生阶段筛选经验包">
+    <div v-if="!query && view === 'packs'" class="directory-filters" role="group" aria-label="按人生阶段筛选经验包">
       <button class="filter-pill" type="button" :aria-pressed="selectedPackStage === ''"
         @click="selectedPackStage = ''">
         <span>全部</span>
@@ -160,8 +130,14 @@ function packDetail(id: string) {
         <span class="pill-count">{{ item.ids.length }}</span>
       </button>
     </div>
+    <div v-else-if="!query" class="directory-filters" role="group" aria-label="按人生阶段筛选单个抉择">
+      <button v-for="([name], index) in entryGroups" :key="name" class="filter-pill" type="button"
+        :data-stage="name" :aria-pressed="index === stage" @click="emit('stage', index)">{{ name }}</button>
+    </div>
 
-    <nav data-part="packages" class="packages-nav" aria-label="人生经验包">
+    <nav v-if="query ? matchingPacks.length : view === 'packs'" data-part="packages" class="packages-nav"
+      aria-label="人生经验包">
+      <h3 v-if="query" class="directory-result-title">经验包</h3>
       <section v-for="group in packGroups" :key="group.title || 'results'" class="pack-group"
         :class="{ 'pack-group--featured': group.featured }">
         <header v-if="group.title" class="pack-group-head">
@@ -173,6 +149,15 @@ function packDetail(id: string) {
             @click="emit('pack', id)" />
         </div>
       </section>
+    </nav>
+    <nav v-if="query ? matches.length : view === 'scenes'" class="entry-list" aria-label="单个抉择">
+      <h3 v-if="query" class="directory-result-title">单个抉择</h3>
+      <ul :data-part="query ? 'search-results' : 'entry-options'">
+        <li v-for="entry in visibleEntries" :key="entry.id">
+          <ChoiceCard variant="entry" :data-entry="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
+            :detail="query ? entry.stage : undefined" @click="emit('scene', entry.id)" />
+        </li>
+      </ul>
     </nav>
   </div>
 </template>

@@ -358,13 +358,6 @@ body:has(#commute-if.is-playing) {
   gap: .85rem;
 }
 
-.hero-lead {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: 1.02rem;
-  max-width: 42rem;
-}
-
 .search-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -450,22 +443,8 @@ body:has(#commute-if.is-playing) {
   font-size: .92rem;
 }
 
-/* Utility drawers */
-.utility-drawers {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .65rem;
-}
-
-@media (min-width: 48rem) {
-  .utility-drawers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .utility-drawers > details[open] {
-    grid-column: 1 / -1;
-  }
+.directory > .similar-experiences:not([open]) {
+  width: min(100%, 32rem);
 }
 
 .drawer-card {
@@ -673,30 +652,43 @@ details[open] > summary .drawer-chevron {
   animation: spin 1s linear infinite;
 }
 
-/* Archive stages & entries */
-.entry-stages {
-  margin-block: .75rem;
+.directory-views {
+  display: inline-flex;
+  justify-self: start;
+  gap: .25rem;
+  padding: .25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
 }
 
-.stage-pill {
-  min-height: 38px;
-  padding: .35rem .75rem;
-  font-size: .88rem;
-  border-radius: 999px;
+.directory-views .btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
 }
 
-.stage-pill[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+.directory-views .btn:hover,
+.directory-views .btn[aria-pressed="true"] {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.directory-views .btn[aria-pressed="true"] {
   font-weight: 600;
 }
 
-.entry-list {
-  margin-block-start: .75rem;
+.directory-result-title {
+  margin: 0;
+  font-size: 1rem;
 }
 
-.entry-list ul:not([hidden]) {
+.entry-list .directory-result-title {
+  margin-block-end: .75rem;
+}
+
+.entry-list ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
   gap: .6rem;
@@ -710,8 +702,8 @@ details[open] > summary .drawer-chevron {
   display: flex;
 }
 
-/* Pack stage filter pills */
-.pack-filter-bar {
+/* Directory stage filters */
+.directory-filters {
   display: flex;
   flex-wrap: wrap;
   gap: .4rem;
@@ -3102,17 +3094,6 @@ details[open] > summary .drawer-chevron {
   }
 
   .drawer-hint {
-    display: none;
-  }
-
-  .pack-filter-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: .2rem;
-  }
-
-  .pack-filter-bar::-webkit-scrollbar {
     display: none;
   }
 
