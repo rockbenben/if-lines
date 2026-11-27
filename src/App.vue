@@ -31,7 +31,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
-import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, storyRoute, visitsFromPaths } from './routes.ts';
+import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
@@ -42,7 +42,6 @@ const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
   archivedJourneys: [], visits: [], returnPoint: null, replaying: false,
 });
-const resumeLabel = computed(() => state.replaying ? '回到原进度' : '继续新路线');
 const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
 const start = computed(() => state.path[0]?.jump);
@@ -179,6 +178,19 @@ const question = computed(() => home.value ? '你想走进哪段人生？'
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
 const canvasTitle = computed(() => state.closed && !atEnd.value
   ? scene.value?.play?.title ?? scene.value?.title ?? question.value : question.value);
+const resumeLabel = computed(() => {
+  const saved = state.returnPoint;
+  if (!saved) return '';
+  const endpoint = locate(saved.path);
+  const title = routeEndpointTitle(endpoint);
+  if (title !== routeEndpointTitle(route.value)) return `继续 · ${title}`;
+  const activeSteps = [...completedSteps.value, ...route.value.steps];
+  const savedSteps = [...saved.completed.flatMap(({ path }) => locate(path).steps), ...endpoint.steps];
+  const shared = sharedRouteSteps(activeSteps, savedSteps);
+  const choice = savedSteps[shared];
+  return choice && choice.id === activeSteps[shared]?.id
+    ? `继续 · ${actionLabel(choice.id, choice.pick)}` : `继续 · ${title}`;
+});
 
 const comparisonNote = computed(() => route.value.id && route.value.picks.length > 1
   ? comparisonNotes[route.value.id] : undefined);
@@ -791,8 +803,8 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
-        <button v-if="state.returnPoint && !playing" class="btn btn-ghost" type="button"
-          @click="switchSavedProgress">{{ resumeLabel }}</button>
+        <button v-if="state.returnPoint && !playing" class="btn btn-ghost masthead-resume" type="button"
+          :title="resumeLabel" @click="switchSavedProgress"><span>{{ resumeLabel }}</span></button>
         <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
           :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
           <Sun v-if="isDark" :size="17" aria-hidden="true" />
@@ -974,7 +986,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :route-focus="canvasFocus"
           :alternate-route="state.alternateRoute"
           :saved-progress="state.returnPoint"
-          :replaying="state.replaying"
+          :active-on-right="state.replaying"
           :at-end="atEnd"
           :closed="state.closed"
           @close="closeCanvasMap"

@@ -240,6 +240,16 @@ body:has(#commute-if.is-playing) {
   flex-shrink: 0;
 }
 
+#commute-if .masthead-resume {
+  max-inline-size: 100%;
+}
+
+#commute-if .masthead-resume span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #commute-if .masthead-actions .btn-icon {
   border-color: transparent;
   background: transparent;
@@ -1657,6 +1667,14 @@ details[open] > summary .drawer-chevron {
   color: #ffffff;
 }
 
+.flow-ribbon-resume {
+  max-inline-size: min(42vw, 18rem);
+}
+
+.flow-ribbon-resume svg {
+  flex: none;
+}
+
 /* GSAP Liquid Water-Flow Transition Layer */
 .flow-transition {
   position: absolute;
@@ -2011,6 +2029,7 @@ details[open] > summary .drawer-chevron {
   inset-inline: .75rem;
   z-index: 12;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: .45rem;
   pointer-events: none;
@@ -2068,8 +2087,8 @@ details[open] > summary .drawer-chevron {
   padding-top: .55rem;
   background: linear-gradient(#587875, #587875) center top / 1px .3rem no-repeat,
     linear-gradient(#587875, #587875) center .3rem / 50% 1px no-repeat,
-    linear-gradient(#6ad7c8, #6ad7c8) 25% .3rem / 1px .3rem no-repeat,
-    linear-gradient(#a7b2fc, #a7b2fc) 75% .3rem / 1px .3rem no-repeat;
+    linear-gradient(#587875, #587875) 25% .3rem / 1px .3rem no-repeat,
+    linear-gradient(#587875, #587875) 75% .3rem / 1px .3rem no-repeat;
 }
 
 .flow-map-scene-link {
@@ -2091,13 +2110,27 @@ details[open] > summary .drawer-chevron {
 .flow-map-scene-link--saved { border-color: #a7b2fc; }
 .flow-map-scene-link:hover { background: #274440; }
 .flow-map-scene-link span { font-size: .68rem; color: #b7cfca; }
-.flow-map-scene-link strong {
+.flow-map-scene-link .flow-map-route-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.flow-map-scene-link--active .flow-map-route-status { color: #8be4d7; }
+.flow-map-scene-link--saved .flow-map-route-status { color: #c4caff; }
+.flow-map-scene-link :is(strong, .flow-map-route-endpoint) {
+  color: #e9f3f0;
   font-size: .76rem;
+  font-weight: 650;
   line-height: 1.35;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+.flow-map-scene-link:has(strong) > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 55rem) {
@@ -2988,6 +3021,12 @@ details[open] > summary .drawer-chevron {
 
   #commute-if .masthead {
     margin-block-end: 1rem;
+  }
+
+  #commute-if .masthead-actions:has(.masthead-resume) {
+    max-inline-size: 60vw;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .drawer-hint {

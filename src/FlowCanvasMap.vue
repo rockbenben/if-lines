@@ -8,7 +8,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, scenes } from './data.ts';
 import { entryById } from './directory.ts';
-import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, locate, narrativeForScene, visitsFromPaths } from './routes.ts';
+import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import type { AlternateRoute, CanvasVisit, JourneyProgress, RoutePath, Step } from './types.ts';
 
@@ -33,7 +33,7 @@ const props = defineProps<{
   routeFocus: { index: number } | null;
   alternateRoute: AlternateRoute | null;
   savedProgress: JourneyProgress | null;
-  replaying: boolean;
+  activeOnRight: boolean;
   atEnd: boolean;
   closed: boolean;
 }>();
@@ -290,8 +290,8 @@ const routeGraph = computed(() => {
     y: activeY,
     sceneId: activeSceneId,
     title: props.currentTitle || activeScene?.title || '当前节点',
-    subtitle: props.savedProgress ? '继续这条路线' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
-    badge: props.savedProgress ? (props.replaying ? '新路线' : '原路线') : props.atEnd ? '落点' : '当前画面',
+    subtitle: props.savedProgress ? '' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
+    badge: props.savedProgress ? '当前' : props.atEnd ? '落点' : '当前画面',
     hasArtwork: Boolean(getSceneArtwork(activeSceneId)),
     atmoStyle: activeAtmo.style,
     atmoPaths: activeAtmo.paths,
@@ -411,6 +411,7 @@ const routeGraph = computed(() => {
   }
 
   let savedForkIndex: number | undefined;
+  let forkActions: [string, string] | undefined;
   const saved = props.savedProgress;
   if (saved) {
     const savedRoute = locate(saved.path);
@@ -418,19 +419,22 @@ const routeGraph = computed(() => {
     const ending = savedRoute.steps.at(-1);
     const endpoint = savedRoute.id ?? ending?.id;
     if (endpoint) {
-      let shared = 0;
-      while (shared < Math.min(allWalked.length, savedSteps.length)) {
-        const walked = allWalked[shared];
-        const parked = savedSteps[shared];
-        if (walked.id !== parked.id || walked.pick !== parked.pick || walked.position !== parked.position) break;
-        shared++;
-      }
+      const shared = sharedRouteSteps(allWalked, savedSteps);
 
       const divergenceId = savedSteps[shared]?.id ?? endpoint;
       const currentAtFork = shared === allWalked.length && divergenceId === activeSceneId;
       const anchorIndex = currentAtFork || divergenceId === allWalked[shared]?.id ? shared : shared - 1;
-      if (shared < allWalked.length && shared < savedSteps.length && anchorIndex >= 0) {
-        savedForkIndex = anchorIndex;
+      const activeChoice = allWalked[shared];
+      const savedChoice = savedSteps[shared];
+      if (activeChoice?.id === divergenceId && savedChoice?.id === divergenceId) {
+        savedForkIndex = shared;
+        forkActions = [actionLabel(activeChoice.id, activeChoice.pick), actionLabel(savedChoice.id, savedChoice.pick)];
+      } else if (currentAtFork && savedChoice) {
+        savedForkIndex = shared;
+        forkActions = ['还没选', actionLabel(savedChoice.id, savedChoice.pick)];
+      } else if (savedRoute.id && !savedChoice && activeChoice?.id === savedRoute.id) {
+        savedForkIndex = shared;
+        forkActions = [actionLabel(activeChoice.id, activeChoice.pick), '还没选'];
       }
       let previous = currentAtFork ? { x: activeX, y: activeY } : spineSlots[anchorIndex];
       const startCol = anchorIndex + 1;
@@ -439,11 +443,7 @@ const routeGraph = computed(() => {
       const occupied = nodes.filter(node => node.x >= startX && node.x <= endX);
       let rowY = NODE_H + ROW_GAP;
       while (occupied.some(node => Math.abs(node.y - rowY) < NODE_H + ROW_GAP)) rowY += NODE_H + ROW_GAP;
-      const parkedLabel = props.replaying ? '原路线' : '新路线';
-      const scene = scenes[endpoint];
-      const endpointTitle = savedRoute.id
-        ? (savedRoute.picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title
-        : ending && (scene.resultTitles?.[ending.pick] ?? scene.closingTitle ?? actionLabel(endpoint, ending.pick));
+      const endpointTitle = routeEndpointTitle(savedRoute);
       const tail: (Step | undefined)[] = [...savedSteps.slice(shared), undefined];
       tail.forEach((step, index) => {
         const id = step?.id ?? endpoint;
@@ -457,7 +457,7 @@ const routeGraph = computed(() => {
           x, y: rowY, sceneId: id,
           title: step ? target.play?.title ?? target.title : endpointTitle ?? target.title,
           subtitle: step ? trimText(actionLabel(id, step.pick), 24) : '继续这条路线',
-          badge: step ? undefined : parkedLabel,
+          badge: step ? undefined : '上次到这里',
           review: step ? reviewForStep(step, savedSteps[shared + index - 1], shared + index) : undefined,
           hasArtwork: Boolean(getSceneArtwork(id)),
           atmoStyle: atmo.style,
@@ -492,6 +492,7 @@ const routeGraph = computed(() => {
     width: totalWidth,
     height: totalHeight,
     savedForkIndex,
+    forkActions,
   };
 });
 
@@ -709,6 +710,14 @@ const locatedNode = computed(() => {
 });
 const currentNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'current'));
 const savedNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'resume'));
+const routePair = computed(() => {
+  const active = currentNode.value;
+  const saved = savedNode.value;
+  if (!active || !saved) return [];
+  const [activeAction, savedAction] = routeGraph.value.forkActions ?? [];
+  const pair = [{ node: active, action: activeAction }, { node: saved, action: savedAction }];
+  return props.activeOnRight ? pair.reverse() : pair;
+});
 const contextNode = computed(() => locatedNode.value
   ?? (showingHistory.value && timelineExpanded.value ? historyGraph.value.last : currentNode.value));
 const cameraTarget = computed(() => {
@@ -1279,7 +1288,8 @@ watch(
             ]"
             :aria-current="playbackIndex !== undefined && node.visitIndex === playbackIndex ? 'step' : undefined"
             :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
-              : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
+              : node.kind === 'resume' ? `继续 · ${node.title}`
+              : resumesProgress(node) ? `查看当前情境 · ${node.title}` : undefined"
             :aria-description="node.relationship"
             :title="node.relationship"
             @focus="focusNode(node, $event)"
@@ -1336,21 +1346,19 @@ watch(
             <strong>{{ nextNodes.length === 1 ? nextNodes[0].title : `${nextNodes.length} 个选择` }}</strong>
           </button>
         </nav>
-        <nav v-if="!showingHistory && savedNode && currentNode" class="flow-map-routes" aria-label="两条路线">
-          <button v-if="savedFork" type="button" class="flow-map-fork" @click="locateScene(savedFork)">
+        <nav v-if="!showingHistory && routePair.length" class="flow-map-routes" aria-label="两条路线">
+          <button v-if="savedFork" type="button" class="flow-map-fork" :title="`定位分岔 · ${savedFork.title}`" @click="locateScene(savedFork)">
             <GitBranch :size="14" aria-hidden="true" />
             <span>{{ savedFork.title }}</span>
           </button>
           <div class="flow-map-route-pair" :class="{ 'flow-map-route-pair--forked': savedFork }">
-            <button type="button" class="flow-map-scene-link flow-map-scene-link--active"
-              :aria-label="`定位${currentNode.badge} · ${currentNode.title}`" @click="locateProgress(currentNode)">
-              <span>定位{{ currentNode.badge }}</span>
-              <strong>{{ currentNode.title }}</strong>
-            </button>
-            <button type="button" class="flow-map-scene-link flow-map-scene-link--saved"
-              :aria-label="`定位${savedNode.badge} · ${savedNode.title}`" @click="locateProgress(savedNode)">
-              <span>定位{{ savedNode.badge }}</span>
-              <strong>{{ savedNode.title }}</strong>
+            <button v-for="({ node, action }, index) in routePair" :key="index" type="button" class="flow-map-scene-link"
+              :class="node.kind === 'current' ? 'flow-map-scene-link--active' : 'flow-map-scene-link--saved'"
+              :aria-current="node.kind === 'current' ? 'true' : undefined"
+              :title="`在画布定位 · ${node.title}`" @click="locateProgress(node)">
+              <span class="flow-map-route-status">{{ node.badge }} <Crosshair :size="12" aria-hidden="true" /></span>
+              <strong v-if="action">{{ action }}</strong>
+              <span :class="{ 'flow-map-route-endpoint': !action }">{{ node.title }}</span>
             </button>
           </div>
         </nav>

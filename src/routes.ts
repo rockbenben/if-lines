@@ -43,6 +43,28 @@ export function actionLabel(id: string, pick: number) {
   return scenes[id].actionLabels?.[pick] ?? scenes[id].choices[pick][0];
 }
 
+export function sharedRouteSteps(first: Step[], second: Step[]) {
+  let shared = 0;
+  while (shared < Math.min(first.length, second.length)) {
+    const a = first[shared];
+    const b = second[shared];
+    if (a.id !== b.id || a.pick !== b.pick || a.position !== b.position) break;
+    shared++;
+  }
+  return shared;
+}
+
+export function routeEndpointTitle({ id, picks, steps }: ReturnType<typeof locate>) {
+  if (id) {
+    const scene = scenes[id];
+    return (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title;
+  }
+  const ending = steps.at(-1);
+  if (!ending) return '';
+  const scene = scenes[ending.id];
+  return scene.resultTitles?.[ending.pick] ?? scene.closingTitle ?? actionLabel(ending.id, ending.pick);
+}
+
 export function locate(route: RoutePath) {
   let id = route[0]?.jump ?? null;
   let following: string | null = null;
