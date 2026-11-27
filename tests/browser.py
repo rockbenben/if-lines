@@ -839,10 +839,10 @@ class TrialTests(unittest.TestCase):
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
         self.page.reload()
         self.choose(0)
-        expect(self.part("feedback-text")).to_contain_text("每月有三千六")
+        expect(self.part("feedback-text")).to_contain_text("不用再问家里要生活费")
         self.advance()
         options = self.part("options").get_by_role("button")
-        expect(options.nth(0)).to_contain_text("企业合作项目奖金两万元")
+        expect(options.nth(0)).to_contain_text("研二拿到两万元奖金")
         expect(options.nth(1)).to_contain_text("研究生国家奖学金")
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
         self.choose(0)
@@ -851,7 +851,7 @@ class TrialTests(unittest.TestCase):
     def test_pickup_and_debt_chapters_follow_the_selected_action(self):
         cases = (
             ("童年与小学", "pickupSchool", (0, 0), "金华，一所小学的托管五点半结束", "下午五点五十"),
-            ("童年与小学", "pickupSchool", (1,), "一户双职工家庭的孩子五年级转了学", "九点半前上床"),
+            ("童年与小学", "pickupSchool", (1,), "一户双职工家庭的孩子五年级转了学", "继续晚上接孩子回家"),
             ("安家与两地生活", "debt", (1,), "一位重新有了收入的上班族还欠着近五万元", "欠款还没清完"),
         )
         for stage, scene, selections, opening, result in cases:
