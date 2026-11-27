@@ -210,7 +210,8 @@ const nextPreview = computed(() => {
   const next = continuation.value;
   if (!next) return null;
   const nextScene = scenes[next.id];
-  return nextScene.play?.title ?? nextScene.title;
+  return (nextScene.choices.length === 1 ? nextScene.guidedTitle : undefined)
+    ?? nextScene.play?.title ?? nextScene.title;
 });
 const relatedPreview = computed(() => {
   if (!atEnd.value || !last.value) return null;
@@ -578,10 +579,9 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           <p v-if="choices.length > 1" class="shortcut-hint" aria-hidden="true">按数字键 1–{{ choices.length }} 可直接选择</p>
           <template v-if="atEnd && !state.closed">
             <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-              <p class="story-continuation-relation">同一位当事人接下来遇到的事</p>
-              <p class="story-continuation-title">{{ nextPreview }}</p>
+              <p class="story-continuation-relation">接下来</p>
               <button class="btn story-next" type="button" @click="continueExperience">
-                <span>继续同一人的经历</span>
+                <span>{{ nextPreview }}</span>
                 <ArrowRight :size="16" aria-hidden="true" />
               </button>
             </div>
