@@ -906,7 +906,8 @@ details[open] > summary .drawer-chevron {
 /* Story folio */
 .story-page,
 .quick-bar,
-.story-tools {
+.story-tools,
+#commute-if > .earned-pack {
   max-width: 48rem;
   margin-inline: auto;
 }
@@ -1036,6 +1037,31 @@ details[open] > summary .drawer-chevron {
   margin-block-end: 1rem;
 }
 
+.earned-pack {
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+#commute-if .earned-pack p {
+  margin-block: .25rem .4rem;
+}
+
+.earned-pack-title {
+  font-weight: 600;
+}
+
+.earned-pack-context {
+  white-space: pre-line;
+}
+
+.earned-pack-trigger {
+  text-align: start;
+  white-space: normal;
+}
+
 #commute-if:not(.is-playing) .life-journal {
   max-width: none;
 }
@@ -1133,7 +1159,8 @@ details[open] > summary .drawer-chevron {
   }
 
   .quick-bar,
-  .story-tools {
+  .story-tools,
+  #commute-if > .earned-pack {
     max-width: 61rem;
   }
 

@@ -18,6 +18,7 @@ interface Snapshot {
     previousPacks?: string[];
     completed?: Experience[];
     archivedPaths?: RoutePath[];
+    archivedJourneys?: RoutePath[][];
     playerChoices?: true;
     collegeTimeIncludesGameReset?: true;
     includesGameEngineSwitch?: true;
@@ -41,11 +42,11 @@ export function widgetHost() {
 }
 
 export function save(state: Playthrough) {
-  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths } = state;
+  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys } = state;
   const snapshot: Snapshot = {
     modelContent: { start: path[0]?.jump ?? null, choices: locate(path).steps.map(step => step.label), closed },
     privateContent: { version: storageVersion, path, pack, closed, stageName: entryGroups[stage][0],
-      alternateRoute, previousPacks, completed, archivedPaths, playerChoices: true, collegeTimeIncludesGameReset: true,
+      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, playerChoices: true, collegeTimeIncludesGameReset: true,
       includesGameEngineSwitch: true },
   };
   const serialized = JSON.stringify(snapshot);
@@ -172,7 +173,17 @@ export function restore(snapshot?: Snapshot) {
           (path.length === adjustedLength || preserveHousingChoice(savedPath, path))) archivedPaths.push(path);
     }
   }
-  return { ...experience, stage, closed, previousPacks, completed, archivedPaths };
+  const archivedJourneys: RoutePath[][] = [];
+  if (Array.isArray(saved.archivedJourneys)) {
+    for (const journey of saved.archivedJourneys) {
+      if (!Array.isArray(journey) || !journey.length || journey.length > entries.length) continue;
+      const restored = journey.map(path => Array.isArray(path) ? restorePath(path) : []);
+      if (restored.every((path, index) => path.length > 1 && path.length === journey[index].length && !locate(path).id)) {
+        archivedJourneys.push(restored);
+      }
+    }
+  }
+  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys };
 }
 
 export function snapshotFromEvent(event: Event) {

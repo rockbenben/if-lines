@@ -22,6 +22,7 @@ import {
 } from 'lucide-vue-next';
 import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
+import ExperiencePack from './ExperiencePack.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
@@ -34,6 +35,7 @@ const THEME_KEY = 'ling-zou-yi-cheng:theme';
 
 const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
+  archivedJourneys: [],
 });
 const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
@@ -49,6 +51,9 @@ const playing = computed(() => !home.value && !trackPack.value && inStory.value)
 const last = computed(() => route.value.steps.at(-1));
 const atEnd = computed(() => inStory.value && !route.value.id);
 const finishedJourney = computed(() => state.closed && atEnd.value);
+const journeyPaths = computed(() => [...state.completed.map(({ path }) => path), state.path]);
+const archivedPackOpen = ref<number>();
+const activePack = ref<InstanceType<typeof ExperiencePack>>();
 const previousEnding = computed(() => {
   const previous = state.completed.at(-1);
   return previous && locate(previous.path).steps.at(-1);
@@ -189,12 +194,18 @@ const journal = computed(() => Array.from(
   uniquePaths([...state.archivedPaths, ...state.completed.map(({ path }) => path)]),
   ([key, path]) => ({ key, title: scenes[path[0].jump!].title, steps: locate(path).steps }),
 ));
+const savedPacks = computed(() => state.archivedJourneys.map(paths => {
+  const first = scenes[paths[0][0].jump!];
+  const ending = locate(paths.at(-1)!).steps.at(-1)!;
+  return { paths, label: first.title + ' · ' + actionLabel(ending.id, ending.pick) };
+}));
 const playedScenes = computed(() => new Set([...completedSteps.value, ...route.value.steps].map(step => step.id)));
 const currentPacks = computed(() => start.value ? packIdsForExperience(state.pack, start.value) : []);
-const continuation = computed(() => {
-  if (!atEnd.value || state.closed || !last.value) return null;
+const nextInJourney = computed(() => {
+  if (!atEnd.value || !last.value) return null;
   return nextExperience(last.value, currentPacks.value, playedScenes.value);
 });
+const continuation = computed(() => state.closed ? null : nextInJourney.value);
 const nextPreview = computed(() => {
   const next = continuation.value;
   if (!next) return null;
@@ -297,6 +308,7 @@ function updateRoute() {
   navigationOpen.value = false;
   comparisonOpen.value = false;
   journalOpen.value = false;
+  archivedPackOpen.value = undefined;
   save(state);
   void nextTick(() => {
     heading.value?.focus({ preventScroll: true });
@@ -305,6 +317,7 @@ function updateRoute() {
 }
 
 function startRoute(id: string | null, startId: string, pick?: number) {
+  if (atEnd.value && (state.closed || !nextInJourney.value)) archiveJourney();
   const finished = state.completed.map(({ path }) => path);
   if (atEnd.value) finished.push(state.path);
   const alternate = state.alternateRoute;
@@ -399,8 +412,18 @@ function setClosed(closed: boolean) {
 }
 
 function finishExperience() {
+  archiveJourney();
   state.archivedPaths = Array.from(uniquePaths([...state.archivedPaths, [...state.path]]).values());
   setClosed(true);
+  void nextTick(() => activePack.value?.focusHeading());
+}
+
+function archiveJourney() {
+  const paths = journeyPaths.value;
+  const key = JSON.stringify(paths);
+  if (!state.archivedJourneys.some(journey => JSON.stringify(journey) === key)) {
+    state.archivedJourneys.push(paths.map(path => [...path]));
+  }
 }
 
 function beginComparison(id: string, fork: number) {
@@ -566,8 +589,9 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               这条经历的记录到这里。
             </p>
             <div class="story-actions">
-              <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
-                收尾并存入手记
+              <button class="btn" :class="nextPreview ? 'btn-ghost' : 'story-next'" type="button"
+                data-action="close-ending" @click="finishExperience">
+                {{ nextPreview ? '在这里收尾' : '领取本局经验包' }}
               </button>
             </div>
           </template>
@@ -594,6 +618,8 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         </div>
       </div>
     </article>
+
+    <ExperiencePack v-if="playing && finishedJourney" ref="activePack" :paths="journeyPaths" />
 
     <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">
       <button v-if="canStepBack" class="quick-btn" type="button" data-quick="back" @click="back">
@@ -790,6 +816,28 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 </li>
               </ol>
             </details>
+          </li>
+        </ol>
+      </div>
+    </details>
+
+    <details v-if="savedPacks.length" class="story-tools life-journal" data-part="archived-packs"
+      @toggle="($event.currentTarget as HTMLDetailsElement).open || (archivedPackOpen = undefined)">
+      <summary class="tools-summary">
+        <span class="tools-summary-label">
+          <BookMarked :size="16" aria-hidden="true" />
+          <span>已保存的经验包（{{ savedPacks.length }}）</span>
+        </span>
+        <ChevronDown class="drawer-chevron" :size="17" aria-hidden="true" />
+      </summary>
+      <div class="tools-body">
+        <ol class="route-steps">
+          <li v-for="({ paths, label }, index) in savedPacks" :key="index">
+            <button type="button" class="btn btn-ghost earned-pack-trigger" :aria-expanded="archivedPackOpen === index"
+              @click="archivedPackOpen = archivedPackOpen === index ? undefined : index">
+              {{ label }}
+            </button>
+            <ExperiencePack v-if="archivedPackOpen === index" :paths="paths" />
           </li>
         </ol>
       </div>

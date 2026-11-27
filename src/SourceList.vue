@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ExternalLink } from 'lucide-vue-next';
-import { passageLocations, people, scenes } from './data.ts';
+import { stepSources } from './experience.ts';
 import type { Step } from './types.ts';
 
 const props = defineProps<{ steps: Step[] }>();
@@ -14,10 +14,8 @@ const links = computed(() => {
     labels.set(label, passages);
     urls.set(url, labels);
   }
-  for (const { id, pick, who } of props.steps) {
-    const [label, url, , otherLinks = []] = people[who];
-    add(url, label, scenes[id].passages?.[pick] ?? passageLocations[who]);
-    for (const [title, address] of otherLinks) add(address, title);
+  for (const step of props.steps) {
+    for (const { label, url, passage } of stepSources(step)) add(url, label, passage);
   }
   return urls;
 });

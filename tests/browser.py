@@ -558,6 +558,47 @@ class TrialTests(unittest.TestCase):
         expect(self.part("journal")).to_contain_text("3 段已完成")
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
+    def test_finished_experience_pack_stays_together_and_downloads_offline(self):
+        self.page.set_viewport_size({"width": 320, "height": 844})
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("大学与深造", "leaveCollege")
+        self.choose(0)
+        self.advance()
+        self.choose(0)
+        self.advance()
+        self.choose(0)
+        self.page.get_by_role("button", name="领取本局经验包").click()
+
+        pack = self.part("earned-pack")
+        expect(pack.get_by_role("heading")).to_be_focused()
+        expect(pack).to_contain_text("已走到收录记录的落点")
+        steps = pack.locator(".route-steps > li")
+        expect(steps).to_have_count(3)
+        expect(steps.nth(1)).to_contain_text("位列湖南理科第一")
+        expect(steps.last).to_contain_text("入校后先读通识课")
+        steps.nth(1).locator("summary").click()
+        source = steps.nth(1).get_by_role("link").first
+        expect(source).to_be_visible()
+        source_url = source.get_attribute("href")
+        with self.page.expect_download() as event:
+            pack.get_by_role("link", name="下载经验包").click()
+        exported = event.value.path().read_text(encoding="utf-8")
+        self.assertIn("离第二次高考还有一个月", exported)
+        self.assertIn("入校后先读通识课", exported)
+        self.assertIn(source_url, exported)
+        self.assertEqual(exported.count("结果："), 3)
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+        self.page.get_by_role("button", name="经验目录").click()
+        self.page.locator('[data-entry="collegeTime"]').click()
+        self.page.reload()
+        saved = self.part("archived-packs")
+        saved.locator(":scope > summary").click()
+        saved.get_by_role("button", name="退学", exact=False).click()
+        expect(saved.locator(".earned-pack .route-steps > li")).to_have_count(3)
+        expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
+
     def test_publishing_handoff_keeps_the_two_developers_outcomes_separate(self):
         self.page.set_viewport_size({"width": 1366, "height": 850})
         self.page.goto(PAGE)

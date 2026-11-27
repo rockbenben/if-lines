@@ -62,4 +62,5 @@ export interface Playthrough extends Experience {
   previousPacks: string[];
   completed: Experience[];
   archivedPaths: RoutePath[];
+  archivedJourneys: RoutePath[][];
 }
