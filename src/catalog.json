@@ -4,7 +4,7 @@
     "regular": ["中学 · 从旅游专业转回普高的学生", "https://finance.sina.com.cn/jjxw/2026-05-19/doc-inhymysy3062405.shtml", "转去旅游专业约一周，发现前面的专业课没赶上，也不适应教学，便和年级主任及班主任沟通转回。"],
     "extraTime": ["高考 · 申请延时的考生", "https://m.thepaper.cn/newsDetail_forward_23395084", "一位考生提交申请，希望每场多三成时间。"],
     "regularExam": ["高考 · 按常规时间考试的考生", "https://m.thepaper.cn/newsDetail_forward_23395084", "当年不知道能申请考试便利，因此按常规参加考试，几年后才知道有这个入口。"],
-    "club": ["大学 · 参加社团的答主", "https://www.zhihu.com/en/answer/1541058841", "她面试进了社团，后来接受副会长的邀请。大三时和成员一道组织去农场，大家也记录了对未来的期待。"],
+    "club": ["大学 · 参加社团的吧啦吧啦小胖", "https://www.zhihu.com/en/answer/1541058841", "她面试进了社团，后来接受副会长的邀请。大三时和成员一道组织去农场，大家在纸条上写下对未来的期待。"],
     "repeatStudent": ["大学 · 谈自己课业经历的受访学生", "https://www.thepaper.cn/newsDetail_forward_2205649", "他在大二结束时已经挂了八门，选择留下重修。后来的采访记录了他怎样跟老师协调撞课和利用早到时间自习。", [["华西都市报采访中的撞课处理与备考", "https://news.sina.com.cn/s/2018-06-24/doc-iheirxye9082888.shtml"]]],
     "studyWhileWorking": ["工作后考研 · 下班去图书馆的受访者", "https://www.chinanews.com/cj/2014/12-08/6856666.shtml", "白天常有同事找，下班回家容易散漫，于是改去图书馆，平时能挤出两三小时就算多。"],
     "studyFullTime": ["工作后考研 · 辞职", "https://www.chinanews.com/cj/2014/12-08/6856666.shtml", "想边干边考却拖了很久，最后辞职准备会计学硕士。留言时已复习四个月。"],
@@ -51,16 +51,16 @@
     "carBreak": ["返岗后没有母婴室 · 去车里", "https://m.thepaper.cn/newsDetail_forward_23206564", "工具放在自己的车上，到了需要的时间再往返停车处。"],
     "meetingBreak": ["返岗后没有母婴室 · 借会议室", "https://m.thepaper.cn/newsDetail_forward_23206564", "平时用过卫生间，会议室难得空出来，你终于可以坐下来。"],
     "ruralParent": ["童年 · 在村里带孩子的母亲", "https://zjnews.zjol.com.cn/zjnews/201808/t20180808_7966195.shtml", "她从用旧收音机、旧课本陪孩子启蒙，一路支持孩子去县里学画。孩子高中时想提早高考，她跑了学校和相关部门几趟，没能办成。"],
-    "loanStudent": ["大学 · 去信用社办学费贷款的学生", "https://www.zhihu.com/en/answer/927852152", "他带着贷款合同自己报到，除夕也留在学校打工。到大三开学，他用攒下的钱交了学费。"],
+    "loanStudent": ["大学 · 办学费贷款的解忧杂货店", "https://www.zhihu.com/en/answer/927852152", "他带着贷款合同自己报到，大二寒假留在学校打工。到大三开学，他用攒下的钱交了学费。"],
     "blindStudent": ["求学 · 从特校考到青岛的学生", "https://www.ndpf.org.cn/rwc/202311/t20231113_793610.html", "这名学生从宁夏去青岛继续念书，后来上了大学。有些课件要回寝室转成可读格式，读不出来的内容请同学帮忙口述。高数考了九十七分。", [["两位博士室友的访谈", "https://www.whut.edu.cn/xxdt/202605/t20260522_1400198.shtm"], ["和室友录第一条视频的报道", "https://www.thepaper.cn/newsDetail_forward_29074543?commTag=true"]]],
     "signStudent": ["大学 · 申请手语支持的学生", "https://huacheng.gz-cmc.com/pages/2025/08/30/9d9a819094d24b27ba6fc122c8ff380f.html", "他开学第二天提出申请，后来跑回澳门递材料和面谈，获得专用于翻译的捐赠，结清前期费用。专业课增多后，服务时间仍不够用。"],
     "signGrad": ["考研 · 边工作边备考的视障考生", "https://www.tsinghua.edu.cn/info/1182/112733.htm", "从地铁上背英语，到准备可读的模拟卷，他一边工作一边备考。最后在独立考场用盲文和电子卷参加了考试。", [["读研后的文献阅读", "https://www.tsinghua.edu.cn/info/1182/112576.htm"], ["硕士毕业后申请博士的报道", "https://www.tsinghua.edu.cn/info/1182/127401.htm"], ["央视对博士新学期的采访", "https://kandian.sina.cn/article_2810373291_a782e4ab01902xvvm.html?from=edu"]]],
-    "hair": ["初中 · 把头发里层剪短的答主", "https://www.zhihu.com/en/answer/1967961601", "她后来发现班上一位同学也这么剪，两个人掀起头发给对方看。"],
+    "hair": ["初中 · 把头发里层剪短的 XD最可爱的", "https://www.zhihu.com/en/answer/1967961601", "她后来发现班上一位同学也这么剪，便掀起自己的头发给对方看。"],
     "layoff": ["工作 · 两次遇到裁员的自述者", "https://www.lifeweek.com.cn/h5/article/detail.do?artId=205778", "第一次拿补偿离开，朋友介绍她去了另一家公司。第二次被裁后，她回乡住了十天，陪母亲看病，再找工作。考察瑜伽教学后，她暂时把瑜伽留作爱好。"],
     "modelBusiness": ["工作 · 去外地做模特、后来创业的人", "https://m.21jingji.com/article/20211021/6d43c4ef4eb6644a2b62223ea87e43b1.html", "她十八岁到北京，后来获得赴巴黎工作的机会。生育后等孩子能上托班才启动品牌，重新学面料、供应链和零售。", [["创业当事人演讲", "https://www.msweekly.com/show.html?id=26525"]]],
     "strayCat": ["日常 · 接下鞋盒里小猫的人", "https://zjnews.zjol.com.cn/zjnews/nbnews/201606/t20160614_1625729.shtml", "他把没有走稳的小猫接回家，此后断续记录它的生活。一年后小猫难产，他同意手术，接回家照料，猫慢慢康复。"],
     "pregnantQuit": ["工作和家庭 · 孕期跨城通勤的人", "https://www.lifeweek.com.cn/h5/article/detail.do?artId=265751", "她在通勤时险些晕倒，复诊后离开工作。一段时间里没有告诉父母，甚至在地铁口和父亲分开后从另一个出口回出租屋。"],
-    "surprisePregnancy": ["家庭 · 原先没有生育计划的答主", "https://www.zhihu.com/en/answer/1557111727", "她记录下当时反复犹豫的过程，后来决定生育。"],
+    "surprisePregnancy": ["家庭 · 原先没有生育计划的铁碎牙是一把好刀", "https://www.zhihu.com/en/answer/1557111727", "她记录下当时反复犹豫的过程，后来决定生育。"],
     "returnedWork": ["家庭和工作 · 找到灵活班组的家长", "http://union.china.com.cn/zhuanti/txt/2026-01/26/content_43342299.shtml", "她在服装厂做早班，送完儿子上学再到车间。可以在放学前离岗，孩子临时有事也能先报备。"],
     "palliative": ["照护 · 陪母亲多次跑急诊的人", "https://paper.people.com.cn/jksb/pc/content/202410/08/content_30027681.html", "母亲后来住进了社区安宁疗护病房。报道记录到住进病房后的一段时间。"],
     "keepsakes": ["告别 · 请整理师进门的一家", "https://static.nfapp.southcn.com/content/202204/05/c6371136.html", "他们给集中摊开的物品拍了照片。报道没有交代亲人的手机号后来是否保留。"],
@@ -822,17 +822,17 @@
       "guidedTitle": "拿到录取通知书，先办学费贷款",
       "text": "学费加住宿一年要五六千。家里从没有人读过大学，你带着录取通知书去信用社，对方还要看证明材料。",
       "chapterOpening": "一名新生拿着录取通知书去了信用社。学费加住宿一年要五六千，家里以前没人读过大学。信用社还要看几份证明材料。",
-      "passages": { "0": "看答主拿录取通知书去信用社问助学贷款、补材料以及带贷款合同独自报到的段落" },
+      "passages": { "0": "看解忧杂货店自述拿录取通知书到镇信用社、往返盖章、带监护人补办及独自去报到的段落" },
       "choices": [
-        ["补齐材料，把贷款办下来", "newYearShift", "报到那天，你独自出发，手里多了一叠贷款合同。学费有了着落，下一步要在学校里安排日常开销。"]
+        ["补齐材料，把贷款办下来", "newYearShift", "你带着一叠贷款合同独自出发去报到。学费有了着落，下一步要在学校里安排日常开销。"]
       ]
     },
     "newYearShift": {
       "who": "loanStudent",
       "title": "除夕打工到很晚，要不要留在学校",
       "guidedTitle": "除夕还有一班，宿舍里也有人没回家",
-      "text": "你已经入学，平时打工凑开支。到了除夕，还有工作要做，另外两个室友也没有回家。",
-      "passages": { "0": "看答主回忆除夕打完工、十点后回宿舍以及室友用电饭锅煮丸子汤的段落" },
+      "text": "大二寒假，你留在学校打工。到了除夕，还有工作要做，另外两个室友也没有回家。",
+      "passages": { "0": "看解忧杂货店自述大二寒假除夕打完工、两个室友用电饭锅煮汤的段落" },
       "choices": [
         ["留在学校，把这班上完", "selfTuition", "晚上十点过后，你才回到寝室。两个室友用电饭锅煮了丸子汤，三个人有了一顿年夜饭。"]
       ]
