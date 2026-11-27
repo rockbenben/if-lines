@@ -4,6 +4,7 @@ from pathlib import Path
 from shutil import copytree
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
+import re
 import unittest
 
 from playwright.sync_api import expect, sync_playwright
@@ -40,6 +41,10 @@ class TrialTests(unittest.TestCase):
 
     def choose(self, index):
         self.part("options").get_by_role("button").nth(index).click()
+
+    def expect_immersive_heading(self):
+        heading = self.page.locator(".story-heading")
+        expect(heading).not_to_contain_text(re.compile(r"第\s*\d+\s*步|已走\s*\d+\s*步|另一个开局|这一幕的结果"))
 
     def open_tools(self):
         tools = self.part("tools")
@@ -339,10 +344,12 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("打扑克")
+        expect(self.page.get_by_role("complementary", name="行动结果")).not_to_contain_text("选完以后")
         expect(self.part("continuation").get_by_role("button")).to_have_text("哥哥走了，要不要和新同学一起吃饭？")
         self.advance()
-        expect(self.part("step-count")).to_have_text("第 3 步")
-        expect(self.part("opening-person")).to_contain_text("同一位当事人")
+        self.expect_immersive_heading()
+        expect(self.part("opening-person")).to_contain_text("哥哥陪同的新生")
+        expect(self.page.get_by_role("complementary", name="之前发生的事")).to_contain_text("之前")
         expect(self.part("previous-outcome")).to_contain_text("打扑克")
         expect(self.part("context").locator("p").first).to_contain_text("第二天，哥哥走了")
         expect(self.part("context")).to_contain_text("昨晚同你打扑克的同学")
@@ -358,7 +365,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", "https://www.zhihu.com/answer/1530997555")
         expect(self.part("continuation")).to_have_count(0)
         self.action("close-ending").click()
-        expect(self.part("step-count")).to_have_text("已走 3 步")
+        expect(self.part("earned-pack")).to_contain_text("共 3 步。")
 
     def test_short_routes_continue_with_the_same_person_and_stop_at_the_record(self):
         cases = (
@@ -397,13 +404,13 @@ class TrialTests(unittest.TestCase):
                 if entry == "signPublisher":
                     self.advance()
                     expect(self.part("previous-outcome")).to_contain_text("在 2021 年上线")
-                    expect(self.part("opening-person")).to_contain_text("同一位当事人")
+                    expect(self.part("opening-person")).to_have_text("游戏收到发行邀约 · 签约")
                     self.choose(0)
                     expect(self.part("feedback-text")).to_contain_text("《Echo Point Nova》后来在 2024 年发售")
                     expected_steps += 1
                 expect(self.part("continuation")).to_have_count(0)
                 self.action("close-ending").click()
-                expect(self.part("step-count")).to_have_text(f"已走 {expected_steps} 步")
+                expect(self.part("earned-pack")).to_contain_text(f"共 {expected_steps} 步。")
 
     def test_commute_followups_lead_to_the_next_recorded_problem(self):
         cases = (
@@ -422,7 +429,8 @@ class TrialTests(unittest.TestCase):
                 self.choose(0)
                 self.advance()
                 expect(self.part("question")).to_contain_text(next_topic)
-                expect(self.part("opening-person")).to_contain_text("同一位当事人")
+                expect(self.part("opening-person")).to_contain_text(
+                    "每周往返的程序员" if entry == "weekly" else "一起上下班的夫妻")
                 self.choose(0)
                 expected_steps = 3
                 if entry == "daily":
@@ -435,7 +443,7 @@ class TrialTests(unittest.TestCase):
                     expected_steps += 1
                 expect(self.part("continuation")).to_have_count(0)
                 self.action("close-ending").click()
-                expect(self.part("step-count")).to_have_text(f"已走 {expected_steps} 步")
+                expect(self.part("earned-pack")).to_contain_text(f"共 {expected_steps} 步。")
 
     def test_childcare_job_search_transparently_switches_to_corn(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -451,14 +459,13 @@ class TrialTests(unittest.TestCase):
         expect(related).to_contain_text("玉米")
         expect(related).not_to_contain_text("另开")
         related.get_by_role("button", name="接下录用，从新工作重新开始").click()
-        expect(self.part("step-count")).to_have_count(0)
         expect(self.part("journal")).to_contain_text("1 段已完成")
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("入职后你才发现")
         expect(self.part("feedback-text")).to_contain_text("近两年")
         expect(self.part("journey-end")).to_be_visible()
         self.action("close-ending").click()
-        expect(self.part("step-count")).to_have_text("已走 1 步")
+        expect(self.part("earned-pack")).to_contain_text("共 1 步。")
         expect(self.part("journal")).to_contain_text("2 段已完成")
 
     def test_short_pack_ending_keeps_alternatives_at_the_original_question(self):
@@ -493,7 +500,6 @@ class TrialTests(unittest.TestCase):
         expect(related.get_by_role("button").first).to_contain_text("自己先辞")
         related.get_by_role("button", name="找熟悉的朋友合伙，换出白天接送的时间").click()
         expect(self.part("question")).to_have_text("合开书馆后，早上能接送孩子了")
-        expect(self.part("step-count")).to_have_count(0)
         expect(self.part("feedback-text")).to_contain_text("和朋友合做的书馆")
         expect(self.part("journal")).to_contain_text("1 段已完成")
         self.page.reload()
@@ -543,11 +549,11 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("入校后先读通识课")
         expect(self.part("continuation")).to_have_count(0)
-        expect(self.part("step-count")).to_have_count(0)
         self.action("close-ending").click()
         self.page.reload()
         expect(self.part("question")).to_have_text("这段走完了")
-        expect(self.part("step-count")).to_have_text("已走 3 步")
+        self.expect_immersive_heading()
+        expect(self.part("earned-pack")).to_contain_text("共 3 步。")
         expect(self.part("continuation")).to_have_count(0)
         expect(self.part("journal")).to_contain_text("3 段已完成")
         self.action("review-journey").click()
@@ -610,14 +616,14 @@ class TrialTests(unittest.TestCase):
         expect(self.part("continuation")).to_have_count(0)
 
         next_stories = self.part("next-stories")
-        expect(next_stories.get_by_role("heading")).to_have_text("其他人的经历")
+        expect(next_stories.get_by_role("heading")).to_have_text("接下来想看哪一段？")
         expect(next_stories.get_by_role("button")).to_have_count(3)
         expect(next_stories.get_by_role("button", name="毕业后，找第一份工作")).to_be_visible()
         expect(next_stories.get_by_role("button", name="读研时，安排一笔奖金")).to_be_visible()
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         next_stories.get_by_role("button", name="读研后，遇到换导师的难题").click()
         expect(self.part("question")).to_contain_text("换导师没着落")
-        expect(self.part("step-count")).to_have_text("第 1 步")
+        self.expect_immersive_heading()
         expect(self.part("previous-outcome")).to_have_count(0)
 
         self.page.reload()
@@ -633,7 +639,7 @@ class TrialTests(unittest.TestCase):
         expect(other_opening).to_be_visible()
         other_opening.click()
         expect(self.part("question")).to_contain_text("直博转硕")
-        expect(self.part("step-count")).to_have_text("第 1 步")
+        self.expect_immersive_heading()
 
     def test_publishing_handoff_keeps_the_two_developers_outcomes_separate(self):
         self.page.set_viewport_size({"width": 1366, "height": 850})
@@ -653,7 +659,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("previous-outcome")).to_have_count(0)
         expect(self.part("continuation")).to_have_count(0)
         self.action("close-ending").click()
-        expect(self.part("step-count")).to_have_text("已走 2 步")
+        expect(self.part("earned-pack")).to_contain_text("共 2 步。")
 
     def test_renting_continues_with_the_landlords_message(self):
         self.page.goto(PAGE)
@@ -706,7 +712,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("continuation")).to_have_count(0)
         expect(self.part("journey-end")).to_be_visible()
         self.action("close-ending").click()
-        expect(self.part("step-count")).to_have_text("已走 2 步")
+        expect(self.part("earned-pack")).to_contain_text("共 2 步。")
 
     def test_retakes_to_job_offers_stays_with_wen_mingshuai(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -723,7 +729,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("签约中建三局")
         expect(self.part("journey-end")).to_be_visible()
         self.action("close-ending").click()
-        expect(self.part("step-count")).to_have_text("已走 3 步")
+        expect(self.part("earned-pack")).to_contain_text("共 3 步。")
 
     def test_research_papers_continue_to_the_same_students_doctoral_application(self):
         self.page.goto(PAGE)
@@ -755,7 +761,6 @@ class TrialTests(unittest.TestCase):
         related = self.part("related-experience")
         expect(related).to_contain_text("长沙一间复读学校")
         related.get_by_role("button", name="每天上午做一套理综，下午再做一套卷").click()
-        expect(self.part("step-count")).to_have_count(0)
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("位列湖南理科第一")
         self.advance()
@@ -799,9 +804,7 @@ class TrialTests(unittest.TestCase):
                 related = self.part("related-experience")
                 expect(related).to_contain_text(opening)
                 related.get_by_role("button").first.click()
-                expect(self.part("step-count")).to_have_count(0)
                 self.page.reload()
-                expect(self.part("step-count")).to_have_count(0)
                 expect(self.part("feedback-text")).to_contain_text(result)
 
     def test_new_campus_actions_follow_their_reported_outcomes(self):
@@ -876,7 +879,6 @@ class TrialTests(unittest.TestCase):
         options = related.get_by_role("button")
         expect(options).to_have_count(2)
         options.nth(1).click()
-        expect(self.part("step-count")).to_have_count(0)
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("联系后来淡下去")
         expect(self.part("journal")).to_contain_text("2 段已完成")
@@ -958,7 +960,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("每月再排一次一家人的自驾游")
         expect(self.part("continuation")).to_have_count(0)
         self.action("close-ending").click()
-        expect(self.part("step-count")).to_have_text("已走 2 步")
+        expect(self.part("earned-pack")).to_contain_text("共 2 步。")
         self.page.reload()
         self.page.locator('[data-quick="journal"]').click()
         journal = self.part("journal")
@@ -1347,7 +1349,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("第一支编程教学视频")
         self.action("close-ending").click()
-        expect(self.part("step-count")).to_have_text("已走 6 步")
+        expect(self.part("earned-pack")).to_contain_text("共 6 步。")
         self.action("entries").click()
         self.open_entry("伴侣与家庭", "careWork")
         self.choose(0)
@@ -1366,7 +1368,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("context")).to_contain_text("《中华一商》的手机版已经发行")
         self.choose(0)
         expect(self.part("context")).to_contain_text("发行方推广其他游戏违规")
-        expect(self.part("step-count")).to_have_text("第 4 步")
+        self.expect_immersive_heading()
 
     def test_both_holiday_openings_offer_the_same_documented_cases(self):
         self.page.goto(PAGE)

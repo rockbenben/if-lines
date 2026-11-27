@@ -143,12 +143,6 @@ const progress = computed(() => {
   return topic.replace(/？$/, '') === question.value.replace(/？$/, '') ? '' : topic;
 });
 
-const stepCounter = computed(() => {
-  if (!playing.value) return '';
-  const done = completedSteps.value.length + route.value.steps.length;
-  return state.closed ? `已走 ${done} 步` : `第 ${done + (route.value.id ? 1 : 0)} 步`;
-});
-
 function handoffPerson(id: string, pick: number, following: string | null) {
   const person = choicePerson(scenes[id], pick);
   return following && following !== person ? people[person][0] : undefined;
@@ -548,10 +542,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
       <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
       <div class="story-copy" :class="{ 'story-copy--with-result': displayedStep && (!state.closed || atEnd) }">
         <div class="story-heading">
-          <div class="story-meta">
-            <span v-if="!atEnd || state.closed" class="step-badge" data-part="step-count">{{ stepCounter }}</span>
-            <span v-if="chapterCut" class="chapter-pill">另一个开局</span>
-            <span v-else-if="nextPreview" class="chapter-pill chapter-pill--end">这一幕的结果</span>
+          <div v-if="progress || (scene?.play && !state.closed)" class="story-meta">
             <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
             <p v-if="scene?.play && !state.closed" class="story-place">
               <MapPin :size="14" aria-hidden="true" />
@@ -563,12 +554,13 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
             现在跟随「{{ recentHandoff }}」的经历
           </p>
           <p v-else-if="openingPerson && !state.closed" class="story-person" data-part="opening-person">
-            {{ carryover ? '同一位当事人' : chapterCut ? '这一段的当事人' : '开局人物' }} · {{ openingPerson }}
+            {{ openingPerson }}
           </p>
-          <p v-else-if="last" class="story-person">跟随 · {{ people[last.who][0] }}</p>
+          <p v-else-if="last" class="story-person">{{ people[last.who][0] }}</p>
         </div>
-        <aside v-if="displayedStep && (!state.closed || atEnd)" class="story-result" aria-label="行动结果">
-          <p class="story-result-label">{{ carryover ? '上一幕的结果' : '选完以后' }}</p>
+        <aside v-if="displayedStep && (!state.closed || atEnd)" class="story-result"
+          :aria-label="carryover ? '之前发生的事' : '行动结果'">
+          <p v-if="carryover" class="story-result-label">之前</p>
           <p v-if="question !== actionLabel(displayedStep.id, displayedStep.pick)" class="story-result-action">
             {{ actionLabel(displayedStep.id, displayedStep.pick) }}
           </p>
@@ -616,7 +608,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </section>
           <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
             aria-labelledby="next-stories-title">
-            <h3 id="next-stories-title" class="story-continuation-title">其他人的经历</h3>
+            <h3 id="next-stories-title" class="story-continuation-title">接下来想看哪一段？</h3>
             <div class="options">
               <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
                 :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />

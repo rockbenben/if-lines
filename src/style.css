@@ -226,18 +226,6 @@ body {
   color: var(--ink);
 }
 
-#commute-if .step-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: .15rem .55rem;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: .78rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 #commute-if .masthead-actions {
   display: flex;
   align-items: center;
@@ -945,22 +933,6 @@ details[open] > summary .drawer-chevron {
   align-items: center;
   gap: .4rem .75rem;
   margin-bottom: .55rem;
-}
-
-.chapter-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: .14rem .55rem;
-  border-radius: 999px;
-  background: var(--amber-soft);
-  color: var(--amber);
-  font-size: .78rem;
-  font-weight: 600;
-}
-
-.chapter-pill--end {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .story-topic {
