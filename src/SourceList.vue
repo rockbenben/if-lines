@@ -4,7 +4,7 @@ import { ExternalLink } from 'lucide-vue-next';
 import { stepSources } from './experience.ts';
 import type { Step } from './types.ts';
 
-const props = defineProps<{ steps: Step[] }>();
+const props = defineProps<{ steps: Pick<Step, 'id' | 'pick' | 'who'>[] }>();
 const links = computed(() => {
   const urls = new Map<string, Map<string, Set<string>>>();
   function add(url: string, label: string, passage?: string) {

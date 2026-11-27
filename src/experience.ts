@@ -3,7 +3,7 @@ import { nextExperience } from './directory.ts';
 import { actionLabel, afterEndScene, choiceDetail, locate } from './routes.ts';
 import type { RoutePath, Step } from './types.ts';
 
-export function stepSources({ id, pick, who }: Step) {
+export function stepSources({ id, pick, who }: Pick<Step, 'id' | 'pick' | 'who'>) {
   const [label, url, , otherLinks = []] = people[who];
   return [
     { label, url, passage: scenes[id].passages?.[pick] ?? passageLocations[who] },

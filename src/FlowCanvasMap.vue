@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import gsap from 'gsap';
-import { ArrowRight, Check, Crosshair, Focus, GitBranch, GitCompareArrows, X, ZoomIn, ZoomOut } from 'lucide-vue-next';
+import { ArrowRight, Check, ChevronDown, Crosshair, Flag, Focus, GitBranch, GitCompareArrows, X, ZoomIn, ZoomOut } from 'lucide-vue-next';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, people, scenes } from './data.ts';
 import { entryById } from './directory.ts';
-import { actionLabel, choiceDetail, locate, narrativeForScene } from './routes.ts';
+import { actionLabel, choiceDetail, choicePerson, locate, narrativeForScene } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import type { AlternateRoute, Step } from './types.ts';
 
@@ -80,6 +80,7 @@ const PAD_Y = 72;
 const viewportRef = ref<HTMLElement>();
 const reviewDialog = ref<HTMLDialogElement>();
 const reviewing = ref<CanvasNode>();
+const focusedRouteIndex = ref(props.routeFocus?.index);
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const dragging = ref(false);
 let dragStartX = 0;
@@ -110,8 +111,17 @@ const review = computed(() => {
     title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
     paragraphs: narrativeForScene(id, previous, startsSegment).trim().split(/\n+/),
     note: picks.length > 1 ? comparisonNotes[id] : undefined,
-    choices: picks.map(pick => ({ pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick) })),
-    step,
+    choices: picks.map(pick => {
+      const selected = pick === step?.pick;
+      return {
+        pick,
+        label: actionLabel(id, pick),
+        detail: choiceDetail(id, pick),
+        selected,
+        outcome: selected ? step.consequence : scene.choices[pick][2],
+        source: { id, pick, who: choicePerson(scene, pick) },
+      };
+    }),
   };
 });
 
@@ -351,9 +361,17 @@ const graph = computed(() => {
 });
 
 const locatedNode = computed(() => {
-  const index = props.routeFocus?.index;
+  const index = focusedRouteIndex.value;
   return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
 });
+
+function overviewZoom(rect: DOMRect) {
+  return Math.min(
+    Math.max(1, rect.width - 36) / graph.value.width,
+    Math.max(1, rect.height - 72) / graph.value.height,
+    1.05,
+  );
+}
 
 function animateCamera(targetX: number, targetY: number, targetZoom: number, immediate = false) {
   const reduced = typeof window.matchMedia === 'function'
@@ -391,25 +409,24 @@ function fitCanvas(focusNode = false, immediate = false) {
     return;
   }
 
-  const fitScale = Math.min(
-    (rect.width - 36) / graph.value.width,
-    (rect.height - 72) / graph.value.height,
-    1.05,
-  );
-  const targetZoom = Math.max(0.42, Number(fitScale.toFixed(2)));
+  const targetZoom = overviewZoom(rect);
   const tx = Math.round((rect.width - graph.value.width * targetZoom) / 2);
   const ty = Math.round((rect.height - graph.value.height * targetZoom) / 2);
   animateCamera(tx, ty, targetZoom, immediate);
 }
 
+function locateStart() {
+  focusedRouteIndex.value = 0;
+  fitCanvas(true);
+}
+
 function adjustZoom(delta: number) {
   const vp = viewportRef.value;
-  const next = Math.min(1.45, Math.max(0.42, Number((camera.zoom + delta).toFixed(2))));
-  if (!vp || next === camera.zoom) {
-    animateCamera(camera.panX, camera.panY, next);
-    return;
-  }
+  if (!vp) return;
   const rect = vp.getBoundingClientRect();
+  const minimum = Math.min(.42, overviewZoom(rect));
+  const next = Math.min(1.45, Math.max(minimum, Number((camera.zoom + delta).toFixed(2))));
+  if (next === camera.zoom) return;
   const cx = rect.width / 2;
   const cy = rect.height / 2;
   const ratio = next / camera.zoom;
@@ -483,6 +500,7 @@ onUnmounted(() => {
 watch(
   () => [props.routeFocus, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length],
   () => {
+    focusedRouteIndex.value = props.routeFocus?.index;
     void nextTick(() => fitCanvas(true));
   },
 );
@@ -566,6 +584,10 @@ watch(
             <Crosshair :size="14" aria-hidden="true" />
             <span>定位</span>
           </button>
+          <button type="button" class="flow-map-btn" aria-label="定位到起点" @click="locateStart">
+            <Flag :size="14" aria-hidden="true" />
+            <span>起点</span>
+          </button>
           <button type="button" class="flow-map-btn" @click="fitCanvas(false)">
             <Focus :size="14" aria-hidden="true" />
             <span>全局</span>
@@ -590,23 +612,29 @@ watch(
           <p v-if="review.note" class="text-muted">{{ review.note }}</p>
           <ul class="flow-review-choices" data-part="scene-review-choices">
             <li v-for="option in review.choices" :key="option.pick"
-              :class="{ 'flow-review-choice--chosen': option.pick === review.step?.pick }">
-              <strong>{{ option.label }}</strong>
-              <span v-if="option.pick === review.step?.pick" class="flow-review-picked">
-                <Check :size="14" aria-hidden="true" />
-                <span>当时选了这项</span>
-              </span>
-              <p v-if="option.detail" class="text-muted">{{ option.detail }}</p>
+              :class="{ 'flow-review-choice--chosen': option.selected }">
+              <details class="flow-review-option" :open="option.selected">
+                <summary>
+                  <span class="flow-review-option-label">
+                    <strong>{{ option.label }}</strong>
+                    <span v-if="option.selected" class="flow-review-picked">
+                      <Check :size="14" aria-hidden="true" />
+                      <span>当时选了这项</span>
+                    </span>
+                    <span v-if="option.detail" class="text-muted flow-review-condition">{{ option.detail }}</span>
+                  </span>
+                  <ChevronDown class="flow-review-chevron" :size="16" aria-hidden="true" />
+                </summary>
+                <div class="flow-review-result" data-part="scene-review-result">
+                  <p>{{ option.outcome }}</p>
+                  <details>
+                    <summary>出处</summary>
+                    <SourceList :steps="[option.source]" />
+                  </details>
+                </div>
+              </details>
             </li>
           </ul>
-        </section>
-        <section v-if="review.step" class="flow-review-result" data-part="scene-review-result">
-          <h3>结果</h3>
-          <p>{{ review.step.consequence }}</p>
-          <details>
-            <summary>出处</summary>
-            <SourceList :steps="[review.step]" />
-          </details>
         </section>
         <footer class="flow-review-actions">
           <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
