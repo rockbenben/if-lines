@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
 import { entries, nextExperience, packIdsForExperience, relatedExperience, suggestedExperiences } from '../src/directory.ts';
+import { stepSources } from '../src/experience.ts';
 import { afterEndScene, choiceDetail, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore } from '../src/storage.ts';
 import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
@@ -9,6 +10,11 @@ import remainingRoutes from './fixtures/remaining-routes.json' with { type: 'jso
 
 const directory = new Set(entries.map(({ id }) => id));
 const continuationKeys = new Set(Object.keys(continuationContexts));
+const codingSources = stepSources({ id: 'recordChildsCodingLesson', pick: 0, who: 'oldPC' });
+assert.equal(codingSources[0].url, 'https://www.jiemian.com/article/3544551.html');
+assert.equal(codingSources[0].passage, scenes.recordChildsCodingLesson.passages[0]);
+assert.equal(codingSources[1].url, people.oldPC[1]);
+assert.equal(codingSources[1].passage, undefined);
 assert.equal(directory.size, entries.length);
 assert.deepEqual([...directory].sort(), Object.keys(scenes).sort());
 for (const [id, scene] of Object.entries(scenes)) {

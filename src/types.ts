@@ -17,6 +17,7 @@ export interface Scene {
   resultTitles?: Partial<Record<number, string>>;
   ending?: string;
   passages?: Partial<Record<number, string>>;
+  passageSources?: Partial<Record<number, string>>;
   play?: {
     place: string;
     title?: string;

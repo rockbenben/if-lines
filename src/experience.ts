@@ -5,9 +5,13 @@ import type { RoutePath, Step } from './types.ts';
 
 export function stepSources({ id, pick, who }: Pick<Step, 'id' | 'pick' | 'who'>) {
   const [label, url, , otherLinks = []] = people[who];
+  const scene = scenes[id];
+  const links = [{ label, url }, ...otherLinks.map(([label, url]) => ({ label, url }))];
+  const passageUrl = scene.passageSources?.[pick] ?? url;
+  const passageLink = links.find(link => link.url === passageUrl) ?? links[0];
   return [
-    { label, url, passage: scenes[id].passages?.[pick] ?? passageLocations[who] },
-    ...otherLinks.map(([label, url]) => ({ label, url, passage: undefined })),
+    { ...passageLink, passage: scene.passages?.[pick] ?? passageLocations[who] },
+    ...links.filter(link => link !== passageLink).map(link => ({ ...link, passage: undefined })),
   ];
 }
 
