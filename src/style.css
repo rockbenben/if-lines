@@ -1079,9 +1079,8 @@ details[open] > summary .drawer-chevron {
   margin-block-start: 1rem;
 }
 
-.story-related summary {
-  cursor: pointer;
-  font-weight: 650;
+.story-related h3 {
+  margin: 0 0 .45rem;
 }
 
 .story-next {

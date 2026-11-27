@@ -204,8 +204,10 @@ const relatedPreview = computed(() => {
     title: target.play?.title ?? target.title,
     context: target.chapterOpening ?? target.text,
     options: target.choices.map((_, pick) => ({
+      pick,
       person: people[choicePerson(target, pick)][0],
-      detail: choiceDetail(next.id, pick) || actionLabel(next.id, pick),
+      label: actionLabel(next.id, pick),
+      detail: choiceDetail(next.id, pick),
     })),
   };
 });
@@ -294,7 +296,7 @@ function updateRoute() {
   });
 }
 
-function startRoute(id: string | null, startId: string) {
+function startRoute(id: string | null, startId: string, pick?: number) {
   const finished = state.completed.map(({ path }) => path);
   if (atEnd.value) finished.push(state.path);
   const alternate = state.alternateRoute;
@@ -305,7 +307,7 @@ function startRoute(id: string | null, startId: string) {
   previewPackId.value = null;
   browsingDirectory.value = false;
   state.pack = id;
-  state.path = [{ jump: startId }];
+  state.path = pick === undefined ? [{ jump: startId }] : [{ jump: startId }, { pick }];
   state.closed = false;
   state.alternateRoute = null;
   state.previousPacks = [];
@@ -566,21 +568,16 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               <ArrowRight :size="16" aria-hidden="true" />
             </button>
           </div>
-          <details v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience">
-            <summary>相关处境 · 另开一局</summary>
-            <p class="story-continuation-title">{{ relatedPreview.title }}</p>
+          <section v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience"
+            aria-labelledby="related-question">
+            <h3 id="related-question" class="story-continuation-title">{{ relatedPreview.title }}</h3>
             <p class="story-continuation-relation">{{ relatedPreview.context }}</p>
-            <ul class="route-steps">
-              <li v-for="(option, index) in relatedPreview.options" :key="index">
-                <strong>{{ option.person }}</strong>
-                <p class="text-muted">{{ option.detail }}</p>
-              </li>
-            </ul>
-            <button type="button" class="btn btn-soft" @click="startRoute(relatedPreview.packId, relatedPreview.id)">
-              另开这段经历
-              <ArrowRight :size="16" aria-hidden="true" />
-            </button>
-          </details>
+            <div class="options">
+              <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" variant="choice"
+                :label="option.label" :detail="option.detail" :handoff="option.person"
+                @click="startRoute(relatedPreview.packId, relatedPreview.id, option.pick)" />
+            </div>
+          </section>
         </div>
       </div>
     </article>
