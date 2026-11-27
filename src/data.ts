@@ -744,7 +744,7 @@ export const scenes: Record<string, Scene> = {
     who: 'jobKeepSalary',
     compareAfter: ['organizeInWorkSearch'],
     title: '在职求职拿到录用，接下来去还是留？',
-    text: '求职时你一直保留原工作，现在手里有了外部录用。可以比较已经实际离开的人和向原公司谈过后留下的人。',
+    text: '求职时你一直保留原工作，现在手里有了外部录用。',
     choices: [
       ['按工作内容、薪资与长期发展选定一家', 'startWorkAfterOffer', '你接受了最想去的那家公司的录用，实际换到了新岗位。'],
       ['拿录用去和原公司谈工作内容，谈完先留下', 'restartSearchAfterStaying', '负责人答应考虑新的产品机会，你婉拒了外部录用。几个月下来，手头仍然是原来那类需求。', 'jobOfferStay']
@@ -917,7 +917,7 @@ export const scenes: Record<string, Scene> = {
   moveOutForRent: {
     who: 'moveFarForRent',
     title: '城里的两居每月五千五，还租在这里吗？',
-    guidedTitle: '看看把家搬到房山后的账本',
+    guidedTitle: '房山的房租低，上班却更远',
     text: '你在北京工作，结婚后租了两居。两年下来，房租花了十三万多。房山有便宜不少的两居，路上要多花时间。',
     chapterOpening: '一对在北京租两居的夫妻算了笔账，两年房租花了十三万多。房山也有两居，一个月能省两千多，上班的路却要走得更久。',
     choices: [
@@ -1204,7 +1204,7 @@ export const scenes: Record<string, Scene> = {
   pickup: {
     who: 'hz',
     title: '车只有一辆，两份工作怎么配合？',
-    text: '两个人都要通勤，车却只有一辆。可以把两人的路线接起来，也可以让其中一个人换种走法。',
+    text: '两个人都要通勤，车却只有一辆。',
     compareAfter: ['daily'],
     afterEnd: { 0: 'workFromHomeAfterTyphoon', 1: 'waitForFridayRide' },
     passages: { 2: '看 MMACH 5 自述第二段，换工作后的距离、夫妻用车与周二周四的换乘安排' },
@@ -1268,7 +1268,7 @@ export const scenes: Record<string, Scene> = {
   distance: {
     who: 'tz',
     title: '平时各在一城，怎样一起过日子？',
-    text: '你和孩子在上海，伴侣仍在台州。你后来既增加了全家出门的时间，也会在平日讲讲上海的生活。两种安排都用过，可以先看看其中一种。',
+    text: '你和孩子在上海，伴侣仍在台州。你后来既增加了全家出门的时间，也会在平日讲讲上海的生活。',
     choices: [
       ['每个月留一趟全家自驾游', null, '原有回家的频率不变，每月再留一趟全家出门的时间。相处不用全挤在到家后的几个小时。'],
       ['平时也把孩子和自己的日常讲给伴侣', null, '伴侣能听见你在上海的平日小事，连午饭吃了什么也会讲。聊天不再全靠周末见面的时间。']
@@ -1358,7 +1358,7 @@ export const experiencePacks: Record<string, Pack> = {
   childcare: {
     title: '孩子还小，白天谁来带？',
     tracks: [
-      ['quitForChild', '原来的帮手不能来了', '对照辞职自己带与继续上班、在本地找人接手。'],
+      ['quitForChild', '原来的帮手不能来了', '有人辞职自己带，有人在本地找人接手，继续上班。'],
       ['grandparentsFirst', '先让外公外婆在老家带', '产假结束要回上海，外公外婆能在山东照顾孩子。'],
       ['separateChildcare', '试着把带娃分工谈回来', '公婆已经承担大部分照料，孩子也依赖这套安排。']
     ],
@@ -1366,24 +1366,24 @@ export const experiencePacks: Record<string, Pack> = {
   },
   chooseMajor: {
     title: '填志愿时，专业该听谁的？',
-    tracks: [['major', '听家里的就业判断，还是自己保住想学的专业', '一条走到转专业窗口错过，另一条走到用所学专业去找工作。']],
+    tracks: [['major', '听家里的就业判断，还是自己保住想学的专业', '有人读了家里看好的专业才发现不合适，有人换学校保住建筑志愿。']],
     related: ['college', 'firstJob']
   },
   college: {
     title: '原专业越读越不合适',
     tracks: [
-      ['retakeClasses', '重修和原有课程撞课', '对照把重修排进大三课表和尽早找任课老师处理冲突。'],
-      ['collegeChange', '转系、重修，还是和家里谈退学', '各条走法从各自的转系窗口、挂科和学籍状态出发。'],
+      ['retakeClasses', '重修和原有课程撞课', '重修和必修课撞在一起，有人两头赶，也有人提前找任课老师。'],
+      ['collegeChange', '转系、重修，还是和家里谈退学', '有人还赶得上转系，有人得先处理挂科和学籍。'],
       ['stayAfterTransfer', '被调剂后，转专业资格不够', '必修课有没学过的化学，先留原系读，再面对是否退学。'],
       ['prepareRetakes', '补考没解决所有挂科', '一位学生逐门重修，最后一门机试没考好，带着做题记录去找老师。'],
-      ['delayCourse', '课表挤不开，大三有一门课想往后留', '先留到下一年，再看开课情况怎样影响毕业。']
+      ['delayCourse', '课表挤不开，大三有一门课想往后留', '大三的课已经排满，还有一门专业课没修。']
     ],
     related: ['campusTime', 'school']
   },
   school: {
     title: '下一所学校去哪读？',
     tracks: [
-      ['highSchoolAfterExam', '中考成绩不理想', '从复读、私立高中和拒绝额外择校支出中看三段经历。'],
+      ['highSchoolAfterExam', '中考成绩不理想', '有人再读一年，有人去读私立，也有人请家里别再加钱。'],
       ['schoolTrack', '已经试读中职', '在能互转学籍的综合高中里，考虑留中职或申请回普高。'],
       ['migrantSchool', '随迁后卡在升学门槛', '有家庭留地备考，有人改去外地寄宿。'],
       ['homeRadio', '从村小读到高中', '同一家人从村小的课本，一路面对择校和接送。']
@@ -1394,15 +1394,15 @@ export const experiencePacks: Record<string, Pack> = {
     title: '想学的东西，眼下从哪儿找帮助？',
     tracks: [
       ['borrowPC', '想学编程，家里还没有电脑', '两名学生分别找到家里和学校的练习机会，后来各自参加了竞赛。'],
-      ['examReturn', '竞赛不顺，要追回文化课', '对照自己记下题目和开口问同学两种起步办法。']
+      ['examReturn', '竞赛不顺，要追回文化课', '有人把题目和疑问抄在一起，有人去问同学。']
     ]
   },
   pickup: {
     title: '孩子放学时，你还在上班',
     tracks: [
       ['pickupSchool', '请假接孩子还是报晚托', '学校有些日子提前放学，家里要填上放学与下班之间的空档。'],
-      ['careWork', '重新安排大人的工作', '对照辞职、等伴侣到岗后再调整和找朋友合伙。'],
-      ['flexShift', '返岗后赶不上接孩子', '试试灵活排班或延时托管，看两种安排如何接上工作。']
+      ['careWork', '重新安排大人的工作', '有人先辞职，有人等伴侣到岗后再调整，还有人找朋友合伙。'],
+      ['flexShift', '返岗后赶不上接孩子', '有人赶在放学前下班，有人把孩子托管到六点以后。']
     ],
     related: ['childcare']
   },
@@ -1426,20 +1426,20 @@ export const experiencePacks: Record<string, Pack> = {
   campusMoney: {
     title: '学费和生活费从哪来？',
     tracks: [
-      ['applyLoan', '先申请助学贷款', '从收到录取通知书走到除夕打工、大三自己交学费。'],
+      ['applyLoan', '先申请助学贷款', '收到录取通知书后申请助学贷款，后来除夕也在打工。'],
       ['canteenJob', '先在校内做兼职', '从食堂、周末发传单做到在校园论坛接单。']
     ]
   },
   campusTime: {
     title: '大学的晚上和周末留给什么？',
-    tracks: [['collegeTime', '去看社团招新，或把时间留给游戏', '看看课余时间的安排怎样影响以后的日子。']],
+    tracks: [['collegeTime', '去看社团招新，或把时间留给游戏', '学校在招社团新人，没课的晚上和周末都由你自己安排。']],
     related: ['college']
   },
   furtherStudy: {
     title: '还要再读几年书吗？',
     tracks: [
-      ['gradExam', '上班以后准备考研', '比较在职挤时间和离职后集中复习。'],
-      ['afterPhD', '直博转硕后的下一步', '拿到工作机会和再次提交申请是两种走法。'],
+      ['gradExam', '上班以后准备考研', '有人下班去图书馆，有人辞职后用白天备考。'],
+      ['afterPhD', '直博转硕后的下一步', '有人沿着实习经历找工作，有人换课题或导师再申请。'],
       ['changeAdvisor', '换导师没谈成', '找学院沟通和回头与导师谈，各有现实条件。'],
       ['extendStudy', '申请遇阻，延毕还是先毕业', '有人留校补课，也有人毕业工作后重新申请。'],
       ['coverPhd', '读博延期，补助也停了', '一位当事人需要同时补研究之外的家庭开支。']
@@ -1456,17 +1456,17 @@ export const experiencePacks: Record<string, Pack> = {
   career: {
     title: '原来的工作走不下去了',
     tracks: [
-      ['firstLayoff', '部门被撤，还有转岗机会', '比较拿补偿离开与留在原公司转岗后的处境。'],
+      ['firstLayoff', '部门被撤，还有转岗机会', '有人拿补偿离开，有人转到原公司其他岗位。'],
       ['afterHometown', '家乡做过一份工作以后', '有人靠公交在邻区上班，有人重新去北京找机会。'],
-      ['hometownIncome', '回县城以后换种收入来源', '对照考公和拍房屋改造视频，各自有不同的准备。']
+      ['hometownIncome', '回县城以后换种收入来源', '有人准备考公，有人开始拍房屋改造视频。']
     ],
     related: ['jobGap', 'creation', 'debt']
   },
   jobGap: {
     title: '没有下家就辞职，后来怎么找工作？',
     tracks: [
-      ['leaveOrSearch', '第一次想主动换工作', '比较先辞后找和留在现岗位面试。两种走法都能看到下一份工作。'],
-      ['quitAfterTenYears', '在幼儿园干了十年才辞职', '没有准备下家，也没拿到补偿。看后来再换工作前，她怎样先留一笔储备。'],
+      ['leaveOrSearch', '第一次想主动换工作', '有人先辞职再找，有人留着工资边工作边面试。'],
+      ['quitAfterTenYears', '在幼儿园干了十年才辞职', '第一次辞职时没有下家，也没拿到补偿。后来再换工作，她给自己留了一笔储备。'],
       ['searchAfterQuitting', '有一些积蓄，辞职以后慢慢找', '家里能搭手。连续投了两个月简历后，等来了一个自己还没把握的机会。']
     ],
     related: ['career', 'creation']
@@ -1475,37 +1475,37 @@ export const experiencePacks: Record<string, Pack> = {
     title: '想做作品，这份工资还留不留？',
     tracks: [
       ['leave', '工资与想尝试的事同时摆在眼前', '晚上做游戏、接到邀约才离职、先离职学舞。'],
-      ['runway', '固定工资已经停了', '比较家人供一段生活费和挤出午间两小时接活。'],
-      ['tryModel', '去北京试模特，后来考虑做品牌', '跟同一位当事人看第一次转向和带孩子时的下一次尝试。']
+      ['runway', '固定工资已经停了', '有人靠家人补生活费，有人用午间两小时接活。'],
+      ['tryModel', '去北京试模特，后来考虑做品牌', '十八岁时离开培训班去北京，后来带孩子时又想做自己的品牌。']
     ],
     related: ['games']
   },
   games: {
     title: '怎样把独立游戏发出去？',
     tracks: [
-      ['signPublisher', '收到发行邀约，先看要不要签', '各自带着当时看到的条件，比较签约和拒签。'],
+      ['signPublisher', '收到发行邀约，要不要签', '一位开发者签了约，另一位拒绝了邀约。'],
       ['launchGame', '上线时哪些事自己做', '两支团队分别自发和交给发行方，随后碰到不同的上线问题。'],
-      ['learnGame', '从下班做手机版开始', '跟同一位开发者走到跨平台、旧作下架和重新发行。']
+      ['learnGame', '从下班做手机版开始', '白天上班，晚上在家自学。做出 iOS 版后，他还想把游戏搬到其他平台。']
     ]
   },
   debt: {
     title: '现在的收入还不上欠款',
     tracks: [
-      ['debt', '找家里商量或换到销售岗位', '对照能请父母帮忙和尝试提高收入的两段亲历。'],
-      ['salesAfterDebt', '公司已关停，从销售重新开始', '跟同一位当事人看换工作、还清欠款，再决定是否创业。']
+      ['debt', '找家里商量或换到销售岗位', '有人开口请父母帮忙，有人改做销售，希望多挣些钱。'],
+      ['salesAfterDebt', '公司已关停，从销售重新开始', '新的销售底薪只有五千，眼前的欠款还得周转。']
     ]
   },
   marriage: {
     title: '婚礼和领证怎么安排？',
     tracks: [
-      ['marriage', '仪式和登记先做哪一步', '各自走到后来如何办仪式，或怎么和家里谈登记。'],
-      ['extraWeddingCost', '婚前突然要追加费用', '跟一位当事人看协商受阻后怎样重新安排自己的生活。']
+      ['marriage', '仪式和登记先做哪一步', '一对先领证，另一对已经安排了婚礼，登记还在商量。'],
+      ['extraWeddingCost', '婚前突然要追加费用', '婚事的钱已经凑过一轮，五金又要加三万元。']
     ],
     related: ['holiday', 'household']
   },
   holiday: {
     title: '两边家都想团圆，除夕去哪？',
-    tracks: [['firstHoliday', '两边父母都等着，除夕去哪家', '看看怎么一起过、怎么各自回，以及轮流约定改变后怎么走。']]
+    tracks: [['firstHoliday', '两边父母都等着，除夕去哪家', '有人带双方父母一起过，也有人各回各家，或轮流回一边。']]
   },
   parenthood: {
     title: '还沿用当初的生育决定吗？',
@@ -1518,15 +1518,15 @@ export const experiencePacks: Record<string, Pack> = {
   pregnancyWork: {
     title: '怀孕和返岗，怎样跟工作安排接上？',
     tracks: [
-      ['pregnantCommute', '怀孕了，上班路还是很长', '跟着两位当事人，看辞职和继续通勤各自遇到什么。'],
-      ['returnFromLeave', '返岗了，公司没有母婴室', '对照实际用过的车内和闲置会议室。']
+      ['pregnantCommute', '怀孕了，上班路还是很长', '有人离开了原岗位，有人继续坐巴士通勤。'],
+      ['returnFromLeave', '返岗了，公司没有母婴室', '有人在车里挡住车窗，有人借用闲置会议室。']
     ],
     related: ['childcare', 'pickup']
   },
   household: {
     title: '家里的钱，谁来管、谁来出？',
     tracks: [
-      ['acceptPartnerSalary', '伴侣的工资怎么管', '看先收下工资和保留各自工资卡这两种做法。'],
+      ['acceptPartnerSalary', '伴侣的工资怎么管', '有人先收下伴侣的工资，有人各自留卡，每月另交家用。'],
       ['limitFamilySupport', '工作几年一直替家里兜账', '先收紧持续给付，婚后再决定由谁回应父母的请求。'],
       ['mortgage', '每月房贷有压力，手边有什么能用', '两户分别有可动用的积蓄和空着的一间房。']
     ]
@@ -1534,15 +1534,15 @@ export const experiencePacks: Record<string, Pack> = {
   renting: {
     title: '手头的钱只够租一间房',
     tracks: [
-      ['rentRoom', '预算有限，住哪里合适', '比较合租主卧、租房东次卧和为近地铁多付钱。'],
-      ['payInternRent', '外地实习遇到短租涨价', '看看接受新报价和换住处后，实习期间怎么过。']
+      ['rentRoom', '预算有限，住哪里合适', '有人租合租房的主卧，有人住进房东家的次卧，也有人多付钱住到地铁旁。'],
+      ['payInternRent', '外地实习遇到短租涨价', '有人多付五百住下来，有人换了家酒店。']
     ],
     related: ['moveForCommute', 'commute']
   },
   moveForCommute: {
     title: '为了房租或通勤，要不要搬家？',
     tracks: [
-      ['commuteKeepOrMove', '每天换几趟车，房子搬不搬', '对照多花房租搬近公司与保留住处、改变交通接驳。'],
+      ['commuteKeepOrMove', '每天换几趟车，房子搬不搬', '有人多付房租搬近公司，有人留在原处，只换了去地铁站的交通方式。'],
       ['negotiateCommute', '新工作离家远，先谈薪再决定', '还在考虑试用期的风险。后来通勤一个多月，重新算了一次账。'],
       ['moveOutForRent', '市区房租太贵，搬到房山去', '已经在市区租了两居，想用更长的通勤换下每月一笔开支。']
     ],
@@ -1555,7 +1555,7 @@ export const experiencePacks: Record<string, Pack> = {
       ['weekly', '周末在家，哪天返程', '周一要回北京打卡，提前走和凌晨走都有代价。'],
       ['daily', '每天往返，买车还是搭高铁', '两人在深圳上班，孩子和老人在惠州。'],
       ['twoHomes', '同时付房租和房贷，还能撑多久', '原来的房子在外地，暂时在工作地租住。'],
-      ['rail', '能赶上的晚班车变少了', '对照开车补位和改搭普速列车。'],
+      ['rail', '能赶上的晚班车变少了', '有人改成部分日期开车，有人改搭普速列车。'],
       ['visits', '异地伴侣，这周谁去见谁', '北京到石家庄，一边有工作应酬，一边在备考。'],
       ['family', '跨城生活后由谁照顾家人', '一户考虑接孩子到工作地，一户需要照顾留在家里的老人。'],
       ['work', '保住工资，还是把傍晚拿回来', '一位换到准点下班的岗位，一位回机会更多的城市上班。'],
@@ -1566,9 +1566,9 @@ export const experiencePacks: Record<string, Pack> = {
   care: {
     title: '家里有人需要长期照护',
     tracks: [
-      ['siblingsNeedHelp', '兄妹已经轮班，家人需要外援', '比较一起出钱请居家护工和送母亲到照护专区。'],
-      ['neighborCare', '从请邻居看一眼开始', '跟同一户家庭看父亲的照护需求怎样一步步变重。'],
-      ['fatherCare', '父亲失能后，收入怎么保', '对照辞职接零工和保留原岗位，再安排陪护。'],
+      ['siblingsNeedHelp', '兄妹已经轮班，家人需要外援', '有人和兄妹分摊护工费，有人把母亲送到照护专区。'],
+      ['neighborCare', '从请邻居看一眼开始', '父亲还能在家走动，你白天得上班，邻居暂时能搭把手。'],
+      ['fatherCare', '父亲失能后，收入怎么保', '有人辞职接零工，有人留在原岗位，自己安排陪护。'],
       ['bringMotherToCity', '把母亲接到工作的城市', '跨城照护怎样改变选工作、请亲属帮忙和后续安排。'],
       ['elderDay', '固定日托，还是临时找人替几天', '两家能用到的附近服务和接送时间不同。']
     ],
@@ -1586,7 +1586,7 @@ export const experiencePacks: Record<string, Pack> = {
   elder: {
     title: '独自住，以后需要帮忙怎么办？',
     tracks: [
-      ['elderTrust', '现在已有帮手，要谈正式托付吗', '对照沿用紧急联系人和提前找亲属及社区律师。'],
+      ['elderTrust', '现在已有帮手，要谈正式托付吗', '有人平时靠紧急联系人，有人先和亲属、社区律师商量。'],
       ['careHomeRoom', '八十岁独居，照护怎么安排', '两位独居长者分别选择入住机构及留在家里。'],
       ['latePartner', '有了新伴侣，怎样安排共同生活', '先合住与登记分别涉及亲友、收入或住房的安排。']
     ]
@@ -1612,7 +1612,7 @@ export const experiencePacks: Record<string, Pack> = {
   },
   pet: {
     title: '捡到小猫以后，怎么把它养下来？',
-    tracks: [['takeKitten', '遇到还没断奶的小猫', '看自己留下和帮忙找领养的两种亲历。']]
+    tracks: [['takeKitten', '遇到还没断奶的小猫', '有人把小猫接回家养，有人先照看，再帮它们找领养。']]
   }
 };
 export const choiceConditions: Record<string, string[]> = {
@@ -1737,8 +1737,8 @@ export const choiceConditions: Record<string, string[]> = {
   daily: ['高铁班次能配合，再接地铁到公司。', '两个人可以买车，但公司位置不同，需要中途接驳。']
 };
 export const comparisonNotes: Partial<Record<string, string>> = {
-  twoHomes: '这是同一家人在不同时点实际采用的两种住法，可以对照各自的开支和通勤。',
-  home: '这位通勤者先在北京租住，后来改成当天往返。可以分别看两种安排。',
+  twoHomes: '同一家人先后用了两种住法。',
+  home: '这位通勤者先在北京租住，后来改成当天往返。',
   weekly: '这位通勤者先在周日返程，后来改成周一凌晨出发。',
   weather: '大雪和暴雨是两次返程。能否提前返程，取决于那次停运是在出门前还是途中。',
 };

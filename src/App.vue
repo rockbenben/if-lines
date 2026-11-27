@@ -120,7 +120,7 @@ const resultTitle = computed(() => {
 });
 const question = computed(() => home.value ? '你想走进哪段人生？'
   : trackPack.value ? trackPack.value.title
-  : state.closed ? atEnd.value ? '这段走完了' : '在这里停一停'
+  : state.closed && !atEnd.value ? '在这里停一停'
   : atEnd.value ? resultTitle.value
   : (route.value.picks.length === 1 ? scene.value?.guidedTitle : undefined)
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
@@ -255,16 +255,21 @@ const latestForkStep = computed(() => {
   return idx >= 0 ? { index: idx, step: route.value.steps[idx] } : null;
 });
 
-const endingAlternative = computed(() =>
-  atEnd.value && !state.closed && !nextInJourney.value && !relatedPreview.value && !nextStories.value.length
-    ? latestForkStep.value : null);
+const endingAlternative = computed(() => {
+  const fork = latestForkStep.value;
+  if (!fork || !atEnd.value || state.closed || nextInJourney.value || relatedPreview.value || nextStories.value.length) {
+    return null;
+  }
+  const target = scenes[fork.step.id];
+  return { ...fork, question: target.play?.title ?? target.title };
+});
 
 const canStepBack = computed(() => !state.closed && Boolean(last.value || state.completed.length));
 const hasQuickActions = computed(() => playing.value && Boolean(
   canStepBack.value
   || (displayedStep.value && !state.closed)
   || (atEnd.value && !state.closed && last.value)
-  || (!state.closed && latestForkStep.value)
+  || (!state.closed && latestForkStep.value && !endingAlternative.value)
   || state.alternateRoute
   || journal.value.length,
 ));
@@ -528,7 +533,6 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         </button>
       </div>
       <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-      <p class="text-muted track-subtitle">共 {{ trackPack.tracks.length }} 个真实开局，选一段处境开始</p>
       <div class="options track-options" data-part="options" aria-label="选择开局">
         <ChoiceCard v-for="[id, label, detail] in trackPack.tracks" :key="id" variant="track" :label="label"
           :badge="trackStages.length > 1 ? entryById.get(id)?.stage : undefined"
@@ -551,7 +555,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           </div>
           <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
           <p v-if="recentHandoff && !state.closed" class="story-handoff" data-part="handoff">
-            现在跟随「{{ recentHandoff }}」的经历
+            {{ recentHandoff }}
           </p>
           <p v-else-if="openingPerson && !state.closed" class="story-person" data-part="opening-person">
             {{ openingPerson }}
@@ -586,9 +590,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 :detail="choice.detail" :handoff="choice.handoff" :shortcut="index + 1" @click="choose(choice.pick)" />
             </template>
           </div>
-          <p v-if="choices.length > 1" class="shortcut-hint" aria-hidden="true">按数字键 1–{{ choices.length }} 可直接选择</p>
           <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-            <p class="story-continuation-relation">接下来</p>
             <button class="btn story-next" type="button" @click="continueExperience">
               <span>{{ nextPreview }}</span>
               <ArrowRight :size="16" aria-hidden="true" />
@@ -606,17 +608,17 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
             </div>
           </section>
           <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
-            aria-labelledby="next-stories-title">
-            <h3 id="next-stories-title" class="story-continuation-title">接下来</h3>
+            aria-label="接下来可以体验的情境">
             <div class="options">
               <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
                 :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />
             </div>
           </section>
           <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"
-            aria-labelledby="ending-alternatives-title">
-            <h3 id="ending-alternatives-title" class="story-continuation-title">这个问题还有别的走法</h3>
-            <p class="story-continuation-relation">{{ scenes[endingAlternative.step.id].title }}</p>
+            aria-label="同一处境的其他走法">
+            <h3 v-if="endingAlternative.question !== question" class="story-continuation-title">
+              {{ endingAlternative.question }}
+            </h3>
             <div class="options">
               <ChoiceCard v-for="pick in otherPicks(endingAlternative.step)" :key="pick" variant="choice"
                 :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
@@ -650,7 +652,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <Undo2 :size="15" aria-hidden="true" />
         <span>退回上一步</span>
       </button>
-      <button v-if="!state.closed && latestForkStep" class="quick-btn quick-btn--accent" type="button"
+      <button v-if="!state.closed && latestForkStep && !endingAlternative" class="quick-btn quick-btn--accent" type="button"
         data-quick="try-alt" @click="revealToolSection('try-alt')">
         <GitBranch :size="15" aria-hidden="true" />
         <span>试试另一种走法</span>

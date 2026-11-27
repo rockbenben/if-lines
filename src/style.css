@@ -882,11 +882,6 @@ details[open] > summary .drawer-chevron {
   font-weight: 600;
 }
 
-.track-subtitle {
-  margin: 0 0 1.1rem;
-  font-size: .95rem;
-}
-
 .track-options {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
 }
@@ -1045,13 +1040,6 @@ details[open] > summary .drawer-chevron {
 .story-options {
   max-width: none;
   width: 100%;
-}
-
-.shortcut-hint {
-  margin: .1rem 0 0;
-  font-size: .8rem;
-  color: var(--ink-muted);
-  opacity: .85;
 }
 
 .story-actions {
@@ -1441,8 +1429,7 @@ details[open] > summary .drawer-chevron {
 
 /* Mobile & ultra-narrow adjustments */
 @media (pointer: coarse), (max-width: 40rem) {
-  .story-options kbd,
-  .shortcut-hint {
+  .story-options kbd {
     display: none;
   }
 }
