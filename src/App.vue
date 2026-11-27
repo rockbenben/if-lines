@@ -221,25 +221,32 @@ const relatedPreview = computed(() => {
   const next = relatedExperience(last.value, currentPacks.value, playedScenes.value);
   if (!next) return null;
   const target = scenes[next.id];
+  const options = target.choices.flatMap((_, pick) => knownChoices.value.has(next.id + ':' + pick) ? [] : [{
+    pick,
+    label: actionLabel(next.id, pick),
+    detail: choiceDetail(next.id, pick),
+  }]);
+  if (!options.length) return null;
   return {
     ...next,
     title: (target.choices.length === 1 ? target.guidedTitle : undefined) ?? target.play?.title ?? target.title,
     context: target.chapterOpening ?? target.text,
     note: comparisonNotes[next.id],
-    options: target.choices.map((_, pick) => ({
-      pick,
-      label: actionLabel(next.id, pick),
-      detail: choiceDetail(next.id, pick),
-    })),
+    options,
   };
 });
 
 const nextStories = computed(() => {
   const ending = last.value;
   if (!atEnd.value || !ending || nextInJourney.value || relatedPreview.value) return [];
-  if (hasOpeningsAfterComparison(ending.id) && untriedEndingFork.value?.step.id === ending.id) return [];
-  const previousStarts = new Set(state.archivedPaths.map(([start]) => start.jump!));
-  return suggestedExperiences(ending, currentPacks.value, playedScenes.value, previousStarts);
+  const fork = untriedEndingFork.value;
+  if (fork?.step.id === ending.id && hasOpeningsAfterComparison(ending.id)) return [];
+  const visitedScenes = new Set(historySteps.value.map(step => step.id));
+  const playedChoices = new Set([...knownChoices.value, ...ribbonSteps.value.map(step => step.id + ':' + step.pick)]);
+  const suggestions = suggestedExperiences(ending, currentPacks.value, playedScenes.value, visitedScenes, playedChoices);
+  if (fork && suggestions.every(option =>
+    option.revisit || (option.pick !== undefined && option.id === fork.step.id))) return [];
+  return suggestions;
 });
 
 const savedComparison = computed(() => {
@@ -286,20 +293,20 @@ const latestForkStep = computed(() => {
   return idx >= 0 ? { index: idx, step: route.value.steps[idx] } : null;
 });
 
+const historyPaths = computed(() => state.alternateRoute
+  ? [...state.archivedPaths, state.alternateRoute.path] : state.archivedPaths);
+const historySteps = computed(() => historyPaths.value.flatMap(path => locate(path).steps));
+const knownChoices = computed(() => new Set(historySteps.value.map(step => step.id + ':' + step.pick)));
 const untriedEndingFork = computed(() => {
   const fork = latestForkStep.value;
   if (!atEnd.value || !fork) return null;
-  const paths = [...state.archivedPaths];
-  if (state.alternateRoute) paths.push(state.alternateRoute.path);
-  const tried = new Set(paths.flatMap(path => locate(path).steps
-    .filter(step => step.id === fork.step.id).map(step => step.pick)));
-  const picks = otherPicks(fork.step).filter(pick => !tried.has(pick));
+  const picks = otherPicks(fork.step).filter(pick => !knownChoices.value.has(fork.step.id + ':' + pick));
   return picks.length ? { ...fork, picks } : null;
 });
 
 const endingAlternative = computed(() => {
   const fork = untriedEndingFork.value;
-  if (!fork || state.closed || nextInJourney.value || relatedPreview.value || nextStories.value.length) {
+  if (!fork || nextInJourney.value || relatedPreview.value || nextStories.value.length) {
     return null;
   }
   const target = scenes[fork.step.id];
@@ -714,8 +721,9 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
               <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
                 aria-label="接下来可以体验的情境">
                 <div class="options">
-                  <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
-                    :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />
+                <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
+                  :label="option.label" :detail="option.detail" :badge="option.revisit ? '已走过' : undefined"
+                  @click="startRoute(option.packId, option.id, option.pick)" />
                 </div>
               </section>
               <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"

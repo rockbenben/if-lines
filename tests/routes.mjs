@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
-import { entries, nextExperience, packIdsForExperience, relatedExperience } from '../src/directory.ts';
+import { entries, nextExperience, packIdsForExperience, relatedExperience, suggestedExperiences } from '../src/directory.ts';
 import { afterEndScene, choiceDetail, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore } from '../src/storage.ts';
 import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
@@ -93,6 +93,40 @@ const baseline = { packs: packs.length, starts: starts.length, packScenes: packS
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 237,
   directory: 301, endings: 546, prefixes: 1209 });
+
+const allChoices = new Set(entries.flatMap(({ id }) => scenes[id].choices.map((_, pick) => id + ':' + pick)));
+let journeyEndings = 0;
+function verifyJourneyOpenings(path, earlierSteps = [], pack = null) {
+  const { id, steps, picks } = locate(path);
+  if (id) {
+    for (const pick of picks) verifyJourneyOpenings([...path, { pick }], earlierSteps, pack);
+    return;
+  }
+  const ending = steps.at(-1);
+  const journey = [...earlierSteps, ...steps];
+  const visited = new Set(journey.map(step => step.id));
+  const currentPacks = packIdsForExperience(pack, path[0].jump);
+  const continuation = nextExperience(ending, currentPacks, visited);
+  if (continuation) {
+    verifyJourneyOpenings([{ jump: continuation.id }], journey, continuation.packId);
+    return;
+  }
+  journeyEndings++;
+  const related = relatedExperience(ending, currentPacks, visited);
+  const label = path[0].jump + ' → ' + ending.id + ':' + ending.pick;
+  const playedChoices = new Set(journey.map(step => step.id + ':' + step.pick));
+  const unplayed = suggestedExperiences(ending, currentPacks, visited, new Set(), playedChoices);
+  const exhausted = suggestedExperiences(ending, currentPacks, visited, directory, allChoices);
+  assert.ok(related || unplayed.length, 'No opening after ' + label);
+  assert.ok(exhausted.length, 'No opening with previous history after ' + label);
+  assert.ok(exhausted.every(option => option.revisit), label);
+  for (const { id, pick, label: title, detail } of unplayed) {
+    assert.ok(directory.has(id) && title && detail, label);
+    if (pick !== undefined) assert.notEqual(choicePerson(scenes[id], pick), ending.who, label);
+  }
+}
+for (const id of directory) verifyJourneyOpenings([{ jump: id }]);
+assert.equal(journeyEndings, 573);
 
 for (const [id, person, later = null] of [
   ['takeKitten', 'kittenFoster'],

@@ -1,5 +1,5 @@
 import { entryGroups, experiencePacks, scenes, searchAliases } from './data.ts';
-import { afterEndScene, choicePerson, eligiblePicks, nextScene } from './routes.ts';
+import { actionLabel, afterEndScene, choiceDetail, choicePerson, eligiblePicks, nextScene } from './routes.ts';
 import type { Step } from './types.ts';
 
 export const entries = entryGroups.flatMap(([stage, ids]) => ids.map(id => ({ id, stage })));
@@ -11,8 +11,9 @@ export const packStages = new Map(packIds.map(id => [
 
 const routesByStart = new Map<string, Set<string>>();
 
-function reachableRoute(start: string) {
-  const cached = routesByStart.get(start);
+function reachableRoute(start: string, firstPick?: number) {
+  const cacheKey = firstPick === undefined ? start : start + ':' + firstPick;
+  const cached = routesByStart.get(cacheKey);
   if (cached) return cached;
   const found = new Set<string>();
   const states = new Set<string>();
@@ -21,7 +22,9 @@ function reachableRoute(start: string) {
     if (states.has(key)) return;
     states.add(key);
     found.add(sceneId);
-    for (const pick of eligiblePicks(sceneId, who, previous)) {
+    const picks = sceneId === start && who === null && firstPick !== undefined
+      ? [firstPick] : eligiblePicks(sceneId, who, previous);
+    for (const pick of picks) {
       const person = choicePerson(scenes[sceneId], pick);
       const next = nextScene(sceneId, pick);
       if (next) visit(next, person, sceneId);
@@ -30,7 +33,7 @@ function reachableRoute(start: string) {
     }
   }
   visit(start);
-  routesByStart.set(start, found);
+  routesByStart.set(cacheKey, found);
   return found;
 }
 
@@ -78,7 +81,7 @@ const relatedAfter: Partial<Record<string, Partial<Record<number, string>>>> = {
   tryDailyFromZhangjiakou: { 0: 'visits' },
 };
 
-const graduationOpenings = {
+const authoredOpenings = {
   prepareForGraduateExamOnOneTry: ['毕业前，准备考研', '家里供不起再考一年，一名大三学生决定准备这一次考试。'],
   graduateWork: ['毕业后，找第一份工作', '第一份简历就要寄出去了。你会带上所学专业，还是上课之外做出的作品？'],
   changeAdvisor: ['读研后，遇到换导师的难题', '你想换组，新导师还没着落。你准备找学院沟通，还是再和原导师谈谈？'],
@@ -86,12 +89,19 @@ const graduationOpenings = {
   learnNewJobFromRecords: ['入职后，熟悉新团队的工作', '有人翻团队留下的记录，也有人跟带教结对，从小功能做起。'],
   gradExam: ['先工作，再考虑考研', '有人用下班时间准备，也有人辞职后集中复习。'],
   coverPhd: ['博士延期后，怎么补生活费', '助学补助停了，孩子又要住院。你听兼职骑手聊过怎么跑单。'],
+  campusParcelOfficeClosed: ['报到第一晚，被褥还没拿到', '已经到学校了，寄来的被褥还在快递站，今晚得想办法把床铺上。'],
+  campusFirstMeal: ['报到第二天，和新同学一起吃饭？', '哥哥走了。昨晚一起打扑克的同学，也都是一个人来上学的。'],
+  collegeTime: ['开学后，没课的时间怎么过？', '学校在招社团新人，宿舍里也能打游戏。晚上和周末都由你自己安排。'],
+  uniform: ['天冷了，去哪里换一套合身的校服？', '原来的冬季校服穿小了。学校有循环驿站，同校家长也在群里转手。'],
 } satisfies Record<string, [label: string, detail: string]>;
 
-type GraduationOpening = keyof typeof graduationOpenings;
-const afterAdmission: GraduationOpening[] = ['changeAdvisor', 'sendGraduateAwardHome', 'graduateWork'];
-const afterFirstOffer: GraduationOpening[] = ['learnNewJobFromRecords', 'gradExam'];
-const nextOpenings: Partial<Record<string, GraduationOpening[]>> = {
+type AuthoredOpening = keyof typeof authoredOpenings;
+const afterArrival: AuthoredOpening[] = ['campusParcelOfficeClosed', 'campusFirstMeal', 'collegeTime'];
+const afterAdmission: AuthoredOpening[] = ['changeAdvisor', 'sendGraduateAwardHome', 'graduateWork'];
+const afterFirstOffer: AuthoredOpening[] = ['learnNewJobFromRecords', 'gradExam'];
+const nextOpenings: Partial<Record<string, AuthoredOpening[]>> = {
+  'campusCheckInWithVolunteers:0': afterArrival,
+  'undercut:0': ['uniform'],
   'chooseLiberalArtsCollege:0': ['prepareForGraduateExamOnOneTry', 'graduateWork'],
   'attendInstituteInterviews:0': afterAdmission,
   'extendStudy:0': afterAdmission,
@@ -105,7 +115,7 @@ const nextOpenings: Partial<Record<string, GraduationOpening[]>> = {
   'weighOffersAfterRetakeExam:0': afterFirstOffer,
 };
 
-const openingsAfterComparison: Partial<Record<string, GraduationOpening[]>> = {
+const openingsAfterComparison: Partial<Record<string, AuthoredOpening[]>> = {
   sendGraduateAwardHome: ['changeAdvisor', 'coverPhd', 'graduateWork'],
 };
 
@@ -121,34 +131,73 @@ const themesByStandaloneScene: Partial<Record<string, string[]>> = {
   leaveDiscountedBagInFavorites: ['debt'],
 };
 
+const choiceOpenings: Partial<Record<string, [id: string, picks: number[]]>> = {
+  mountain: ['mountain', [0, 1, 2]],
+  mountainBusAfterWalking: ['mountain', [0, 1]],
+  takeKitten: ['takeKitten', [0, 1]],
+  catSurgery: ['takeKitten', [1]],
+  postAboutCatsRecovery: ['takeKitten', [1]],
+  firstHoliday: ['firstHoliday', [0, 1, 2, 3]],
+  holiday: ['holiday', [0, 1, 2, 3]],
+  courseRefund: ['courseRefund', [0, 1]],
+};
+
+interface SuggestedExperience {
+  id: string;
+  label: string;
+  detail: string;
+  packId: string | null;
+  pick?: number;
+  revisit?: true;
+}
+
 export function suggestedExperiences(
-  ending: Pick<Step, 'id' | 'pick' | 'who'>, currentPacks: string[], played: Set<string>, previousStarts: Set<string>,
-) {
-  const canSuggest = (id: string) => {
+  ending: Pick<Step, 'id' | 'pick' | 'who'>, currentPacks: string[], played: Set<string>, visitedScenes: ReadonlySet<string>,
+  playedChoices: ReadonlySet<string> = new Set(),
+): SuggestedExperience[] {
+  const canOpen = (id: string) => {
     const scene = scenes[id];
     return scene.who !== ending.who && scene.choices.every((_, pick) => choicePerson(scene, pick) !== ending.who)
-      && !previousStarts.has(id) && isUnplayedRoute(id, played);
+      && isUnplayedRoute(id, played);
   };
   const afterComparison = openingsAfterComparison[ending.id];
-  const authored = (afterComparison ?? nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canSuggest);
-  if (afterComparison || authored.length) {
-    return authored.map(id => {
-      const [label, detail] = graduationOpenings[id];
-      return { id, label, detail, packId: packsForScene(id)[0] ?? null };
-    });
-  }
+  const authored = (afterComparison ?? nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canOpen).map(id => {
+    const [label, detail] = authoredOpenings[id];
+    return { id, label, detail, packId: packsForScene(id)[0] ?? null };
+  });
+  const unopened = authored.filter(({ id }) => !visitedScenes.has(id));
+  if (unopened.length) return unopened;
+  if (afterComparison) return revisit(authored);
 
   const themes = [...new Set([...packsForScene(ending.id), ...currentPacks, ...(themesByStandaloneScene[ending.id] ?? [])])];
   const nearbyPacks = new Set([...themes, ...themes.flatMap(id => experiencePacks[id].related ?? [])]);
-  const options = new Map<string, { id: string; label: string; detail: string; packId: string }>();
+  const options = new Map<string, SuggestedExperience>();
   for (const packId of nearbyPacks) {
     for (const [id, label, detail] of experiencePacks[packId].tracks) {
-      if (options.has(id) || !canSuggest(id)) continue;
+      if (options.has(id) || !canOpen(id)) continue;
       options.set(id, { id, label, detail, packId });
-      if (options.size === 3) return [...options.values()];
     }
   }
-  return [...options.values()];
+  const nearby = [...options.values()].filter(({ id }) => !visitedScenes.has(id)).slice(0, 3);
+  if (nearby.length) return nearby;
+
+  const direct = choiceOpenings[ending.id];
+  if (direct) {
+    const [id, picks] = direct;
+    const branches = picks.filter(pick => choicePerson(scenes[id], pick) !== ending.who
+      && [...reachableRoute(id, pick)].every(sceneId => sceneId === id || !played.has(sceneId)))
+      .map(pick => ({
+        id, pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick), packId: packsForScene(id)[0] ?? null,
+      }));
+    const untried = branches.filter(({ pick }) => !playedChoices.has(id + ':' + pick));
+    if (untried.length) return untried;
+    if (branches.length) return revisit(branches);
+  }
+  return revisit(authored.length ? authored : [...options.values()]);
+}
+
+function revisit(options: SuggestedExperience[]): SuggestedExperience[] {
+  return options.slice(0, 3).map(option => ({ ...option, revisit: true }));
 }
 
 function normalizeSearch(value: string) {
