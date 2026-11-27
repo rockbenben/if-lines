@@ -60,6 +60,7 @@ export interface Experience {
   path: RoutePath;
   pack: string | null;
   alternateRoute: AlternateRoute | null;
+  endsPack?: true;
 }
 
 export interface JourneyProgress extends Experience {

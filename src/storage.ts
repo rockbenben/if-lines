@@ -163,7 +163,9 @@ export function restore(snapshot?: Snapshot) {
       if (!Array.isArray(entry?.path)) continue;
       const restored = restoreExperience(entry, legacy, previousCollegeTime, previousGameRoute);
       const { id, steps } = locate(restored.path);
-      if (!id && steps.length) completed.push(restored);
+      if (!id && steps.length) {
+        completed.push(entry.endsPack === true ? { ...restored, endsPack: true } : restored);
+      }
       preserveHousingChoice(entry.path, restored.path);
       if (entry.alternateRoute && restored.alternateRoute) {
         preserveHousingChoice(entry.alternateRoute.path, restored.alternateRoute.path);

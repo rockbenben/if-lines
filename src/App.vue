@@ -57,17 +57,20 @@ const playing = computed(() => !home.value && !trackPack.value && inStory.value)
 const last = computed(() => route.value.steps.at(-1));
 const atEnd = computed(() => inStory.value && !route.value.id);
 const finishedJourney = computed(() => state.closed && atEnd.value);
-const journeyPaths = computed(() => [...state.completed.map(({ path }) => path), state.path]);
-const replayVisits = computed(() => visitsFromPaths(journeyPaths.value));
+const packCompleted = computed(() => state.completed.slice(state.completed.findLastIndex(({ endsPack }) => endsPack) + 1));
+const journeyPaths = computed(() => [...packCompleted.value.map(({ path }) => path), state.path]);
+const canvasPaths = computed(() => [...state.completed.map(({ path }) => path), state.path]);
+const replayVisits = computed(() => visitsFromPaths(canvasPaths.value));
 const archivedPackOpen = ref<number>();
 const activePack = ref<InstanceType<typeof ExperiencePack>>();
 const previousEnding = computed(() => {
-  const previous = state.completed.at(-1);
+  const previous = packCompleted.value.at(-1);
   return previous && locate(previous.path).steps.at(-1);
 });
 const completedSteps = computed(() => state.completed.flatMap(({ path }) => locate(path).steps));
+const packCompletedSteps = computed(() => packCompleted.value.flatMap(({ path }) => locate(path).steps));
 const reviewSteps = computed(() => finishedJourney.value
-  ? [...completedSteps.value, ...route.value.steps] : route.value.steps);
+  ? [...packCompletedSteps.value, ...route.value.steps] : route.value.steps);
 const samePersonBridge = computed(() => {
   const previous = previousEnding.value;
   return previous && afterEndScene(previous.id, previous.pick) === start.value ? previous : undefined;
@@ -92,7 +95,7 @@ const canvasFocus = ref<{ index: number } | null>(null);
 const hasEarlierJourneys = computed(() => {
   const parked = state.returnPoint;
   const liveStarts = new Set([
-    ...journeyPaths.value.map(path => path[0]?.jump),
+    ...canvasPaths.value.map(path => path[0]?.jump),
     ...parked?.completed.map(({ path }) => path[0]?.jump) ?? [],
     parked?.path[0]?.jump,
   ]);
@@ -226,7 +229,7 @@ const savedPacks = computed(() => state.archivedJourneys.map(paths => {
   const ending = locate(paths.at(-1)!).steps.at(-1)!;
   return { paths, label: first.title + ' · ' + actionLabel(ending.id, ending.pick) };
 }));
-const playedScenes = computed(() => new Set([...completedSteps.value, ...route.value.steps].map(step => step.id)));
+const playedScenes = computed(() => new Set([...packCompletedSteps.value, ...route.value.steps].map(step => step.id)));
 const currentPacks = computed(() => start.value ? packIdsForExperience(state.pack, start.value) : []);
 const nextInJourney = computed(() => {
   if (!atEnd.value || !last.value) return null;
@@ -281,10 +284,10 @@ const canvasNext = computed(() => {
   const related = relatedPreview.value;
   if (related) {
     return related.options.map(option => ({ id: related.id, title: related.title, detail: option.label,
-      advance: () => startRoute(related.packId, related.id, option.pick) }));
+      advance: () => followSuggestedScene(related.packId, related.id, option.pick) }));
   }
   return nextStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
-    advance: () => startRoute(option.packId, option.id, option.pick) }));
+    advance: () => followSuggestedScene(option.packId, option.id, option.pick) }));
 });
 
 const savedComparison = computed(() => {
@@ -485,7 +488,9 @@ function recordCanvasVisit(chosen = false) {
   }
 }
 
-function startRoute(id: string | null, startId: string, pick?: number) {
+function startRoute(id: string | null, startId: string, pick?: number, keepJourney = false) {
+  const completed: Experience[] = keepJourney && atEnd.value
+    ? [...state.completed, { ...copyExperience(state), endsPack: true }] : [];
   if (atEnd.value && (state.closed || !nextInJourney.value)) archiveJourney();
   const finished = state.completed.map(({ path }) => path);
   if (atEnd.value) finished.push(state.path);
@@ -503,9 +508,13 @@ function startRoute(id: string | null, startId: string, pick?: number) {
   state.closed = false;
   state.alternateRoute = null;
   state.previousPacks = [];
-  state.completed = [];
+  state.completed = completed;
   recordCanvasVisit(pick !== undefined);
   updateRoute();
+}
+
+function followSuggestedScene(packId: string | null, sceneId: string, pick?: number) {
+  if (atEnd.value) startRoute(packId, sceneId, pick, true);
 }
 
 function openPack(id: string) {
@@ -587,16 +596,21 @@ function back() {
   }
   if (!state.path.length) {
     const previous = state.completed.pop();
-    if (previous) Object.assign(state, previous);
+    if (previous) {
+      state.path = previous.path;
+      state.pack = previous.pack;
+      state.alternateRoute = previous.alternateRoute;
+    }
   }
   updateRoute();
 }
 
-function copyExperience({ path, pack, alternateRoute }: Experience): Experience {
+function copyExperience({ path, pack, alternateRoute, endsPack }: Experience): Experience {
   return {
     path: [...path],
     pack,
     alternateRoute: alternateRoute && { ...alternateRoute, path: [...alternateRoute.path] },
+    ...(endsPack ? { endsPack } : {}),
   };
 }
 
@@ -901,7 +915,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 <div class="options">
                   <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" variant="choice"
                     :label="option.label" :detail="option.detail"
-                    @click="startRoute(relatedPreview.packId, relatedPreview.id, option.pick)" />
+                    @click="followSuggestedScene(relatedPreview.packId, relatedPreview.id, option.pick)" />
                 </div>
               </section>
               <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
@@ -909,7 +923,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 <div class="options">
                 <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
                   :label="option.label" :detail="option.detail" :revisit="option.revisit"
-                  @click="startRoute(option.packId, option.id, option.pick)" />
+                  @click="followSuggestedScene(option.packId, option.id, option.pick)" />
                 </div>
               </section>
               <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"
