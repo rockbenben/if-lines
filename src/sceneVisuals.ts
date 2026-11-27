@@ -620,6 +620,126 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '一名学生和家长看着桌上的成绩资料，正在商量接下来去哪读。',
     focalPoint: '50% 25%',
   },
+  collegeTime: {
+    file: 'collegeTime',
+    alt: '一名新生停在校园公告栏前，旁边是傍晚的宿舍楼。',
+    focalPoint: '51% 25%',
+  },
+  clubRole: {
+    file: 'clubRole',
+    alt: '两名学生在校园小路上停下交谈，近处是社团活动用过的文件袋。',
+    focalPoint: '49% 25%',
+  },
+  retakeClasses: {
+    file: 'retakeClasses',
+    alt: '一名学生在书桌前看着两份时间表，手边堆着这学期要用的书。',
+    focalPoint: '49% 25%',
+  },
+  retakeMorning: {
+    file: 'retakeMorning',
+    alt: '清晨，一名学生在教室里把课本放到桌边。',
+    focalPoint: '50% 25%',
+  },
+  coordinateClashingRetakes: {
+    file: 'coordinateClashingRetakes',
+    alt: '学生并排摊开两份课程表，手指停在两张表的同一时段。',
+    focalPoint: '48% 25%',
+  },
+  planAfterSchoolRetakes: {
+    file: 'planAfterSchoolRetakes',
+    alt: '一名学生坐在教室里，桌前放着重修资料和一份待整理的简历。',
+    focalPoint: '51% 25%',
+  },
+  raiseGraduateExamTarget: {
+    file: 'raiseGraduateExamTarget',
+    alt: '复习了一段时间的学生坐在桌前，面前摊着做过的练习和选校资料。',
+    focalPoint: '50% 25%',
+  },
+  attendInstituteInterviews: {
+    file: 'attendInstituteInterviews',
+    alt: '一名考生在研究所走廊里等候，腿上放着自己的资料夹。',
+    focalPoint: '46% 25%',
+  },
+  considerProductRoleAtHiringFair: {
+    file: 'considerProductRoleAtHiringFair',
+    alt: '求职者在校园招聘会边上的座位翻看岗位资料。',
+    focalPoint: '51% 25%',
+  },
+  signProductRoleAfterInterview: {
+    file: 'signProductRoleAfterInterview',
+    alt: '求职者坐在面试室外，手边是准备讲述的项目材料。',
+    focalPoint: '49% 25%',
+  },
+  takeOpticsRetakeExams: {
+    file: 'takeOpticsRetakeExams',
+    alt: '考生在教室门外翻看资料，手边放着笔。',
+    focalPoint: '49% 25%',
+  },
+  recordOpticsRetakeExperience: {
+    file: 'recordOpticsRetakeExperience',
+    alt: '考完后，一名学生在桌边翻看旧作业，电脑还没写成经验帖。',
+    focalPoint: '50% 25%',
+  },
+  sitCalculusFinalAfterMissedQuiz: {
+    file: 'sitCalculusFinalAfterMissedQuiz',
+    alt: '期末考试前，学生坐在教室里，面前放着还没翻开的试卷。',
+    focalPoint: '48% 25%',
+  },
+  chooseStudyAfterRetakes: {
+    file: 'chooseStudyAfterRetakes',
+    alt: '一名学生在桌前比较实习资料和研究生报考资料。',
+    focalPoint: '49% 25%',
+  },
+  jobAfterRetakeExam: {
+    file: 'jobAfterRetakeExam',
+    alt: '一名快毕业的学生在电脑前查看资料，桌上还放着考研书。',
+    focalPoint: '52% 25%',
+  },
+  weighOffersAfterRetakeExam: {
+    file: 'weighOffersAfterRetakeExam',
+    alt: '毕业生坐在桌前，手里摊着三份待比较的录用资料。',
+    focalPoint: '49% 25%',
+  },
+  applyLoan: {
+    file: 'applyLoan',
+    alt: '一名学生拿着录取通知材料，在镇信用社的柜台前等候。',
+    focalPoint: '42% 25%',
+  },
+  newYearShift: {
+    file: 'newYearShift',
+    alt: '除夕晚上，留校打工的大学生在校园楼里的工作台边忙着。',
+    focalPoint: '50% 25%',
+  },
+  selfTuition: {
+    file: 'selfTuition',
+    alt: '一名学生在寝室桌前看学费材料，手边放着记下的兼职收入。',
+    focalPoint: '50% 25%',
+  },
+  canteenJob: {
+    file: 'canteenJob',
+    alt: '一名学生拿着账本，站在尚未开饭的食堂窗口附近。',
+    focalPoint: '50% 25%',
+  },
+  weekendFlyers: {
+    file: 'weekendFlyers',
+    alt: '一名学生停在校园长椅旁，看着周末发传单的兼职资料。',
+    focalPoint: '50% 25%',
+  },
+  campusOrders: {
+    file: 'campusOrders',
+    alt: '一名学生坐在宿舍电脑前，对着演示稿和表格样例准备写帖子。',
+    focalPoint: '50% 25%',
+  },
+  prepareForGraduateExamOnOneTry: {
+    file: 'prepareForGraduateExamOnOneTry',
+    alt: '一名学生在宿舍书桌前翻开考研书，旁边仍放着接小单用的电脑。',
+    focalPoint: '50% 25%',
+  },
+  sendGraduateAwardHome: {
+    file: 'sendGraduateAwardHome',
+    alt: '一名研究生坐在桌前，拿着奖金材料，手边放着手机和一本合起的本子。',
+    focalPoint: '50% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
