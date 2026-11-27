@@ -24,6 +24,7 @@ const props = defineProps<{
   currentTitle: string;
   currentChoices: ChoicePreview[];
   currentPicks: number[];
+  continuation: { id: string; title: string } | null;
   routeFocus: { index: number } | null;
   alternateRoute: AlternateRoute | null;
   savedProgress: JourneyProgress | null;
@@ -35,6 +36,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   choose: [pick: number];
+  advance: [];
   branch: [step: Step, index: number, pick: number];
   'switch-route': [];
   rewind: [index: number, onAlternate: boolean];
@@ -43,7 +45,7 @@ const emit = defineEmits<{
 
 interface CanvasNode {
   key: string;
-  kind: 'visited' | 'current' | 'branch' | 'choice' | 'alternate' | 'saved' | 'resume';
+  kind: 'visited' | 'current' | 'branch' | 'choice' | 'continuation' | 'alternate' | 'saved' | 'resume';
   x: number;
   y: number;
   sceneId: string;
@@ -77,12 +79,13 @@ interface CanvasEdge {
 
 const NODE_W = 236;
 const NODE_H = 144;
-const COL_GAP = 104;
+const COL_GAP = 64;
 const ROW_GAP = 32;
 const PAD_X = 72;
 const PAD_Y = 72;
 
 const viewportRef = ref<HTMLElement>();
+const dockRef = ref<HTMLElement>();
 const reviewDialog = ref<HTMLDialogElement>();
 const reviewing = ref<CanvasNode>();
 const focusedRouteIndex = ref(props.routeFocus?.index);
@@ -345,10 +348,26 @@ const graph = computed(() => {
     maxRow = Math.max(maxRow, Math.ceil((startOffset + (count - 1) * (NODE_H + ROW_GAP)) / (NODE_H + ROW_GAP)));
   }
 
+  if (props.continuation) {
+    const { id, title } = props.continuation;
+    const x = activeX + NODE_W + COL_GAP;
+    const atmo = sceneAtmosphere(id, entryById.get(id)?.stage);
+    nodes.push({
+      key: 'continuation', kind: 'continuation', x, y: activeY, sceneId: id, title,
+      subtitle: '下一幕', hasArtwork: Boolean(getSceneArtwork(id)), atmoStyle: atmo.style, atmoPaths: atmo.paths,
+    });
+    edges.push({
+      key: 'continuation-edge', kind: 'upcoming',
+      d: makeEdgePath(activeX + NODE_W, activeY + NODE_H / 2, x, activeY + NODE_H / 2),
+    });
+    maxCol = Math.max(maxCol, activeCol + 1);
+  }
+
   for (const col of occupiedRowsByCol.keys()) {
     maxCol = Math.max(maxCol, col);
   }
 
+  let savedForkIndex: number | undefined;
   const saved = props.savedProgress;
   if (saved) {
     const savedRoute = locate(saved.path);
@@ -364,15 +383,19 @@ const graph = computed(() => {
         shared++;
       }
 
-      const startId = savedSteps[0]?.id ?? endpoint;
-      const sharesStart = startId === (allWalked[0]?.id ?? activeSceneId);
-      let previous: { x: number; y: number } | undefined = spineSlots[shared - 1];
-      let startCol = shared;
-      if (!previous && sharesStart) {
-        previous = spineSlots[0] ?? { x: activeX, y: activeY };
-        startCol = 1;
+      const divergenceId = savedSteps[shared]?.id ?? endpoint;
+      const currentAtFork = shared === allWalked.length && divergenceId === activeSceneId;
+      const anchorIndex = currentAtFork || divergenceId === allWalked[shared]?.id ? shared : shared - 1;
+      if (shared < allWalked.length && shared < savedSteps.length && anchorIndex >= 0) {
+        savedForkIndex = anchorIndex;
       }
-      const rowY = Math.max(...nodes.map(node => node.y), 0) + NODE_H + ROW_GAP;
+      let previous = currentAtFork ? { x: activeX, y: activeY } : spineSlots[anchorIndex];
+      const startCol = anchorIndex + 1;
+      const startX = PAD_X + startCol * (NODE_W + COL_GAP);
+      const endX = startX + (savedSteps.length - shared) * (NODE_W + COL_GAP);
+      const occupied = nodes.filter(node => node.x >= startX && node.x <= endX);
+      let rowY = NODE_H + ROW_GAP;
+      while (occupied.some(node => Math.abs(node.y - rowY) < NODE_H + ROW_GAP)) rowY += NODE_H + ROW_GAP;
       const parkedLabel = props.replaying ? '原路线' : '新路线';
       const scene = scenes[endpoint];
       const endpointTitle = savedRoute.id
@@ -424,6 +447,7 @@ const graph = computed(() => {
     })),
     width: totalWidth,
     height: totalHeight,
+    savedForkIndex,
   };
 });
 
@@ -433,6 +457,16 @@ const locatedNode = computed(() => {
 });
 const currentNode = computed(() => graph.value.nodes.find(node => node.kind === 'current'));
 const savedNode = computed(() => graph.value.nodes.find(node => node.kind === 'resume'));
+const contextNode = computed(() => locatedNode.value ?? currentNode.value);
+const previousNode = computed(() => graph.value.nodes.find(node => node.routeIndex !== undefined
+  && node.routeIndex === (contextNode.value?.routeIndex ?? 0) - 1));
+const nextNodes = computed(() => {
+  const nextIndex = (contextNode.value?.routeIndex ?? 0) + 1;
+  return graph.value.nodes.filter(node => node.routeIndex === nextIndex
+    || (contextNode.value === currentNode.value && (node.kind === 'choice' || node.kind === 'continuation')));
+});
+const savedFork = computed(() => graph.value.nodes.find(node => node.routeIndex !== undefined
+  && node.routeIndex === graph.value.savedForkIndex));
 
 function resumesProgress(node: CanvasNode) {
   return node.kind === 'resume'
@@ -442,9 +476,13 @@ function resumesProgress(node: CanvasNode) {
 function overviewZoom(rect: DOMRect) {
   return Math.min(
     Math.max(1, rect.width - 36) / graph.value.width,
-    Math.max(1, rect.height - 72) / graph.value.height,
+    Math.max(1, availableHeight(rect) - 42) / graph.value.height,
     1.05,
   );
+}
+
+function availableHeight(rect: DOMRect) {
+  return (dockRef.value?.getBoundingClientRect().top ?? rect.bottom) - rect.top;
 }
 
 function animateCamera(targetX: number, targetY: number, targetZoom: number, immediate = false) {
@@ -472,7 +510,8 @@ function focusCard(node = locatedNode.value ?? currentNode.value, immediate = fa
   if (!node || !rect?.width || !rect.height) return;
   const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W);
   const tx = Math.round(rect.width / 2 - (node.x + NODE_W / 2) * targetZoom);
-  const ty = Math.round(rect.height * 0.44 - (node.y + NODE_H / 2) * targetZoom);
+  const centerY = Math.min(rect.height * 0.44, availableHeight(rect) / 2 + 28);
+  const ty = Math.round(centerY - (node.y + NODE_H / 2) * targetZoom);
   animateCamera(tx, ty, targetZoom, immediate);
 }
 
@@ -481,13 +520,34 @@ function showOverview() {
   if (!rect?.width || !rect.height) return;
   const targetZoom = overviewZoom(rect);
   const tx = Math.round((rect.width - graph.value.width * targetZoom) / 2);
-  const ty = Math.round((rect.height - graph.value.height * targetZoom) / 2);
+  const ty = Math.round((availableHeight(rect) - graph.value.height * targetZoom) / 2);
   animateCamera(tx, ty, targetZoom);
 }
 
 function locateStart() {
   focusedRouteIndex.value = 0;
   focusCard();
+}
+
+function locateScene(node: CanvasNode) {
+  focusedRouteIndex.value = node.routeIndex;
+  focusCard(node);
+}
+
+function locateNext() {
+  const nodes = nextNodes.value;
+  const first = nodes[0];
+  const last = nodes.at(-1);
+  if (nodes.length === 1) {
+    locateScene(first);
+  } else if (first && last) {
+    focusCard({ ...first, y: (first.y + last.y) / 2 });
+  }
+}
+
+function locateProgress(node: CanvasNode) {
+  focusedRouteIndex.value = undefined;
+  focusCard(node);
 }
 
 function adjustZoom(delta: number) {
@@ -545,6 +605,8 @@ function handleNodeClick(node: CanvasNode) {
     void nextTick(() => reviewDialog.value?.showModal());
   } else if (node.kind === 'choice' && node.actionPick !== undefined) {
     emit('choose', node.actionPick);
+  } else if (node.kind === 'continuation') {
+    emit('advance');
   } else if (node.kind === 'branch' && node.branchTarget) {
     emit('branch', node.branchTarget.step, node.branchTarget.index, node.branchTarget.pick);
   }
@@ -635,42 +697,74 @@ watch(
             <strong class="flow-node-title">{{ node.title }}</strong>
             <span class="flow-node-sub">
               <GitCompareArrows v-if="node.kind === 'alternate'" :size="12" aria-hidden="true" />
-              <ArrowRight v-else-if="node.kind === 'choice' || node.kind === 'branch'" :size="12" aria-hidden="true" />
+              <ArrowRight v-else-if="node.kind === 'choice' || node.kind === 'branch' || node.kind === 'continuation'" :size="12" aria-hidden="true" />
               <span>{{ node.subtitle }}</span>
             </span>
           </div>
         </button>
       </div>
 
-      <div class="flow-map-hud">
-        <div class="flow-map-hint">
-          <GitBranch :size="14" aria-hidden="true" />
-          <span>{{ savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
-        </div>
-        <div class="flow-map-controls">
-          <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
-            <ZoomOut :size="14" aria-hidden="true" />
+      <div ref="dockRef" class="flow-map-dock">
+        <nav v-if="contextNode && (previousNode || nextNodes.length)" class="flow-map-nearby" aria-label="相邻情境">
+          <button v-if="previousNode" type="button" class="flow-map-scene-link" @click="locateScene(previousNode)">
+            <span>上一幕</span>
+            <strong>{{ previousNode.title }}</strong>
           </button>
-          <span class="flow-map-zoom">{{ Math.round(camera.zoom * 100) }}%</span>
-          <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
-            <ZoomIn :size="14" aria-hidden="true" />
+          <ArrowRight v-if="previousNode" :size="12" aria-hidden="true" />
+          <button type="button" class="flow-map-scene-link flow-map-scene-link--active" @click="focusCard(contextNode)">
+            <span>{{ contextNode === currentNode ? '当前一幕' : '正在查看' }}</span>
+            <strong>{{ contextNode.title }}</strong>
           </button>
-          <button type="button" class="flow-map-btn" @click="focusCard()">
-            <Crosshair :size="14" aria-hidden="true" />
-            <span>定位</span>
+          <ArrowRight v-if="nextNodes.length" :size="12" aria-hidden="true" />
+          <button v-if="nextNodes.length" type="button" class="flow-map-scene-link" @click="locateNext">
+            <span>接下来</span>
+            <strong>{{ nextNodes.length === 1 ? nextNodes[0].title : `${nextNodes.length} 个选择` }}</strong>
           </button>
-          <button type="button" class="flow-map-btn" aria-label="定位到起点" @click="locateStart">
-            <Flag :size="14" aria-hidden="true" />
-            <span>起点</span>
+        </nav>
+        <nav v-if="savedNode && currentNode" class="flow-map-routes" aria-label="两条路线">
+          <button v-if="savedFork" type="button" class="flow-map-fork" @click="locateScene(savedFork)">
+            <GitBranch :size="14" aria-hidden="true" />
+            <span>{{ savedFork.title }}</span>
           </button>
-          <button type="button" class="flow-map-btn" @click="showOverview">
-            <Focus :size="14" aria-hidden="true" />
-            <span>全局</span>
-          </button>
-          <button v-if="savedNode" type="button" class="flow-map-btn" @click="focusCard(savedNode)">
-            <Crosshair :size="14" aria-hidden="true" />
-            <span>定位{{ savedNode.badge }}</span>
-          </button>
+          <div class="flow-map-route-pair" :class="{ 'flow-map-route-pair--forked': savedFork }">
+            <button type="button" class="flow-map-scene-link flow-map-scene-link--active"
+              :aria-label="`定位${currentNode.badge} · ${currentNode.title}`" @click="locateProgress(currentNode)">
+              <span>{{ currentNode.badge }}</span>
+              <strong>{{ currentNode.title }}</strong>
+            </button>
+            <button type="button" class="flow-map-scene-link flow-map-scene-link--saved"
+              :aria-label="`定位${savedNode.badge} · ${savedNode.title}`" @click="locateProgress(savedNode)">
+              <span>{{ savedNode.badge }}</span>
+              <strong>{{ savedNode.title }}</strong>
+            </button>
+          </div>
+        </nav>
+        <div class="flow-map-hud">
+          <div class="flow-map-hint">
+            <GitBranch :size="14" aria-hidden="true" />
+            <span>{{ savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
+          </div>
+          <div class="flow-map-controls">
+            <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
+              <ZoomOut :size="14" aria-hidden="true" />
+            </button>
+            <span class="flow-map-zoom">{{ Math.round(camera.zoom * 100) }}%</span>
+            <button type="button" class="flow-map-btn" aria-label="放大画布" title="放大" @click="adjustZoom(0.15)">
+              <ZoomIn :size="14" aria-hidden="true" />
+            </button>
+            <button type="button" class="flow-map-btn" @click="focusCard()">
+              <Crosshair :size="14" aria-hidden="true" />
+              <span>定位</span>
+            </button>
+            <button type="button" class="flow-map-btn" aria-label="定位到起点" @click="locateStart">
+              <Flag :size="14" aria-hidden="true" />
+              <span>起点</span>
+            </button>
+            <button type="button" class="flow-map-btn" @click="showOverview">
+              <Focus :size="14" aria-hidden="true" />
+              <span>全局</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
