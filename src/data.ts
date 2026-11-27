@@ -144,6 +144,7 @@ export const scenes: Record<string, Scene> = {
     who: 'careReturn',
     title: '两个人都上班，托班的早送晚接怎么分？',
     text: '孩子已经开始上托班，托费里包含可以晚一点接的延时安排。工作日得有人分别负责早上和晚上。',
+    passages: { 0: '看多妈口述第 3 节末尾，夫妻早送晚接、晚上和周末陪伴及持续九个多月' },
     choices: [
       ['伴侣早上送，你下班接', null, '同一间托班用了九个多月。家里也分了工，你晚上陪孩子、哄睡，伴侣周末陪伴。']
     ]
@@ -152,6 +153,7 @@ export const scenes: Record<string, Scene> = {
     who: 'ruoqiHalfDayCare',
     title: '自己带了三个月，白天接下来怎么安排？',
     text: '你已经辞职亲自带孩子，家里也换成了钟点工。后来孩子有半托班可以上。',
+    passages: { 0: '看三联读者微辰记录最后一段，三个月后送半托及开始规划创业' },
     choices: [
       ['把孩子送去上半托班', null, '孩子开始上半托。你也腾出一部分时间，开始考虑做点自己的事。']
     ]
@@ -262,15 +264,17 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['hireAfterReturn'],
     title: '刚入托，孩子到门口就哭，接着怎么送？',
     text: '刚入托的孩子不愿和家人分开。家长和老师一起想办法，家人能留下多久，各家情况不同。',
+    passages: { 0: '看北青深一度「送托」，小敏和老师在第二天入园时安抚女儿及接下来一周', 1: '看张懿《家园合作应对入托分离焦虑》情景片段一、二，商议陪三个半天、在教室探索和用勺吃饭' },
     choices: [
       ['和老师一起在门口安抚，再送她进去', 'askTeacherAfterNurseryPickup', '老师和家长一起劝了很久，孩子终于进了园。类似的早晨持续了大约一周。'],
-      ['和园方商量，进教室陪三个半天', 'takeChildHomeForNurseryNap', '孩子渐渐敢在看得见你的地方探索活动室。老师鼓励她自己拿勺吃饭。', 'accompanyAtNursery']
+      ['和园方商量，进教室陪三个半天', 'takeChildHomeForNurseryNap', '孩子渐渐敢在看得见你的地方探索活动室。老师鼓励孩子自己拿勺吃饭。', 'accompanyAtNursery']
     ]
   },
   askTeacherAfterNurseryPickup: {
     who: 'nurseryAfterWork',
     title: '放学回家有时还哭，怎么知道白天过得怎样？',
     text: '最初半年里，女儿有时放学后显得不开心，问她又很难说清。',
+    passages: { 0: '看北青深一度「家长的分离焦虑」，小敏说最初半年的观察、几次教师沟通和看照片' },
     choices: [
       ['几次找老师了解孩子在园的情况', null, '老师说在园里没发现类似情况，会多留意。平时你也通过园方发来的照片观察孩子的状态。']
     ]
@@ -280,6 +284,7 @@ export const scenes: Record<string, Scene> = {
     title: '能在园里活动了，午饭后怎么安排？',
     text: '你陪在教室的这半天，孩子开始在屋里活动，还在园里吃了午饭。',
     actionLabels: { 0: '午饭后带孩子回家睡午觉' },
+    passages: { 0: '看张懿记录情景片段二的午饭、回家午睡，以及家园协作段的儿歌分享' },
     choices: [
       ['午饭后带可可回家午睡', null, '孩子那天回家睡了午觉。后来，老师把自理儿歌也发给你，家里和园里就能用同一套方式练。']
     ]
@@ -289,6 +294,7 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['changeLocalNursery'],
     title: '停托之后，预付的托费怎么处理？',
     text: '照料结束时，托费已经预付。有人主动提出停托，也有人遇到机构停班。',
+    passages: { 0: '看新京报高女士在查看监控后提出退费、被要求签字且不能留底的段落', 1: '看人民法院报「教培退款」中小美和另外十三位家长起诉、法院合并调解的段落' },
     choices: [
       ['签下园方要求的退费协议', 'describeSignedDaycareTerms', '你签了字，园方没让你留一份协议。'],
       ['联系同班家长，一起起诉要求退费', 'settleNurseryRefundThroughMediation', '你找到十三位和你有同样问题的家长。大家一起起诉，法院把相关案件合并处理。', 'nurseryRefundMediation']
@@ -298,6 +304,7 @@ export const scenes: Record<string, Scene> = {
     who: 'nurseryMonitor',
     title: '签过协议后，怎么讲清这次退费的经过？',
     text: '你看过监控，没能弄清孩子受伤的经过。后来记者来了解这次退费。',
+    passages: { 0: '看新京报高女士口述签字经过及紧接着刊出的受访者提供的协议照片' },
     choices: [
       ['向记者讲述园方要求你签字的经过', null, '记者把你签过的协议照片一并刊了出来。']
     ]
@@ -306,6 +313,7 @@ export const scenes: Record<string, Scene> = {
     who: 'nurseryRefundMediation',
     title: '法院组织线上调解，退费怎么收尾？',
     text: '家长方派三位代表参加线上调解。商谈了几轮，机构同意按协议一次付清。',
+    passages: { 0: '看人民法院报「教培退款」末段，三名代表参加、家长减少部分主张及机构于协议达成当天履行' },
     choices: [
       ['减少部分主张费用，接受当场付清的协议', null, '十四位家长签了调解协议。机构当天实际付清了协议约定的款项。']
     ]
@@ -443,6 +451,7 @@ export const scenes: Record<string, Scene> = {
     who: 'duChildcare',
     title: '外婆帮了半个月，接下来在哪儿带孩子？',
     text: '外婆这次来长沙是救急，还得回湖北照管家里的养鸡场。这次帮忙很难在长沙长期继续。',
+    passages: { 0: '看三湘都市报开头杜红讲母亲从湖北来帮忙半个月、带孩子回湖北及每月探望的段落' },
     choices: [
       ['一家人商量，让外婆带孩子回湖北', null, '外婆回去兼顾孩子和鸡场。你留在长沙上班，大约每个月回湖北看一次孩子。']
     ]
@@ -453,6 +462,7 @@ export const scenes: Record<string, Scene> = {
     text: '孩子没小时候那么难带了，婆婆到家里暂住帮忙。你仍想回到一份稳定的工作。',
     chapterOpening: '孩子满两岁后，一位原来做运营的妈妈有了白天面试的时间。婆婆来家里暂住，能先帮忙照看孩子。她在家带娃期间也接过线上兼职，现在想再找一份稳定的工作。',
     nextChapter: { 0: 'acceptAgencyJobAfterChildcare' },
+    passages: { 0: '看燃财经「27岁重回职场」末段，妮妮说孩子两岁、婆婆暂住和重新面试的经历' },
     choices: [
       ['和家里谈妥，重新开始面试', null, '你在求职时遇到岗位要从低职级重新开始的问题，有招聘方不认可带娃期间的兼职经历。']
     ]
@@ -699,6 +709,7 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['quitForChild'],
     title: '请来的人照护不合适，白天谁接手？',
     text: '你已经在上班，白天原本交给请来的人照料。发现看护出了问题，辞退之后得马上有人接班。',
+    passages: { 0: '看北京晚报「入托难」，徐婷观察两个月后辞退育儿嫂、送隔壁单元托儿所', 1: '看三湘都市报杜红的采访开头，摄像头里发现照看人不在、当天辞退及母亲来救急' },
     choices: [
       ['辞退育儿嫂，送去隔壁单元的日托', 'changeLocalNursery', '接送近了，每月费用从五千八变成三千。过了一阵，你开始担心日托的清洁情况。'],
       ['辞掉请来的人，让外婆从湖北来救急', 'grandparentChangesCity', '外婆到长沙帮带了半个月，但湖北还有家里的养鸡场要照管。', 'duChildcare']
@@ -709,6 +720,7 @@ export const scenes: Record<string, Scene> = {
     compareAfter: ['replaceCitySitter'],
     title: '已经送了日托，发现照护问题先做什么？',
     text: '孩子在托班已经待了一段时间。接送安排得过来，可每天送过去时，你开始不那么放心了。',
+    passages: { 0: '看北京晚报「入托难」，徐婷从隔壁日托换到底商托育并在窗外观察的段落', 1: '看新京报采访中高女士在前台查看监控、未能弄清经过的段落' },
     choices: [
       ['换到小区底商的托育中心', 'tryOfficeNursery', '新地方每天做消毒，入托也量体温。后来你隔着窗看到二十多个孩子一起看动画片，现场的人手有限。'],
       ['先到园查看监控，弄清孩子受伤的情况', 'respondToDaycareRefundTerms', '你在前台看了很久，监控有死角，没能查明经过。你提出退费，园方拿出一份协议。', 'nurseryMonitor']
@@ -718,6 +730,7 @@ export const scenes: Record<string, Scene> = {
     who: 'cityChildcare',
     title: '附近的日托又不合适，能把孩子带到上班的地方吗？',
     text: '这一家用了约四个月。同事说你工作的写字楼里就有日托，早晚接送能和上下班放在一起。',
+    passages: { 0: '看北京晚报「入托难」末段，徐婷换到办公楼日托、交半年托费和通勤的口述' },
     choices: [
       ['换到公司同一栋楼的日托', null, '你按每月六千元交了半年。接送能跟工作排在一起，但孩子要跟你挤早晚高峰，户外活动也受场地限制。']
     ]
@@ -1857,7 +1870,7 @@ export const choiceConditions: Record<string, string[]> = {
   findHomeForBoth: ['搬去和伴侣同住后，上班又要花一个小时左右。你们想找一处兼顾两个人上班的住处。', '在郑州，孩子出生后老人也来帮忙。你们能租到更大、房租略低的房子，代价是离市区更远。'],
   shareSongjiangCar: ['你们在松江租房，两家公司离得近，可以一起开车上班。', '你和丈夫住在松江泗泾。你去陆家嘴上班，开车容易堵，平常坐地铁。'],
   coordinateClashingRetakes: ['到了大三，新课要上，八门旧课也得补。课时撞了，还能先和老师商量。', '你在中科大重修光学和原子物理，课表上的班都撞课。当年有个性化选课。'],
-  hireAfterReturn: ['复工后，你们夫妻白天都要上班，熟人愿意介绍一位住家育儿嫂。', '厦门。你重新上班后，试用期有时得让家人请事假顶班，转正后可以选幼儿园托班。'],
+  hireAfterReturn: ['复工后，你们夫妻白天都要上班，熟人愿意介绍一位住家育儿嫂。', '厦门。你重新上班后，试用期赶上婆婆回老家，你和丈夫要商量谁请假带孩子。转正后，你们决定找幼儿园托班。'],
   changeLocalNursery: ['北京。送了三个多月，你开始担心清洁和用餐。小区底商有另一家托育中心。', '长沙。你已预付半年，几次接孩子回家后发现受伤，向老师问不到明确答复。'],
   visitMotherAtCenter: ['母亲住在双福街道的照护专区，离你们上班的地方都不远，可以过去陪她参加活动。', '父母都住在北京城外，往返探望花时间，照护费用也在涨。你和弟弟能一起看新机构，也等到了两个床位。'],
   retakeMorning: ['你已经大三，八门重修得跟新课一起排。早到教室，可以先放书再自习。', '你大一挂了六七门，大二还要照上原专业的课。身边有能帮忙的室友。'],
