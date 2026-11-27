@@ -138,7 +138,7 @@ class TrialTests(unittest.TestCase):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
         self.assertEqual(self.page.locator("[data-pack]").count(), 33)
-        self.assertEqual(self.page.locator("[data-entry]").count(), 286)
+        self.assertEqual(self.page.locator("[data-entry]").count(), 294)
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
         self.choose(0)
@@ -417,9 +417,39 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("question")).to_contain_text(next_topic)
                 expect(self.part("opening-person")).to_contain_text("同一位当事人")
                 self.choose(0)
+                expected_steps = 3
+                if entry == "daily":
+                    expect(self.part("continuation")).to_contain_text("同一位当事人")
+                    self.advance()
+                    expect(self.part("question")).to_contain_text("台风天车送检了")
+                    expect(self.part("previous-outcome")).to_contain_text("一起开回惠州")
+                    self.choose(0)
+                    expect(self.part("feedback-text")).to_contain_text("在家工作")
+                    expected_steps += 1
                 expect(self.part("continuation")).to_have_count(0)
                 self.action("close-ending").click()
-                expect(self.part("step-count")).to_have_text("已走 3 步")
+                expect(self.part("step-count")).to_have_text(f"已走 {expected_steps} 步")
+
+    def test_childcare_job_search_transparently_switches_to_corn(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(PAGE)
+        self.open_entry("伴侣与家庭", "quitForChild")
+        for choice in (0, 1, 0):
+            self.choose(choice)
+        expect(self.part("feedback-text")).to_contain_text("低职级")
+        expect(self.part("continuation")).to_contain_text("另一个人的经历")
+        expect(self.part("continuation")).to_contain_text("玉米")
+        self.advance()
+        expect(self.part("context")).to_contain_text("妮妮的面试卡在空档期和职级")
+        expect(self.part("opening-person")).to_contain_text("玉米")
+        self.page.reload()
+        expect(self.part("context")).to_contain_text("玉米")
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("入职后你才发现")
+        expect(self.part("feedback-text")).to_contain_text("近两年")
+        expect(self.part("journey-end")).to_be_visible()
+        self.action("close-ending").click()
+        expect(self.part("step-count")).to_have_text("已走 4 步")
 
     def test_short_pack_ending_keeps_alternatives_at_the_original_question(self):
         self.page.goto(PAGE)
@@ -781,6 +811,25 @@ class TrialTests(unittest.TestCase):
         self.action("close-ending").click()
         expect(self.part("journal")).to_contain_text("2 段已完成")
 
+    def test_old_family_trip_keeps_the_housing_choice_in_the_journal(self):
+        self.page.goto(PAGE)
+        self.page.evaluate("""key => localStorage.setItem(key, JSON.stringify({
+            privateContent: {
+                version: 3, playerChoices: true,
+                path: [{ jump: 'family' }, { pick: 0 }, { pick: 0 }, { pick: 0 }]
+            }
+        }))""", STORAGE_KEY)
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("全家出门")
+        expect(self.part("continuation")).to_have_count(0)
+        self.action("close-ending").click()
+        expect(self.part("step-count")).to_have_text("已走 2 步")
+        self.page.reload()
+        self.page.locator('[data-quick="journal"]').click()
+        journal = self.part("journal")
+        journal.get_by_text("这几年，要不要在工作城市另安个家？", exact=True).click()
+        expect(journal.get_by_text("在工作城市买下小两居，让孩子住过来", exact=True)).to_be_visible()
+
     def test_obsolete_snapshot_opens_home(self):
         self.page.goto(PAGE)
         self.page.evaluate("""key => localStorage.setItem(key, JSON.stringify({
@@ -930,7 +979,7 @@ class TrialTests(unittest.TestCase):
                 self.page.reload()
                 expect(self.part("feedback-text")).to_contain_text(outcome)
                 self.page.locator('[data-quick="evidence"]').click()
-                expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", source)
+                expect(self.part("step-links").get_by_role("link").first).to_have_attribute("href", source)
                 self.action("entries").click()
                 self.page.evaluate("key => localStorage.removeItem(key)", STORAGE_KEY)
 
@@ -1134,8 +1183,15 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         self.choose(0)
         self.open_tools()
-        expect(self.part("ending")).to_contain_text("更高组别的题")
+        expect(self.part("ending")).to_contain_text("天津赛区普及组拿到第一")
         expect(self.part("ending")).not_to_contain_text("外婆")
+        expect(self.part("continuation")).to_contain_text("同一位当事人")
+        self.advance()
+        expect(self.part("question")).to_contain_text("升学时走哪条路")
+        expect(self.part("previous-outcome")).to_contain_text("没有进入标准组")
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("毕业后实际做了软件开发")
+        expect(self.part("journey-end")).to_be_visible()
         self.action("entries").click()
         self.open_entry("伴侣与家庭", "careWork")
         self.choose(0)

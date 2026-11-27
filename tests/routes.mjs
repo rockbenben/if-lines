@@ -3,6 +3,7 @@ import { experiencePacks, people, scenes } from '../src/data.ts';
 import { entries, nextExperience, packIdsForExperience } from '../src/directory.ts';
 import { afterEndScene, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore } from '../src/storage.ts';
+import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
 
 const directory = new Set(entries.map(({ id }) => id));
 assert.equal(directory.size, entries.length);
@@ -83,7 +84,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 236,
-  directory: 286, endings: 527, prefixes: 1171 });
+  directory: 294, endings: 535, prefixes: 1185 });
 
 for (const [id, person, later = null] of [
   ['takeKitten', 'kittenFoster'],
@@ -97,7 +98,7 @@ for (const [id, person, later = null] of [
   ['flexShift', 'returnWithLateCare', 'tryEarlierShiftAfterCare'],
   ['sendGraduateAwardHome', 'fundPrototypeTests'],
   ['borrowPC', 'schoolCodingLab', 'submitCodingCampGame'],
-  ['readHandout', 'requestSlidesBeforeClass'],
+  ['readHandout', 'requestSlidesBeforeClass', 'teachAfterStudyingInFudan'],
   ['sendBackAfterRent', 'hospitalDaycareAfterFamily'],
   ['delayCommuteMove', 'moveBeforeStarting'],
   ['nearHighSchool', 'boardingHighSchool'],
@@ -326,6 +327,60 @@ for (const [id, pick, target] of recoveredShortRoutes) {
 }
 assert.equal(shortRoutes + recoveredShortRoutes.length, 78);
 console.log('Short routes verified', { stop: shortRoutes, continue: recoveredShortRoutes.length });
+
+// The fixture records pack routes with at least two actions and a directory fallback at e8270ed.
+const multiStepChapters = new Map([
+  ['exploreYoga:0', 'writeAfterYogaTrial'],
+  ['launchOutage:0', 'patchAfterEastshadeLaunch'],
+  ['readHandout:1', 'teachAfterStudyingInFudan'],
+  ['tryContest:0', 'chooseLanguageStudiesAfterContest'],
+  ['pickup:0', 'workFromHomeAfterTyphoon'],
+  ['raiseGraduateExamTarget:0', 'attendInstituteInterviews'],
+  ['considerProductRoleAtHiringFair:0', 'signProductRoleAfterInterview'],
+  ['interviewAfterChildcare:0', 'acceptAgencyJobAfterChildcare'],
+]);
+const reviewedMultiStep = { samePerson: 0, sameQuestion: 0, stop: 0 };
+for (const [pack, start, choices, previousEnd, previousPick] of formerMultiStepFallbacks) {
+  const path = [{ jump: start }];
+  for (const pick of choices) {
+    const position = locate(path);
+    if (!position.id) break;
+    assert.ok(position.picks.includes(pick), `${pack}/${start}/${position.id}`);
+    path.push({ pick });
+  }
+  const route = locate(path);
+  const ending = route.steps.at(-1);
+  const key = `${previousEnd}:${previousPick}`;
+  assert.equal(route.id, null, key);
+  if (key === 'settle:0') {
+    assert.deepEqual([ending.id, ending.pick, route.steps.length], ['distance', 0, choices.length - 1]);
+  } else {
+    assert.deepEqual([ending.id, ending.pick, route.steps.length], [previousEnd, previousPick, choices.length]);
+  }
+  const played = new Set(route.steps.map(step => step.id));
+  const next = nextExperience(ending, packIdsForExperience(pack, start), played);
+  const target = multiStepChapters.get(key);
+  assert.equal(next?.id, target, key);
+  if (!target) {
+    reviewedMultiStep.stop++;
+  } else if (key === 'interviewAfterChildcare:0') {
+    assert.notEqual(scenes[target].who, ending.who);
+    assert.ok(scenes[target].chapterOpening);
+    reviewedMultiStep.sameQuestion++;
+  } else {
+    assert.equal(afterEndScene(ending.id, ending.pick), target);
+    assert.equal(scenes[target].who, ending.who);
+    reviewedMultiStep.samePerson++;
+  }
+  if (target) {
+    const finished = locate([{ jump: target }, { pick: 0 }]);
+    assert.equal(finished.id, null, target);
+    assert.equal(nextExperience(finished.steps.at(-1), [next.packId].filter(Boolean), played), null);
+  }
+}
+assert.deepEqual(reviewedMultiStep, { samePerson: 11, sameQuestion: 1, stop: 94 });
+console.log('Multi-step routes verified', reviewedMultiStep);
+
 const savedStation = { version: 3, pack: 'campus', path: [start, { pick: 0 }] };
 assert.deepEqual(restore({ privateContent: savedStation }).path, [start, { pick: 0 }, { pick: 0 }]);
 assert.deepEqual(restore({ privateContent: { ...savedStation, playerChoices: true } }).path, savedStation.path);
@@ -338,6 +393,16 @@ const archiveWithoutActiveStory = {
   },
 };
 assert.deepEqual(restore(archiveWithoutActiveStory).archivedPaths, [archivedCampus]);
+
+const housingPrefix = [{ jump: 'family' }, { pick: 0 }, { pick: 0 }];
+const oldHousing = [...housingPrefix, { pick: 0 }];
+const archivedHousing = [{ jump: 'settle' }, { pick: 0 }];
+const savedHousing = { version: 3, path: oldHousing, playerChoices: true };
+const restoredHousing = restore({ privateContent: savedHousing });
+assert.deepEqual(restoredHousing.path, housingPrefix);
+assert.deepEqual(restoredHousing.archivedPaths, [archivedHousing]);
+const housingJournal = restore({ privateContent: { ...savedHousing, path: [], archivedPaths: [oldHousing] } });
+assert.deepEqual(housingJournal.archivedPaths, [archivedHousing, housingPrefix]);
 
 const gameOpening = [{ jump: 'collegeTime' }, { pick: 1 }];
 assert.equal(storyRoute(gameOpening, false).id, 'uninstallCollegeGames');

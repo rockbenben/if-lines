@@ -104,6 +104,15 @@ function restoreExperience(
   return { path, pack, alternateRoute };
 }
 
+function legacyHousingChoice(saved: RoutePath, prefix: RoutePath) {
+  // Older paths jumped from a family trip back to the earlier housing decision.
+  if (saved.length !== prefix.length + 1) return null;
+  const last = locate(prefix).steps.at(-1);
+  if (last?.id !== 'distance' || last.pick !== 0) return null;
+  const housing = restorePath([{ jump: 'settle' }, saved[prefix.length]]);
+  return housing.length === 2 ? housing : null;
+}
+
 export function restore(snapshot?: Snapshot) {
   const saved = snapshot?.privateContent;
   if (saved?.version !== storageVersion || !Array.isArray(saved.path)) return null;
@@ -115,20 +124,34 @@ export function restore(snapshot?: Snapshot) {
   const previousPacks = Array.isArray(saved.previousPacks)
     ? saved.previousPacks.filter(id => typeof id === 'string' && Object.hasOwn(experiencePacks, id)) : [];
   const completed: Experience[] = [];
+  const archivedPaths: RoutePath[] = [];
+  function preserveHousingChoice(previous: RoutePath, prefix: RoutePath) {
+    const housing = legacyHousingChoice(previous, prefix);
+    if (housing) archivedPaths.push(housing);
+    return housing !== null;
+  }
+  preserveHousingChoice(saved.path, experience.path);
+  if (saved.alternateRoute && experience.alternateRoute) {
+    preserveHousingChoice(saved.alternateRoute.path, experience.alternateRoute.path);
+  }
   if (experience.path.length && Array.isArray(saved.completed)) {
     for (const entry of saved.completed.slice(0, entries.length)) {
       if (!Array.isArray(entry?.path)) continue;
       const restored = restoreExperience(entry, legacy, previousCollegeTime);
       const { id, steps } = locate(restored.path);
       if (!id && steps.length) completed.push(restored);
+      preserveHousingChoice(entry.path, restored.path);
+      if (entry.alternateRoute && restored.alternateRoute) {
+        preserveHousingChoice(entry.alternateRoute.path, restored.alternateRoute.path);
+      }
     }
   }
-  const archivedPaths: RoutePath[] = [];
   if (Array.isArray(saved.archivedPaths)) {
     for (const savedPath of saved.archivedPaths) {
       if (!Array.isArray(savedPath)) continue;
       const path = restorePath(savedPath);
-      if (path.length > 1 && path.length === savedPath.length && !locate(path).id) archivedPaths.push(path);
+      if (path.length > 1 && !locate(path).id &&
+          (path.length === savedPath.length || preserveHousingChoice(savedPath, path))) archivedPaths.push(path);
     }
   }
   return { ...experience, stage, closed, previousPacks, completed, archivedPaths };
