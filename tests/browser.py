@@ -346,6 +346,51 @@ class TrialTests(unittest.TestCase):
         expect(options).to_have_count(4)
         expect(skip).to_have_count(0)
 
+    def test_opening_can_be_replayed_with_reduced_motion_after_resume(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.page.reload()
+        options = self.part("options").get_by_role("button")
+        original = options.all_text_contents()
+        self.assertEqual(len(original), 3)
+        replay = self.page.get_by_role("button", name="重播说明和选项")
+        skip = self.page.get_by_role("button", name="直接看选项")
+        now = datetime.now(timezone.utc)
+        self.page.clock.install(time=now)
+        self.page.clock.pause_at(now + timedelta(seconds=10))
+
+        replay.press("Enter")
+        expect(options).to_have_count(0)
+        self.page.clock.run_for(350)
+        expect(self.part("context").locator("p > span").first).to_be_visible()
+        expect(options).to_have_count(0)
+        skip.press("Enter")
+        expect(options).to_have_count(3)
+        self.assertEqual(options.all_text_contents(), original)
+        expect(self.part("question")).to_have_text("家里想送你到学校")
+
+    def test_skipping_outcome_starts_the_next_opening_promptly(self):
+        self.page.emulate_media(reduced_motion="no-preference")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        opening_skip = self.page.get_by_role("button", name="直接看选项")
+        opening_skip.click()
+        now = datetime.now(timezone.utc)
+        self.page.clock.install(time=now)
+        self.page.clock.pause_at(now + timedelta(seconds=10))
+
+        self.page.keyboard.press("1")
+        first_segment = self.part("context").locator("p > span").first
+        expect(first_segment).to_be_hidden()
+        expect(opening_skip).to_have_count(0)
+        self.page.get_by_role("button", name="显示全部", exact=True).press("Enter")
+        expect(opening_skip).to_be_visible()
+        self.page.clock.run_for(349)
+        expect(first_segment).to_be_hidden()
+        self.page.clock.run_for(1)
+        expect(first_segment).to_be_visible()
+
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()
 

@@ -1212,7 +1212,7 @@ details[open] > summary .drawer-chevron {
   padding: 0 clamp(1rem, 4vw, 2.5rem) clamp(1.8rem, 4.5dvh, 3rem);
 }
 
-.scene-stage .story-opening-skip {
+.scene-stage .story-opening-control {
   position: absolute;
   inset-block-end: calc(100% + .45rem);
   inset-inline-end: clamp(.85rem, 4vw, 2.5rem);

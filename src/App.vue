@@ -37,7 +37,7 @@ import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperi
 import { actionLabel, afterEndScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
-import { outcomeInterval, outcomePause, storySegments } from './storyText.ts';
+import { storySegments } from './storyText.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
 
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
@@ -246,7 +246,8 @@ const choices = computed(() => {
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const openingBeat = ref<number | null>(null);
-const openingSkip = ref<HTMLButtonElement>();
+const openingWaiting = ref(false);
+const openingControl = ref<HTMLButtonElement>();
 let openingTimer: number | undefined;
 const openingParagraphs = computed(() => {
   let nextBeat = 1;
@@ -275,17 +276,14 @@ function openingClass(beat: number) {
 function stopOpening(beat: number | null = null) {
   window.clearTimeout(openingTimer);
   openingTimer = undefined;
-  if (openingSkip.value === document.activeElement) heading.value?.focus({ preventScroll: true });
+  if (openingControl.value === document.activeElement) heading.value?.focus({ preventScroll: true });
+  openingWaiting.value = false;
   openingBeat.value = beat;
 }
 
-function revealOpening(previousOutcome?: string) {
-  if (reducedMotion.matches || !choices.value.length) return;
-
-  openingBeat.value = 0;
+function startOpeningClock() {
   const firstChoice = firstChoiceBeat.value;
   const lastBeat = lastChoiceBeat.value;
-  const resultWait = previousOutcome ? outcomePause + outcomeInterval * (storySegments(previousOutcome).length - 1) : 0;
   function advance(beat: number) {
     if (beat === lastBeat) {
       stopOpening(beat);
@@ -294,7 +292,24 @@ function revealOpening(previousOutcome?: string) {
     openingBeat.value = beat;
     openingTimer = window.setTimeout(() => advance(beat + 1), beat < firstChoice ? 420 : 550);
   }
-  openingTimer = window.setTimeout(() => advance(1), resultWait + 350);
+  openingTimer = window.setTimeout(() => advance(1), 350);
+}
+
+function revealOpening(afterOutcome = false) {
+  openingBeat.value = 0;
+  openingWaiting.value = afterOutcome;
+  if (!afterOutcome) startOpeningClock();
+}
+
+function handleOutcomeFinished() {
+  if (!openingWaiting.value) return;
+  openingWaiting.value = false;
+  startOpeningClock();
+}
+
+function toggleOpening() {
+  if (openingPlaying.value) stopOpening();
+  else revealOpening();
 }
 
 function handleReducedMotion(event: MediaQueryListEvent) {
@@ -586,7 +601,8 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: 
 
 function updateRoute(reveal?: 'opening' | 'choice') {
   stopOpening();
-  outcomeReveal.value = reveal === 'choice' && !canvasMapOpen.value ? Symbol() : undefined;
+  const canAnimate = !canvasMapOpen.value && !reducedMotion.matches;
+  outcomeReveal.value = reveal === 'choice' && canAnimate ? Symbol() : undefined;
   const currentKey = progressKey(state);
   const matching = state.savedRoutes.find(({ progress }) => progressKey(progress) === currentKey);
   if (matching) {
@@ -595,7 +611,9 @@ function updateRoute(reveal?: 'opening' | 'choice') {
     state.savedRoutes = state.savedRoutes.filter(route => route.id !== matching.id);
     if (state.lastRouteId === matching.id) state.lastRouteId = state.savedRoutes.at(-1)?.id ?? null;
   }
-  if (reveal && !matching && !canvasMapOpen.value) revealOpening(reveal === 'choice' ? resultStep.value?.consequence : undefined);
+  if (reveal && canAnimate && !matching && choices.value.length) {
+    revealOpening(Boolean(outcomeReveal.value && resultStep.value?.consequence));
+  }
   stageDrawerOpen.value = state.closed;
   recordsDrawerOpen.value = false;
   stepEvidenceOpen.value = false;
@@ -1082,13 +1100,13 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
-            <button v-if="openingPlaying" ref="openingSkip" class="btn btn-ghost story-opening-skip" type="button"
-              @click="stopOpening()">直接看选项</button>
+            <button v-if="choices.length && !openingWaiting" ref="openingControl" class="btn btn-ghost story-opening-control"
+              type="button" @click="toggleOpening">{{ openingPlaying ? '直接看选项' : '重播说明和选项' }}</button>
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
-              <StoryOutcome :text="resultStep.consequence" :reveal="outcomeReveal" />
+              <StoryOutcome :text="resultStep.consequence" :reveal="outcomeReveal" @finished="handleOutcomeFinished" />
             </aside>
             <div class="story-heading">
               <p v-if="scene?.play && !state.closed" class="story-place">

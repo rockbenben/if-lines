@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { outcomeInterval, outcomePause, storySegments } from './storyText.ts';
 
 const props = defineProps<{ text: string; reveal?: symbol }>();
+const emit = defineEmits<{ finished: [] }>();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const paragraph = ref<HTMLElement>();
 const skipButton = ref<HTMLButtonElement>();
@@ -36,6 +37,7 @@ watch(() => props.reveal, reveal => {
     } else {
       timer = undefined;
       returnFocus();
+      emit('finished');
     }
   }
   timer = window.setTimeout(showNext, outcomePause);
@@ -50,6 +52,11 @@ onUnmounted(() => {
   window.clearTimeout(timer);
   reducedMotion.removeEventListener('change', handleMotionChange);
 });
+
+function skip() {
+  finish();
+  emit('finished');
+}
 </script>
 
 <template>
@@ -62,5 +69,5 @@ onUnmounted(() => {
     </p>
   </div>
   <button v-if="revealing" ref="skipButton" class="btn btn-ghost story-outcome-skip" type="button"
-    @click="finish">显示全部</button>
+    @click="skip">显示全部</button>
 </template>
