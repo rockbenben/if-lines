@@ -1896,13 +1896,29 @@ details[open] > summary .drawer-chevron {
   stroke: #70bea9;
 }
 
-.flow-map-retained-label {
+.flow-map-section {
   position: absolute;
-  margin: 0;
+  z-index: 1;
+}
+
+.flow-map-section-title {
   color: #b6e2d6;
   font-size: .82rem;
   font-weight: 650;
   white-space: nowrap;
+}
+
+.flow-map-btn.flow-map-section-toggle {
+  border-color: #6da89e;
+  background: #172d2a;
+}
+
+.flow-map-section-toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.flow-map-btn.flow-map-section-shortcut {
+  border-color: #6da89e;
 }
 
 .flow-map-edge--replay-arrival .flow-map-edge-line {

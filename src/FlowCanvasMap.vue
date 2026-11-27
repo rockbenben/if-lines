@@ -101,10 +101,12 @@ const replayPanel = ref<HTMLElement>();
 const reviewDialog = ref<HTMLDialogElement>();
 const reviewing = ref<CanvasNode>();
 const focusedRouteIndex = ref(props.routeFocus?.index);
-const showingHistory = ref(!props.routeFocus && !props.savedProgress && props.hasEarlierJourneys);
+const showingHistory = ref(!props.routeFocus && !props.savedProgress && props.hasEarlierJourneys && props.visits.length <= 4);
 const replayIndex = ref<number>();
 const playbackIndex = ref<number>();
 const playbackAll = ref(false);
+const retainedPreference = defineModel<boolean | undefined>('retainedExpanded');
+const timelineExpanded = ref(true);
 const playbackPhase = ref<0 | 1 | 2>(0);
 const playbackFinished = ref(false);
 const playingReplay = ref(false);
@@ -485,15 +487,10 @@ const routeGraph = computed(() => {
   };
 });
 
-function visitGraph(visits: CanvasVisit[], allowUpcoming = false, offsetY = 0, prefix = 'record') {
+function visitGraph(visits: CanvasVisit[], offsetY: number, prefix = 'record') {
   const nodes: CanvasNode[] = [];
   const edges: CanvasEdge[] = [];
-  const lastVisit = visits.at(-1);
-  const liveVisit = allowUpcoming && lastVisit && Boolean(lastVisit.chosen) === props.atEnd
-    && JSON.stringify(lastVisit.path) === JSON.stringify(props.activePath);
-  const active = liveVisit ? routeGraph.value.nodes.find(node => node.kind === 'current') : undefined;
-  const upcoming = active ? routeGraph.value.nodes.filter(node => node.kind === 'choice' || node.kind === 'continuation') : [];
-  const rowY = PAD_Y + offsetY + Math.max(0, upcoming.length - 1) * (NODE_H + ROW_GAP) / 2;
+  const rowY = PAD_Y + offsetY;
   for (const [index, visit] of visits.entries()) {
     const { id, step, previous, picks, startsSegment } = canvasVisitScene(visit);
     if (!id) continue;
@@ -511,33 +508,20 @@ function visitGraph(visits: CanvasVisit[], allowUpcoming = false, offsetY = 0, p
       key: `${prefix}-${index}`, kind: 'record', visitIndex: index, x, y: rowY, sceneId: id,
       title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
       subtitle: step ? actionLabel(id, step.pick) : '',
-      badge: liveVisit && index === visits.length - 1 ? '当前进度' : undefined,
       hasArtwork: Boolean(getSceneArtwork(id)), atmoStyle: atmo.style, atmoPaths: atmo.paths,
       review: { id, step, previous, picks, startsSegment },
     });
   }
   const last = nodes.at(-1);
-  if (last && active) {
-    const x = last.x + NODE_W + COL_GAP;
-    for (const [index, node] of upcoming.entries()) {
-      const y = rowY + node.y - active.y;
-      nodes.push({ ...node, x, y });
-      edges.push({
-        key: `record-upcoming-${index}`, kind: 'upcoming',
-        target: node.key,
-        d: makeEdgePath(last.x + NODE_W, rowY + NODE_H / 2, x, y + NODE_H / 2),
-      });
-    }
-  }
-  const tail = nodes.at(-1);
-  const width = (tail?.x ?? PAD_X) + NODE_W + PAD_X;
-  return { nodes, edges, width, height: (tail?.y ?? PAD_Y) + NODE_H + PAD_Y, last };
+  const width = (last?.x ?? PAD_X) + NODE_W + PAD_X;
+  return { nodes, edges, width, height: rowY + NODE_H + PAD_Y, last };
 }
-const historyGraph = computed(() => visitGraph(props.visits, true));
-const replayGraph = computed(() => visitGraph(props.replayVisits));
+const historyOffset = computed(() => routeGraph.value.height - PAD_Y + ROW_GAP);
+const historyGraph = computed(() => visitGraph(props.visits, historyOffset.value));
+const replayGraph = computed(() => visitGraph(props.replayVisits, historyOffset.value, 'replay'));
 const playbackVisits = computed(() => playbackAll.value ? props.visits : props.replayVisits);
-const playbackGraph = computed(() => playbackAll.value ? visitGraph(props.visits) : replayGraph.value);
-const retainedGraph = computed(() => {
+const playbackGraph = computed(() => playbackAll.value ? historyGraph.value : replayGraph.value);
+const retainedVisits = computed(() => {
   const visitKey = ({ path, chosen, previousPath }: CanvasVisit) => JSON.stringify([path, chosen === true, previousPath]);
   const remaining = new Map<string, number>();
   const parked = playbackIndex.value === undefined ? props.savedProgress : null;
@@ -548,15 +532,18 @@ const retainedGraph = computed(() => {
     const key = visitKey(visit);
     remaining.set(key, (remaining.get(key) ?? 0) + 1);
   }
-  const otherVisits = props.visits.flatMap((visit, index) => {
+  return props.visits.flatMap((visit, index) => {
     const key = visitKey(visit);
     const count = remaining.get(key) ?? 0;
     if (!count) return [{ visit, index }];
     remaining.set(key, count - 1);
     return [];
   });
-  const offsetY = playbackIndex.value === undefined ? routeGraph.value.height - PAD_Y : NODE_H + ROW_GAP * 2;
-  const retained = visitGraph(otherVisits.map(({ visit }) => visit), false, offsetY, 'retained');
+});
+const retainedOffset = computed(() => historyOffset.value + (playbackIndex.value === undefined ? 0 : NODE_H + ROW_GAP * 3));
+const retainedGraph = computed(() => {
+  const otherVisits = retainedVisits.value;
+  const retained = visitGraph(otherVisits.map(({ visit }) => visit), retainedOffset.value, 'retained');
   return {
     ...retained,
     nodes: retained.nodes.map(node => ({ ...node, retainedVisitIndex: otherVisits[node.visitIndex!].index, visitIndex: undefined })),
@@ -567,21 +554,45 @@ const retainedGraph = computed(() => {
     }),
   };
 });
-const graph = computed(() => {
+const retainedExpanded = computed(() => retainedPreference.value ?? retainedVisits.value.length <= 4);
+interface HistorySection {
+  key: 'timeline' | 'retained' | 'playback';
+  title: string;
+  count: number;
+  rowY: number;
+  graph?: ReturnType<typeof visitGraph>;
+}
+
+const historySections = computed(() => {
   const replaying = playbackIndex.value !== undefined;
   const allVisits = replaying ? playbackAll.value : showingHistory.value;
-  const base = replaying ? playbackGraph.value : allVisits ? historyGraph.value : routeGraph.value;
-  if (allVisits || !retainedGraph.value.nodes.length) return base;
-  const retained = retainedGraph.value;
+  const sections: HistorySection[] = [];
+  if (replaying) {
+    sections.push({ key: 'playback', title: '正在回播', count: playbackVisits.value.length,
+      rowY: PAD_Y + historyOffset.value, graph: playbackGraph.value });
+  } else if (allVisits) {
+    sections.push({ key: 'timeline', title: '试玩顺序', count: props.visits.length,
+      rowY: PAD_Y + historyOffset.value, graph: timelineExpanded.value ? historyGraph.value : undefined });
+  }
+  if (!allVisits && retainedVisits.value.length) {
+    sections.push({ key: 'retained', title: '其他已点亮的情境', count: retainedVisits.value.length,
+      rowY: PAD_Y + retainedOffset.value, graph: retainedExpanded.value ? retainedGraph.value : undefined });
+  }
+  return sections;
+});
+const graph = computed(() => {
+  const base = routeGraph.value;
+  const expanded = historySections.value.flatMap(section => section.graph ? [section.graph] : []);
   return {
     ...base,
-    nodes: [...base.nodes, ...retained.nodes],
-    edges: [...base.edges, ...retained.edges],
-    width: Math.max(base.width, retained.width),
-    height: Math.max(base.height, retained.height),
+    nodes: [...base.nodes, ...expanded.flatMap(section => section.nodes)],
+    edges: [...base.edges, ...expanded.flatMap(section => section.edges)],
+    width: Math.max(base.width, ...expanded.map(section => section.width)),
+    height: Math.max(base.height, ...historySections.value.map(section => section.graph?.height ?? section.rowY + PAD_Y)),
   };
 });
-const firstRetainedNode = computed(() => graph.value.nodes.find(node => node.retainedVisitIndex !== undefined));
+const retainedSection = computed(() => historySections.value.find(section => section.key === 'retained'));
+const foldableSection = computed(() => historySections.value.find(section => section.key !== 'playback'));
 const playbackNode = computed(() => playbackIndex.value === undefined ? undefined
   : playbackGraph.value.nodes.find(node => node.visitIndex === playbackIndex.value));
 const playbackStory = computed(() => {
@@ -609,22 +620,29 @@ const nextReplayAction = computed(() => {
 
 const locatedNode = computed(() => {
   if (playbackNode.value) return playbackNode.value;
-  if (showingHistory.value) return historyGraph.value.nodes.find(node => node.visitIndex === replayIndex.value);
+  if (showingHistory.value) return timelineExpanded.value
+    ? historyGraph.value.nodes.find(node => node.visitIndex === replayIndex.value) : undefined;
   const index = focusedRouteIndex.value;
   return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
 });
 const currentNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'current'));
 const savedNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'resume'));
 const contextNode = computed(() => locatedNode.value
-  ?? (showingHistory.value ? historyGraph.value.last : currentNode.value));
+  ?? (showingHistory.value && timelineExpanded.value ? historyGraph.value.last : currentNode.value));
+const cameraTarget = computed(() => {
+  return playbackIndex.value === undefined && showingHistory.value && !timelineExpanded.value
+    ? sectionAnchor(PAD_Y + historyOffset.value) : contextNode.value;
+});
 const accentedNodeKey = computed(() => playbackNode.value?.key
   ?? hoveredNodeKey.value ?? keyboardNodeKey.value ?? contextNode.value?.key);
 const previousNode = computed(() => {
-  if (showingHistory.value) return historyGraph.value.nodes[(contextNode.value?.visitIndex ?? 0) - 1];
+  if (showingHistory.value) return timelineExpanded.value
+    ? historyGraph.value.nodes[(contextNode.value?.visitIndex ?? 0) - 1] : undefined;
   return graph.value.nodes.find(node => node.routeIndex === (contextNode.value?.routeIndex ?? 0) - 1);
 });
 const nextNodes = computed(() => {
   if (showingHistory.value) {
+    if (!timelineExpanded.value) return [];
     if (contextNode.value === historyGraph.value.last) {
       return graph.value.nodes.filter(node => node.kind === 'choice' || node.kind === 'continuation');
     }
@@ -685,7 +703,11 @@ function animateCamera(targetX: number, targetY: number, targetZoom: number, imm
   });
 }
 
-function focusCard(node = contextNode.value, immediate = false) {
+function sectionAnchor(rowY: number) {
+  return { x: PAD_X, y: rowY - NODE_H / 2 - 24 };
+}
+
+function focusCard(node: Pick<CanvasNode, 'x' | 'y'> | undefined = cameraTarget.value, immediate = false) {
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!node || !rect?.width || !rect.height) return;
   viewingOverview.value = false;
@@ -717,8 +739,9 @@ function locateStart() {
     return;
   }
   if (showingHistory.value) {
+    timelineExpanded.value = true;
     replayIndex.value = historyGraph.value.nodes[0]?.visitIndex;
-    focusCard();
+    void nextTick(() => focusCard());
     return;
   }
   focusedRouteIndex.value = 0;
@@ -735,8 +758,9 @@ function locateCurrentFrame() {
   if (playbackIndex.value !== undefined) {
     focusCard(playbackNode.value);
   } else if (showingHistory.value) {
+    timelineExpanded.value = true;
     replayIndex.value = undefined;
-    focusCard(historyGraph.value.last);
+    void nextTick(() => focusCard(historyGraph.value.last));
   } else {
     focusedRouteIndex.value = undefined;
     focusCard(currentNode.value);
@@ -907,10 +931,24 @@ function openReview(node: CanvasNode) {
 function showHistory(enabled: boolean) {
   endReplay();
   showingHistory.value = enabled;
+  if (enabled) timelineExpanded.value = true;
   focusedRouteIndex.value = undefined;
   replayIndex.value = undefined;
   hoveredNodeKey.value = keyboardNodeKey.value = undefined;
   void nextTick(() => focusCard());
+}
+
+function toggleHistorySection(section: HistorySection) {
+  const expanded = !section.graph;
+  if (section.key === 'timeline') timelineExpanded.value = expanded;
+  else retainedPreference.value = expanded;
+  void nextTick(() => {
+    if (viewingOverview.value) showOverview();
+    else {
+      const current = historySections.value.find(candidate => candidate.key === section.key);
+      focusCard(current?.graph?.nodes[0] ?? sectionAnchor(section.rowY));
+    }
+  });
 }
 
 function pauseReplay() {
@@ -1050,7 +1088,7 @@ watch(
   ([focus, , , , , , hasEarlier], [, , , , , , hadEarlier]) => {
     endReplay();
     if (focus) showingHistory.value = false;
-    else if (hasEarlier && !hadEarlier && !props.savedProgress) showingHistory.value = true;
+    else if (hasEarlier && !hadEarlier && !props.savedProgress && props.visits.length <= 4) showingHistory.value = true;
     focusedRouteIndex.value = props.routeFocus?.index;
     replayIndex.value = undefined;
     hoveredNodeKey.value = keyboardNodeKey.value = undefined;
@@ -1089,14 +1127,22 @@ watch(
           transform: `translate(${camera.panX}px, ${camera.panY}px) scale(${camera.zoom})`,
         }"
       >
-        <p v-if="firstRetainedNode" class="flow-map-retained-label"
-          :style="{ left: `${firstRetainedNode.x}px`, top: `${firstRetainedNode.y - 36}px` }">其他已点亮的情境</p>
+        <div v-for="section in historySections" :key="section.key" class="flow-map-section"
+          :style="{ left: `${PAD_X}px`, top: `${section.rowY - 46}px` }">
+          <span v-if="section.key === 'playback'" class="flow-map-section-title">{{ section.title }} · {{ section.count }} 幕</span>
+          <button v-else type="button" class="flow-map-btn flow-map-section-toggle" :aria-expanded="Boolean(section.graph)"
+            @click="toggleHistorySection(section)">
+            <ChevronDown :size="15" aria-hidden="true" />
+            <span>{{ section.title }} · {{ section.count }} 幕</span>
+            <span>{{ section.graph ? '收起' : '展开' }}</span>
+          </button>
+        </div>
         <svg class="flow-map-edges" :width="graph.width" :height="graph.height" aria-hidden="true">
           <g v-for="edge in graph.edges" :key="edge.key" class="flow-map-edge"
             :class="[
               `flow-map-edge--${edge.kind}`,
               {
-                'flow-map-edge--replay-pending': playbackIndex !== undefined && !edge.retained && (edge.visitIndex ?? Infinity) > playbackIndex,
+                'flow-map-edge--replay-pending': playbackIndex !== undefined && edge.visitIndex !== undefined && edge.visitIndex > playbackIndex,
                 'flow-map-edge--retained': edge.retained,
                 'flow-map-edge--replay-arrival': playbackIndex !== undefined && edge.visitIndex === playbackIndex,
                 'flow-map-edge--accented': edge.target === accentedNodeKey,
@@ -1104,7 +1150,7 @@ watch(
             ]">
             <path class="flow-map-edge-bed" :d="edge.d" />
             <path class="flow-map-edge-line" :d="edge.d" :pathLength="edge.visitIndex !== undefined ? 1 : undefined" />
-            <circle v-if="playbackIndex === undefined" class="flow-map-particle" r="3.2">
+            <circle v-if="playbackIndex === undefined && edge.visitIndex === undefined && !edge.retained" class="flow-map-particle" r="3.2">
               <animateMotion :dur="edge.kind === 'walked' ? '2.4s' : '3.1s'" repeatCount="indefinite" :path="edge.d" />
             </circle>
             <FlowEdgeAccent v-if="edge.target === accentedNodeKey" :key="edge.d" :path="edge.d" />
@@ -1145,11 +1191,11 @@ watch(
               </svg>
               <SceneImage v-if="node.hasArtwork" :scene-id="node.sceneId" mode="thumb"
                 :accented="node.key === accentedNodeKey" />
-              <span v-if="node.badge && playbackIndex === undefined" class="flow-node-badge">{{ node.badge }}</span>
+              <span v-if="node.badge && (playbackIndex === undefined || node.visitIndex === undefined)" class="flow-node-badge">{{ node.badge }}</span>
             </div>
             <div class="flow-node-body">
               <strong class="flow-node-title">{{ node.title }}</strong>
-              <span v-if="node.subtitle && (playbackIndex === undefined || node.retainedVisitIndex !== undefined || (node.visitIndex ?? Infinity) < playbackIndex
+              <span v-if="node.subtitle && (playbackIndex === undefined || node.visitIndex === undefined || node.visitIndex < playbackIndex
                 || (node.visitIndex === playbackIndex && playbackPhase > 0))" class="flow-node-sub">
                 <GitCompareArrows v-if="node.kind === 'alternate'" :size="12" aria-hidden="true" />
                 <ArrowRight v-else-if="node.kind === 'choice' || node.kind === 'branch' || node.kind === 'continuation'" :size="12" aria-hidden="true" />
@@ -1216,7 +1262,7 @@ watch(
             {{ nextReplayAction }}
           </button>
           <button type="button" class="flow-map-btn" @click="exitReplay">退出回播</button>
-          <button v-if="firstRetainedNode" type="button" class="flow-map-btn" @click="showHistory(true)">查看试玩顺序</button>
+          <button v-if="retainedSection" type="button" class="flow-map-btn" @click="showHistory(true)">查看试玩顺序</button>
         </nav>
         <div v-else-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
           <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
@@ -1227,6 +1273,10 @@ watch(
         <div class="flow-map-hud flow-map-toolbar">
           <p id="flow-map-guide" class="flow-map-hint">{{ playbackIndex !== undefined
             ? '拖动查看，点卡片暂停并定位' : '拖动移动 · 点卡片进入 · 点「回看」看结果' }}</p>
+          <button v-if="foldableSection" type="button" class="flow-map-btn flow-map-section-shortcut"
+            :aria-expanded="Boolean(foldableSection.graph)" @click="toggleHistorySection(foldableSection)">
+            {{ foldableSection.graph ? '收起' : '展开' }}{{ foldableSection.key === 'retained' ? '已点亮的情境' : '试玩记录' }} · {{ foldableSection.count }} 幕
+          </button>
           <div class="flow-map-controls">
             <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
               <ZoomOut :size="14" aria-hidden="true" />

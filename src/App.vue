@@ -92,6 +92,7 @@ const hasSceneArtwork = computed(() => Boolean(mediaId.value && !state.closed &&
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
 const canvasMapOpen = ref(false);
 const canvasFocus = ref<{ index: number } | null>(null);
+const retainedCanvasExpanded = ref<boolean>();
 const hasEarlierJourneys = computed(() => {
   const parked = state.returnPoint;
   const liveStarts = new Set([
@@ -958,6 +959,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
 
         <FlowCanvasMap
           v-if="canvasMapOpen"
+          v-model:retained-expanded="retainedCanvasExpanded"
           :completed-steps="completedSteps"
           :current-steps="route.steps"
           :current-scene-id="activeVisualSceneId"

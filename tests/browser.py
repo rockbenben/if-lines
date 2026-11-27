@@ -1954,7 +1954,8 @@ class TrialTests(unittest.TestCase):
         timeline = flow_map.get_by_role("button", name="试玩顺序 · 2 幕", exact=True)
         expect(timeline).to_have_attribute("aria-pressed", "true")
         expect(flow_map.locator(".flow-node--record")).to_have_count(2)
-        expect(flow_map.locator(".flow-map-edge--walked")).to_have_count(1)
+        expect(flow_map.locator(".flow-node--current")).to_have_count(1)
+        expect(flow_map.locator(".flow-map-edge--walked")).to_have_count(2)
         expect(flow_map.locator(".flow-node--record").first).to_contain_text(first_title)
 
         review = self.part("scene-review")
@@ -1977,10 +1978,22 @@ class TrialTests(unittest.TestCase):
         expect(flow_map.locator(".flow-node--record").first).to_contain_text(first_title)
         flow_map.get_by_role("button", name="当前路线", exact=True).click()
         expect(flow_map.locator(".flow-node--retained")).to_contain_text(first_title)
+        snapshot = self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY)
+        flow_map.get_by_role("button", name="收起已点亮的情境 · 1 幕", exact=True).click()
+        expect(flow_map.locator(".flow-node--retained")).to_have_count(0)
+        expect(flow_map.locator(".flow-node--current")).to_have_count(1)
+        toggle_map.click()
+        toggle_map.click()
+        flow_map.get_by_role("button", name="当前路线", exact=True).click()
+        expect(flow_map.get_by_role("button", name="展开已点亮的情境 · 1 幕", exact=True)).to_have_attribute("aria-expanded", "false")
+        flow_map.get_by_role("button", name="展开已点亮的情境 · 1 幕", exact=True).click()
+        expect(flow_map.locator(".flow-node--retained")).to_contain_text(first_title)
+        self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), snapshot)
         flow_map.get_by_role("button", name="回播本路线 · 1 幕", exact=True).click()
         controls = flow_map.get_by_role("navigation", name="动态回播")
         expect(controls.get_by_role("status")).to_contain_text("本路线 · 1 / 1 幕")
         expect(flow_map.locator(".flow-node--record")).to_have_count(2)
+        expect(flow_map.locator(".flow-node--current")).to_have_count(1)
         expect(flow_map.locator(".flow-node--retained")).to_contain_text(first_title)
         expect(self.part("replay-context")).to_be_visible()
         expect(flow_map.get_by_role("article", name="回播情境")).not_to_contain_text(first_title)
@@ -2067,6 +2080,30 @@ class TrialTests(unittest.TestCase):
         expect(frame).to_contain_text(first)
         expect(controls.get_by_role("button", name="继续回播")).to_be_visible()
         self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), before)
+
+    def test_canvas_keeps_a_collapsed_section_for_long_visit_history(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.page.evaluate("""key => {
+            const snapshot = JSON.parse(localStorage.getItem(key));
+            const scenes = ['collegeTime', 'graduateWork', 'major', 'mountain', 'hometownIncome'];
+            snapshot.privateContent.visits.unshift(...scenes.map(jump => ({ path: [{ jump }] })));
+            localStorage.setItem(key, JSON.stringify(snapshot));
+        }""", STORAGE_KEY)
+        self.page.reload()
+        snapshot = self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY)
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        flow_map = self.page.locator('[data-canvas="map"]')
+        folded = flow_map.get_by_role("button", name="展开已点亮的情境 · 5 幕", exact=True)
+        expect(folded).to_have_attribute("aria-expanded", "false")
+        expect(flow_map.locator(".flow-node--retained")).to_have_count(0)
+        expect(flow_map.locator(".flow-node--current")).to_be_in_viewport()
+        folded.click()
+        expect(flow_map.locator(".flow-node--retained")).to_have_count(5)
+        expect(flow_map.locator(".flow-node--current")).to_have_count(1)
+        self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), snapshot)
 
 
 if __name__ == "__main__":
