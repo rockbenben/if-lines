@@ -134,16 +134,16 @@ function toggleTheme() {
   }
 }
 
-const resultTitle = computed(() => {
+const resultCaption = computed(() => {
   const step = last.value;
   if (!step || !atEnd.value) return '';
   const result = scenes[step.id];
-  return result.resultTitles?.[step.pick] ?? result.closingTitle ?? actionLabel(step.id, step.pick);
+  return result.resultTitles?.[step.pick] ?? result.closingTitle ?? '';
 });
 const question = computed(() => home.value ? '你想走进哪段人生？'
   : trackPack.value ? trackPack.value.title
   : state.closed && !atEnd.value ? '在这里停一停'
-  : atEnd.value ? resultTitle.value
+  : atEnd.value ? resultCaption.value || (last.value ? actionLabel(last.value.id, last.value.pick) : '')
   : (route.value.picks.length === 1 ? scene.value?.guidedTitle : undefined)
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
 
@@ -163,11 +163,8 @@ const context = computed(() => {
     : opening;
 });
 
-const progress = computed(() => {
-  if (scene.value?.play && !state.closed) return '';
-  const topic = pack.value?.title ?? (start.value && entryById.get(start.value)?.stage) ?? '';
-  return topic.replace(/？$/, '') === question.value.replace(/？$/, '') ? '' : topic;
-});
+const hideStoryTitle = computed(() => atEnd.value ? !resultCaption.value
+  : !state.closed && Boolean(context.value && scene.value?.guidedTitle) && route.value.picks.length === 1);
 
 function handoffPerson(id: string, pick: number, following: string | null) {
   const person = choicePerson(scenes[id], pick);
@@ -692,19 +689,18 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           />
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
           <div class="stage-scrim" aria-hidden="true" />
-          <div class="story-copy" :class="{ 'story-copy--with-result': resultStep }">
+          <div class="story-copy" :class="{ 'story-copy--with-result': resultStep && !atEnd }">
             <div class="story-heading">
-              <div v-if="progress || (scene?.play && !state.closed)" class="story-meta">
-                <p v-if="progress" class="story-topic" data-part="progress">{{ progress }}</p>
-                <p v-if="scene?.play && !state.closed" class="story-place">
-                  <MapPin :size="14" aria-hidden="true" />
-                  <span>{{ scene.play.place }}</span>
-                </p>
-              </div>
-              <h2 id="story-title" ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
+              <p v-if="scene?.play && !state.closed" class="story-place">
+                <MapPin :size="14" aria-hidden="true" />
+                <span>{{ scene.play.place }}</span>
+              </p>
+              <h2 id="story-title" ref="heading" class="story-title"
+                :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
+                data-part="question" tabindex="-1">{{ question }}</h2>
             </div>
             <aside v-if="resultStep" class="story-result" aria-label="行动结果">
-              <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
+              <p v-if="!atEnd && question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
               <p data-part="feedback-text">{{ resultStep.consequence }}</p>

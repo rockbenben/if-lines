@@ -1277,7 +1277,7 @@ export const scenes: Record<string, Scene> = {
   settle: {
     who: 'tz',
     title: '这几年，要不要在工作城市另安个家？',
-    resultTitles: { 0: '孩子在上海住下了', 1: '孩子留在张家口，每天自己往返' },
+    resultTitles: { 0: '孩子在上海住下了', 1: '孩子留在张家口，你每天往返' },
     text: '工作和家分开两地以后，一起吃饭、说说话的时间越来越难凑。你得想想是不是该把家重新安顿下来。',
     afterEnd: { 0: 'addFamilyTripsAfterMove' },
     nextChapter: { 1: 'visits' },
