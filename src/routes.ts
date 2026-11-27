@@ -123,6 +123,33 @@ export function canvasVisitScene(visit: CanvasVisit) {
     startsSegment: step ? step.position === 1 : route.steps.length === 0 };
 }
 
+export function chaptersBeforeVisit(visits: CanvasVisit[], index: number) {
+  const chapters: RoutePath[] = [];
+  let visit = visits[index];
+  while (visit) {
+    let previous = visit.previousPath;
+    if (!previous && visit.path.length > (visit.chosen ? 2 : 1)) {
+      const firstAction = JSON.stringify(visit.path.slice(0, 2));
+      for (let cursor = index - 1; cursor >= 0; cursor--) {
+        const earlier = visits[cursor];
+        if (earlier.chosen && JSON.stringify(earlier.path) === firstAction) {
+          previous = earlier.previousPath;
+          index = cursor;
+          break;
+        }
+      }
+    }
+    if (!previous || locate(previous).id) break;
+    chapters.push(previous);
+    const previousKey = JSON.stringify(previous);
+    while (--index >= 0 && (!visits[index].chosen || JSON.stringify(visits[index].path) !== previousKey)) {
+      // Only a recorded choice from before this chapter can supply its predecessor.
+    }
+    visit = visits[index];
+  }
+  return chapters.reverse();
+}
+
 export function visitsFromPaths(paths: RoutePath[]) {
   const visits: CanvasVisit[] = [];
   for (const [index, path] of paths.entries()) {

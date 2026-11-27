@@ -31,7 +31,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
-import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
+import { actionLabel, afterEndScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
@@ -679,20 +679,31 @@ function enterRecordedVisit(index: number) {
   const path = visit.chosen ? visit.path.slice(0, -1) : [...visit.path];
   if (!locate(path).id) return;
   const prefixKey = JSON.stringify(path);
-  if (!state.closed && prefixKey === JSON.stringify(state.path)) {
+  const chapters = chaptersBeforeVisit(state.visits, index);
+  const chapterKey = JSON.stringify(chapters);
+  const chapterPaths = (completed: Experience[]) => JSON.stringify(completed.map(chapter => chapter.path));
+  if (!state.closed && prefixKey === JSON.stringify(state.path) && chapterKey === chapterPaths(state.completed)) {
     closeCanvasMap();
     return;
   }
-  const live = [...state.completed, state];
-  const segment = live.findIndex(({ path: candidate }) => JSON.stringify(candidate.slice(0, path.length)) === prefixKey);
+  const knownProgress = [state, state.returnPoint].flatMap(progress => {
+    if (!progress) return [];
+    const completed = progress.completed.slice(0, chapters.length);
+    const chapter = [...progress.completed, progress][chapters.length];
+    return chapter && chapterPaths(completed) === chapterKey
+      && JSON.stringify(chapter.path.slice(0, path.length)) === prefixKey ? [{ completed, pack: chapter.pack }] : [];
+  })[0];
   if (!state.returnPoint) {
     state.returnPoint = captureProgress();
     state.replaying = true;
   }
-  const previous = visit.previousPath;
-  const completed = segment >= 0 ? state.completed.slice(0, segment)
-    : previous && !locate(previous).id ? [{ path: [...previous], pack: null, alternateRoute: null }] : [];
-  openEarlierScene(path, live[segment]?.pack ?? null, completed);
+  const completed = knownProgress?.completed ?? chapters.map((chapter, position): Experience => {
+    const ending = locate(chapter).steps.at(-1)!;
+    const next = (chapters[position + 1] ?? path)[0]?.jump;
+    const endsPack = afterEndScene(ending.id, ending.pick) !== next;
+    return { path: [...chapter], pack: null, alternateRoute: null, ...(endsPack ? { endsPack: true } : {}) };
+  });
+  openEarlierScene(path, knownProgress?.pack ?? null, completed);
 }
 
 function switchSavedProgress() {
