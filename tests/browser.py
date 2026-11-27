@@ -672,19 +672,23 @@ class TrialTests(unittest.TestCase):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
         self.open_entry("大学与深造", "sendGraduateAwardHome")
+        self.expect_scene_image("sendGraduateAwardHome")
         self.choose(0)
 
         title = self.part("question")
         send_home = "寄一万元回家，给弟弟交学费"
         prototype = "拿奖学金补齐部件成本，提前测试原型"
         expect(title).to_have_text(send_home)
+        self.expect_scene_image("sendGraduateAwardHome")
         expect(self.part("next-stories")).to_have_count(0)
         self.part("ending-alternatives").get_by_role("button", name=prototype).click()
         expect(title).to_have_text(prototype)
+        self.expect_scene_image("sendGraduateAwardHome")
         expect(self.part("ending-alternatives")).to_have_count(0)
         expect(self.page.locator('[data-quick="try-alt"]')).to_have_count(0)
 
         self.page.reload()
+        self.expect_scene_image("sendGraduateAwardHome")
         expect(self.part("ending-alternatives")).to_have_count(0)
         self.page.locator('[data-quick="comparison"]').click()
         expect(title).to_have_text(prototype)

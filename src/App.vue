@@ -83,8 +83,8 @@ const scene = computed(() => {
   const ended = last.value && scenes[last.value.id];
   return ended?.play ? ended : null;
 });
-const mediaId = computed(() => visibleSceneId.value ?? (scene.value?.play && last.value?.id));
-const activeVisualSceneId = computed(() => mediaId.value ?? last.value?.id ?? start.value ?? '');
+const mediaId = computed(() => visibleSceneId.value ?? last.value?.id);
+const activeVisualSceneId = computed(() => mediaId.value ?? start.value ?? '');
 const activeStage = computed(() => activeVisualSceneId.value ? entryById.get(activeVisualSceneId.value)?.stage : undefined);
 const stageAtmosphere = computed(() => sceneAtmosphere(activeVisualSceneId.value, activeStage.value));
 const hasSceneArtwork = computed(() => Boolean(mediaId.value && !state.closed && getSceneArtwork(mediaId.value)));
