@@ -45,6 +45,66 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '宿舍窗外天已黑，一名学生坐在电脑前，桌上放着手机和课本。',
     focalPoint: 'center 25%',
   },
+  pickupSchool: {
+    file: 'pickupSchool',
+    alt: '工作中的家长坐在办公桌前，抬头看已经过了三点的钟。',
+    focalPoint: '51% 25%',
+  },
+  schoolSchedule: {
+    file: 'schoolSchedule',
+    alt: '家长手持手机，桌上的排班表标出了两个需要接孩子的日子。',
+    focalPoint: '52% 25%',
+  },
+  careWork: {
+    file: 'careWork',
+    alt: '两位家长坐在餐桌边看排班表，旁边椅子上放着孩子的书包。',
+    focalPoint: '61% 25%',
+  },
+  flexShift: {
+    file: 'flexShift',
+    alt: '早晨，一位家长陪背小书包的孩子走到学校门口。',
+    focalPoint: 'center 25%',
+  },
+  tryEarlierShiftAfterCare: {
+    file: 'tryEarlierShiftAfterCare',
+    alt: '家长在家用手机查看招聘消息，不远处放着孩子的书包。',
+    focalPoint: 'center 25%',
+  },
+  signChildUpForLego: {
+    file: 'signChildUpForLego',
+    alt: '父亲坐在孩子身旁，孩子面前摆着平板和外接键盘。',
+    focalPoint: '39% 25%',
+  },
+  studyBetweenChildcare: {
+    file: 'studyBetweenChildcare',
+    alt: '照看孩子的父亲坐在桌边，桌上有奶瓶和合起的笔记本。',
+    focalPoint: '53% 25%',
+  },
+  takeInPartnersChildren: {
+    file: 'takeInPartnersChildren',
+    alt: '书馆里，两位合伙人坐在摆着儿童读物的书架旁交谈。',
+    focalPoint: '67% 25%',
+  },
+  shareHomeAfterHospital: {
+    file: 'shareHomeAfterHospital',
+    alt: '两位家长坐在家里交谈，近处放着孩子们用过的地铺。',
+    focalPoint: 'center 25%',
+  },
+  recordChildsCodingLesson: {
+    file: 'recordChildsCodingLesson',
+    alt: '暑假里，父亲在窗边看着孩子用平板做编程练习。',
+    focalPoint: '65% 25%',
+  },
+  waitAtSchoolGate: {
+    file: 'waitAtSchoolGate',
+    alt: '傍晚，一名老师陪最后一个没被接走的孩子等在校门口。',
+    focalPoint: '44% 25%',
+  },
+  renewAfterschoolCare: {
+    file: 'renewAfterschoolCare',
+    alt: '放学时，一名背书包的孩子在校门旁望向前方的一小队学生。',
+    focalPoint: 'center 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
