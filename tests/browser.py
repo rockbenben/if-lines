@@ -976,6 +976,15 @@ class TrialTests(unittest.TestCase):
         expect(steps).to_have_text(earlier)
         expect(flow_map.locator(".flow-map-edge--walked")).to_have_count(3)
 
+        toggle_map.click()
+        self.page.locator('[data-quick="back"]').click()
+        expect(title).to_have_text("到了宿舍楼")
+        toggle_map.click()
+        flow_map.get_by_role("button", name="当前路线", exact=True).click()
+        linked = flow_map.locator(".flow-node--retained", has_text="没课的时候，你想做什么？")
+        expect(linked).to_have_attribute("aria-description", "接在这幕之后 · 到了宿舍楼")
+        expect(flow_map.locator(".flow-map-edge--related")).to_have_count(1)
+
     def test_single_choice_hike_ending_offers_a_different_descent(self):
         self.page.goto(PAGE)
         self.open_entry("日常与关系", "mountainBusAfterWalking")
@@ -1691,6 +1700,10 @@ class TrialTests(unittest.TestCase):
         expect(review).not_to_be_visible()
         expect(flow_map.locator(".flow-node--current")).to_contain_text("到学校了")
         expect(flow_map.locator(".flow-node--alternate").first).to_contain_text("让哥哥陪我到学校")
+        expect(flow_map.get_by_text("和当前路线相连", exact=True)).to_be_visible()
+        branch_visit = flow_map.locator(".flow-node--retained", has_text="哪条路能回宿舍？")
+        expect(branch_visit).to_have_attribute("aria-description", "从这幕分出 · 家里想送你到学校")
+        expect(flow_map.locator(".flow-map-edge--related")).to_have_count(1)
         toggle.click()
         expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
 
@@ -2103,6 +2116,8 @@ class TrialTests(unittest.TestCase):
         expand_all = flow_map.get_by_role("button", name="展开全部", exact=True)
         expand_all.click()
         expect(flow_map.locator(".flow-node--retained")).to_have_count(5)
+        expect(flow_map.get_by_text("其他经历记录", exact=True)).to_be_visible()
+        expect(flow_map.locator(".flow-map-edge--retained")).to_have_count(0)
         expect(flow_map.locator(".flow-node--current")).to_have_count(1)
         expect(flow_map.locator(".flow-node--retained").last).to_be_in_viewport(ratio=0.99)
         flow_map.get_by_role("button", name="经历记录 · 6 幕", exact=True).click()

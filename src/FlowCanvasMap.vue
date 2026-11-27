@@ -64,6 +64,7 @@ interface CanvasNode {
   routeIndex?: number;
   visitIndex?: number;
   retainedVisitIndex?: number;
+  relationship?: string;
   actionPick?: number;
   branchTarget?: { step: Step; index: number; pick: number };
   review?: ReviewTarget;
@@ -86,6 +87,13 @@ interface CanvasEdge {
   label?: string;
   visitIndex?: number;
   retained?: true;
+  related?: true;
+}
+
+interface RetainedVisit {
+  visit: CanvasVisit;
+  index: number;
+  relationship?: { anchor: CanvasNode; label: string };
 }
 
 const NODE_W = 236;
@@ -521,13 +529,19 @@ const historyGraph = computed(() => visitGraph(props.visits, historyOffset.value
 const replayGraph = computed(() => visitGraph(props.replayVisits, historyOffset.value, 'replay'));
 const playbackVisits = computed(() => playbackAll.value ? props.visits : props.replayVisits);
 const playbackGraph = computed(() => playbackAll.value ? historyGraph.value : replayGraph.value);
-const retainedVisits = computed(() => {
+const retainedVisits = computed<RetainedVisit[]>(() => {
   const visitKey = ({ path, chosen, previousPath }: CanvasVisit) => JSON.stringify([path, chosen === true, previousPath]);
   const remaining = new Map<string, number>();
   const parked = playbackIndex.value === undefined ? props.savedProgress : null;
-  const represented = parked
-    ? [...props.replayVisits, ...visitsFromPaths([...parked.completed.map(({ path }) => path), parked.path])]
-    : props.replayVisits;
+  const represented = [...props.replayVisits];
+  if (parked) represented.push(...visitsFromPaths([...parked.completed.map(({ path }) => path), parked.path]));
+  const alternate = playbackIndex.value === undefined ? props.alternateRoute : null;
+  if (alternate) {
+    const activeStart = props.replayVisits[props.replayVisits.length - props.currentSteps.length - Number(!props.atEnd)];
+    for (const visit of visitsFromPaths([alternate.path]).slice(alternate.fork)) {
+      if (visit.chosen) represented.push(visit.path.length === 2 ? { ...visit, previousPath: activeStart?.previousPath } : visit);
+    }
+  }
   for (const visit of represented) {
     const key = visitKey(visit);
     remaining.set(key, (remaining.get(key) ?? 0) + 1);
@@ -541,17 +555,85 @@ const retainedVisits = computed(() => {
   });
 });
 const retainedOffset = computed(() => historyOffset.value + (playbackIndex.value === undefined ? 0 : NODE_H + ROW_GAP * 3));
+function decisionPath(visit: CanvasVisit) {
+  return visit.chosen ? visit.path.slice(0, -1) : visit.path;
+}
+
+function followsVisit(before: CanvasVisit, after: CanvasVisit) {
+  return before.chosen && (JSON.stringify(before.path) === JSON.stringify(decisionPath(after))
+    || JSON.stringify(before.path) === JSON.stringify(after.previousPath));
+}
+
+const retainedGroups = computed(() => {
+  const activeNodes = new Map(routeGraph.value.nodes.flatMap(node => node.routeIndex === undefined ? [] : [[node.routeIndex, node]]));
+  const decisions = new Map(props.replayVisits.map((visit, index) => [JSON.stringify(decisionPath(visit)), { visit, node: activeNodes.get(index) }]));
+  const completed = new Map(props.replayVisits.flatMap((visit, index) => {
+    const node = activeNodes.get(index);
+    const currentResult = props.atEnd && index === props.replayVisits.length - 1 ? activeNodes.get(index + 1) : undefined;
+    return visit.chosen && (currentResult || node) ? [[JSON.stringify(visit.path), (currentResult ?? node)!] as const] : [];
+  }));
+  let earlier: RetainedVisit | undefined;
+  const related: RetainedVisit[] = [];
+  const other: RetainedVisit[] = [];
+  for (const record of retainedVisits.value) {
+    const { visit, index } = record;
+    const predecessor = visit.previousPath && completed.get(JSON.stringify(visit.previousPath));
+    let relationship: RetainedVisit['relationship'] = predecessor ? { anchor: predecessor, label: '接在这幕之后' } : undefined;
+    const path = decisionPath(visit);
+    for (let length = path.length; !relationship && length > 0; length--) {
+      const match = decisions.get(JSON.stringify(path.slice(0, length)));
+      if (!match?.node || (visit.previousPath && JSON.stringify(visit.previousPath) !== JSON.stringify(match.visit.previousPath))) continue;
+      const repeated = length === path.length && visit.chosen === match.visit.chosen
+        && JSON.stringify(visit.path) === JSON.stringify(match.visit.path);
+      relationship = { anchor: match.node, label: repeated ? '再次经历' : '从这幕分出' };
+    }
+    if (!relationship && earlier && index === earlier.index + 1 && followsVisit(earlier.visit, visit)) {
+      relationship = earlier.relationship;
+    }
+    if (relationship) related.push({ ...record, relationship });
+    else other.push(record);
+    earlier = { ...record, relationship };
+  }
+  return { related, other };
+});
+
 const retainedGraph = computed(() => {
-  const otherVisits = retainedVisits.value;
-  const retained = visitGraph(otherVisits.map(({ visit }) => visit), retainedOffset.value, 'retained');
+  const { related, other } = retainedGroups.value;
+  const rows = [
+    { title: '和当前路线相连', records: related },
+    { title: '其他经历记录', records: other },
+  ].filter(row => row.records.length).map((row, rowIndex) => {
+    const offset = retainedOffset.value + 36 + rowIndex * (NODE_H + ROW_GAP * 3);
+    const placed = visitGraph(row.records.map(({ visit }) => visit), offset, `retained-${rowIndex}`);
+    const followsPrevious = (position: number) => position > 0
+      && row.records[position].index === row.records[position - 1].index + 1
+      && followsVisit(row.records[position - 1].visit, row.records[position].visit);
+    const nodes = placed.nodes.map(node => ({ ...node, retainedVisitIndex: row.records[node.visitIndex!].index, visitIndex: undefined }));
+    const edges: CanvasEdge[] = placed.edges.flatMap(edge => followsPrevious(edge.visitIndex!)
+      ? [{ ...edge, visitIndex: undefined, retained: true as const }] : []);
+    for (const [position, record] of row.records.entries()) {
+      if (!record.relationship) continue;
+      const node = nodes[position];
+      const { anchor, label } = record.relationship;
+      node.relationship = `${label} · ${anchor.title}`;
+      if (followsPrevious(position)) continue;
+      const x = anchor.x + NODE_W / 2;
+      const endX = node.x + NODE_W / 2;
+      const startY = anchor.y + NODE_H;
+      const middleY = (startY + node.y) / 2;
+      edges.push({
+        key: `relationship-${record.index}`, target: node.key, kind: 'saved', retained: true, related: true,
+        d: `M ${x} ${startY} C ${x} ${middleY}, ${endX} ${middleY}, ${endX} ${node.y}`,
+      });
+    }
+    return { ...placed, nodes, edges, label: { title: row.title, y: PAD_Y + offset - 30 } };
+  });
   return {
-    ...retained,
-    nodes: retained.nodes.map(node => ({ ...node, retainedVisitIndex: otherVisits[node.visitIndex!].index, visitIndex: undefined })),
-    edges: retained.edges.flatMap(edge => {
-      const position = edge.visitIndex!;
-      return otherVisits[position].index === otherVisits[position - 1].index + 1
-        ? [{ ...edge, visitIndex: undefined, retained: true as const }] : [];
-    }),
+    nodes: rows.flatMap(row => row.nodes), edges: rows.flatMap(row => row.edges),
+    width: Math.max(0, ...rows.map(row => row.width)),
+    height: rows.at(-1)?.height ?? 0,
+    last: rows.at(-1)?.nodes.at(-1),
+    labels: rows.map(row => row.label),
   };
 });
 const retainedExpanded = computed(() => retainedPreference.value ?? retainedVisits.value.length <= 4);
@@ -575,7 +657,7 @@ const historySections = computed(() => {
       rowY: PAD_Y + historyOffset.value, graph: timelineExpanded.value ? historyGraph.value : undefined });
   }
   if (!allVisits && retainedVisits.value.length) {
-    sections.push({ key: 'retained', title: '其他已点亮的情境', count: retainedVisits.value.length,
+    sections.push({ key: 'retained', title: '已走过的其他情境', count: retainedVisits.value.length,
       rowY: PAD_Y + retainedOffset.value, graph: retainedExpanded.value ? retainedGraph.value : undefined });
   }
   return sections;
@@ -1143,9 +1225,16 @@ watch(
             @click="toggleHistorySection(section)">
             <ChevronDown :size="15" aria-hidden="true" />
             <span>{{ section.title }} · {{ section.count }} 幕</span>
+            <span v-if="section.key === 'retained' && retainedGroups.related.length">
+              {{ retainedGroups.related.length }} 幕与当前路线相连
+            </span>
             <span>{{ section.graph ? '收起' : '展开' }}</span>
           </button>
         </div>
+        <template v-if="retainedSection?.graph">
+          <p v-for="label in retainedGraph.labels" :key="label.title" class="flow-map-section flow-map-group-label"
+            :style="{ left: `${PAD_X}px`, top: `${label.y}px` }">{{ label.title }}</p>
+        </template>
         <svg class="flow-map-edges" :width="graph.width" :height="graph.height" aria-hidden="true">
           <g v-for="edge in graph.edges" :key="edge.key" class="flow-map-edge"
             :class="[
@@ -1153,6 +1242,7 @@ watch(
               {
                 'flow-map-edge--replay-pending': playbackIndex !== undefined && edge.visitIndex !== undefined && edge.visitIndex > playbackIndex,
                 'flow-map-edge--retained': edge.retained,
+                'flow-map-edge--related': edge.related,
                 'flow-map-edge--replay-arrival': playbackIndex !== undefined && edge.visitIndex === playbackIndex,
                 'flow-map-edge--accented': edge.target === accentedNodeKey,
               },
@@ -1190,6 +1280,8 @@ watch(
             :aria-current="playbackIndex !== undefined && node.visitIndex === playbackIndex ? 'step' : undefined"
             :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
               : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
+            :aria-description="node.relationship"
+            :title="node.relationship"
             @focus="focusNode(node, $event)"
             @blur="keyboardNodeKey = undefined"
             @click="handleNodeClick(node)"
@@ -1201,6 +1293,7 @@ watch(
               <SceneImage v-if="node.hasArtwork" :scene-id="node.sceneId" mode="thumb"
                 :accented="node.key === accentedNodeKey" />
               <span v-if="node.badge && (playbackIndex === undefined || node.visitIndex === undefined)" class="flow-node-badge">{{ node.badge }}</span>
+              <span v-if="node.relationship" class="flow-node-badge flow-node-relation">{{ node.relationship }}</span>
             </div>
             <div class="flow-node-body">
               <strong class="flow-node-title">{{ node.title }}</strong>

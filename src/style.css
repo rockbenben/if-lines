@@ -1896,6 +1896,15 @@ details[open] > summary .drawer-chevron {
   stroke: #70bea9;
 }
 
+.flow-map-edge--related .flow-map-edge-line {
+  stroke: #a7b2fc;
+  stroke-dasharray: 4 5;
+}
+
+.flow-map-edge--related .flow-map-edge-bed {
+  stroke: #a7b2fc;
+}
+
 .flow-map-section {
   position: absolute;
   z-index: 1;
@@ -1906,6 +1915,24 @@ details[open] > summary .drawer-chevron {
   font-size: .82rem;
   font-weight: 650;
   white-space: nowrap;
+}
+
+.flow-map-group-label {
+  margin: 0;
+  color: #b6e2d6;
+  font-size: .79rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.flow-node-badge.flow-node-relation {
+  display: block;
+  max-width: calc(100% - 5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #d3caf9;
+  color: #251b42;
 }
 
 .flow-map-btn.flow-map-section-toggle {
