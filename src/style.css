@@ -1128,15 +1128,6 @@ details[open] > summary .drawer-chevron {
   color: inherit;
 }
 
-.journey-end-note {
-  margin: 1rem 0 0;
-  padding: .8rem 1rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-  color: var(--ink-muted);
-  font-size: .94rem;
-}
-
 /* Scene image placement */
 .story-page > .scene-image {
   margin: 0;

@@ -33,7 +33,7 @@ export function experiencePack(paths: RoutePath[]) {
   return {
     title: scenes[paths[0][0].jump!].title,
     steps,
-    boundary: next ? '本次体验停在这里。同一位当事人还有已收录的后续。' : '这条路线已走到收录记录的落点。',
+    continuationNote: next ? '这一段还可以接着走。' : '',
   };
 }
 
@@ -41,7 +41,7 @@ export function experienceText(pack: ReturnType<typeof experiencePack>) {
   return [
     '人生 IF 线 · 本局经验包',
     pack.title,
-    `共 ${pack.steps.length} 步。${pack.boundary}`,
+    `共 ${pack.steps.length} 步。${pack.continuationNote}`,
     ...pack.steps.map((step, index) => [
       `${index + 1}. ${step.question}`,
       step.person,

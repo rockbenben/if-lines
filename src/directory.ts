@@ -78,6 +78,41 @@ const relatedAfter: Partial<Record<string, Partial<Record<number, string>>>> = {
   tryDailyFromZhangjiakou: { 0: 'visits' },
 };
 
+const graduationOpenings = {
+  prepareForGraduateExamOnOneTry: ['毕业前，准备考研', '家里供不起再考一年，一名大三学生决定准备这一次考试。'],
+  graduateWork: ['毕业后，找第一份工作', '有人带着建筑专业背景找设计岗位，有人靠做过的内容作品求职。'],
+  changeAdvisor: ['读研后，遇到换导师的难题', '新导师还没找好，想换组的人有人找学院，有人回头找原导师。'],
+  sendGraduateAwardHome: ['读研时，安排一笔奖金', '有人把奖金寄回家交学费，有人用奖学金给研究原型补经费。'],
+  learnNewJobFromRecords: ['入职后，熟悉新团队的工作', '有人翻团队留下的记录，也有人跟带教结对，从小功能做起。'],
+  gradExam: ['先工作，再考虑考研', '有人用下班时间准备，也有人辞职后集中复习。'],
+  coverPhd: ['博士延期后，怎么补生活费', '助学补助停了，孩子又要住院，一名博士生开始兼职跑单。'],
+} satisfies Record<string, [label: string, detail: string]>;
+
+type GraduationOpening = keyof typeof graduationOpenings;
+const afterAdmission: GraduationOpening[] = ['changeAdvisor', 'sendGraduateAwardHome', 'graduateWork'];
+const afterFirstOffer: GraduationOpening[] = ['learnNewJobFromRecords', 'gradExam'];
+const nextOpenings: Partial<Record<string, GraduationOpening[]>> = {
+  'chooseLiberalArtsCollege:0': ['prepareForGraduateExamOnOneTry', 'graduateWork'],
+  'attendInstituteInterviews:0': afterAdmission,
+  'extendStudy:0': afterAdmission,
+  'reapplyAfterWorking:0': afterAdmission,
+  'navigateCampusAfterDoctoralAdmission:0': ['changeAdvisor', 'coverPhd'],
+  'filmScreenReaderWithRoommate:0': ['changeAdvisor', 'coverPhd'],
+  'graduateWork:0': afterFirstOffer,
+  'planMakeupStudyAfterSigning:0': afterFirstOffer,
+  'planMakeupStudyAfterSigning:1': afterFirstOffer,
+  'signProductRoleAfterInterview:0': afterFirstOffer,
+  'weighOffersAfterRetakeExam:0': afterFirstOffer,
+};
+
+export function suggestedExperiences(ending: Pick<Step, 'id' | 'pick' | 'who'>, played: Set<string>) {
+  return (nextOpenings[ending.id + ':' + ending.pick] ?? []).flatMap(id => {
+    if (scenes[id].who === ending.who || !isUnplayedRoute(id, played)) return [];
+    const [label, detail] = graduationOpenings[id];
+    return [{ id, label, detail, packId: packsForScene(id)[0] ?? null }];
+  });
+}
+
 function normalizeSearch(value: string) {
   return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }

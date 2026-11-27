@@ -26,7 +26,7 @@ import ExperiencePack from './ExperiencePack.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, followupContexts, people, scenes } from './data.ts';
-import { entryById, nextExperience, packIdsForExperience, packStages, relatedExperience } from './directory.ts';
+import { entryById, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, storyRoute } from './routes.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { Playthrough, RoutePath, Step } from './types.ts';
@@ -231,6 +231,10 @@ const relatedPreview = computed(() => {
     })),
   };
 });
+
+const nextStories = computed(() => atEnd.value && last.value && !nextInJourney.value
+  ? suggestedExperiences(last.value, playedScenes.value).filter(({ id }) => id !== relatedPreview.value?.id)
+  : []);
 
 const comparisonTitle = computed(() => {
   const alternate = state.alternateRoute;
@@ -577,30 +581,10 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
             </template>
           </div>
           <p v-if="choices.length > 1" class="shortcut-hint" aria-hidden="true">按数字键 1–{{ choices.length }} 可直接选择</p>
-          <template v-if="atEnd && !state.closed">
-            <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-              <p class="story-continuation-relation">接下来</p>
-              <button class="btn story-next" type="button" @click="continueExperience">
-                <span>{{ nextPreview }}</span>
-                <ArrowRight :size="16" aria-hidden="true" />
-              </button>
-            </div>
-            <p v-else class="journey-end-note" data-part="journey-end">
-              这条经历的记录到这里。
-            </p>
-            <div class="story-actions">
-              <button class="btn" :class="nextPreview ? 'btn-ghost' : 'story-next'" type="button"
-                data-action="close-ending" @click="finishExperience">
-                {{ nextPreview ? '在这里收尾' : '领取本局经验包' }}
-              </button>
-            </div>
-          </template>
-          <div v-if="state.closed" class="story-actions viz-row">
-            <button v-if="finishedJourney" class="btn story-next" type="button" data-action="review-journey"
-              @click="revealToolSection('journey')">回看这局</button>
-            <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'story-next'"
-              type="button" data-action="resume" @click="setClosed(false)">
-              <span>{{ atEnd ? '回到收尾' : '继续走' }}</span>
+          <div v-if="nextPreview" class="story-continuation" data-part="continuation">
+            <p class="story-continuation-relation">接下来</p>
+            <button class="btn story-next" type="button" @click="continueExperience">
+              <span>{{ nextPreview }}</span>
               <ArrowRight :size="16" aria-hidden="true" />
             </button>
           </div>
@@ -615,6 +599,32 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 @click="startRoute(relatedPreview.packId, relatedPreview.id, option.pick)" />
             </div>
           </section>
+          <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
+            aria-labelledby="next-stories-title">
+            <h3 id="next-stories-title" class="story-continuation-title">接下来想体验哪一段？</h3>
+            <p class="story-continuation-relation">从其他人的处境出发。</p>
+            <div class="options">
+              <ChoiceCard v-for="option in nextStories" :key="option.id" variant="track"
+                :label="option.label" :detail="option.detail" @click="startRoute(option.packId, option.id)" />
+            </div>
+          </section>
+          <div v-if="atEnd && !state.closed" class="story-actions viz-row"
+            :data-part="nextPreview ? undefined : 'journey-end'">
+            <button v-if="!nextPreview" class="btn btn-soft" type="button" data-action="browse-next"
+              @click="browseDirectory(true)">从目录再选一段</button>
+            <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
+              回看这段经历
+            </button>
+          </div>
+          <div v-if="state.closed" class="story-actions viz-row">
+            <button v-if="finishedJourney" class="btn btn-ghost" type="button" data-action="review-journey"
+              @click="revealToolSection('journey')">展开路线</button>
+            <button class="btn" :class="finishedJourney ? 'btn-ghost' : 'story-next'"
+              type="button" data-action="resume" @click="setClosed(false)">
+              <span>{{ atEnd ? '回到结果' : '继续走' }}</span>
+              <ArrowRight :size="16" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </article>

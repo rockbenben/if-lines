@@ -21,7 +21,7 @@ defineExpose({ focusHeading });
   <section class="earned-pack" data-part="earned-pack" aria-label="本局经验包">
     <h3 ref="heading" tabindex="-1">本局经验包</h3>
     <p class="earned-pack-title">{{ pack.title }}</p>
-    <p class="text-muted">共 {{ pack.steps.length }} 步。{{ pack.boundary }}</p>
+    <p class="text-muted">共 {{ pack.steps.length }} 步。{{ pack.continuationNote }}</p>
     <ol class="route-steps">
       <li v-for="(step, index) in pack.steps" :key="index">
         <p class="text-muted">{{ step.person }}</p>

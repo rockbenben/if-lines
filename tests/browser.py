@@ -567,11 +567,11 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         self.advance()
         self.choose(0)
-        self.page.get_by_role("button", name="领取本局经验包").click()
+        self.page.get_by_role("button", name="回看这段经历").click()
 
         pack = self.part("earned-pack")
         expect(pack.get_by_role("heading")).to_be_focused()
-        expect(pack).to_contain_text("已走到收录记录的落点")
+        expect(pack).to_contain_text("共 3 步。")
         steps = pack.locator(".route-steps > li")
         expect(steps).to_have_count(3)
         expect(steps.nth(1)).to_contain_text("位列湖南理科第一")
@@ -597,6 +597,39 @@ class TrialTests(unittest.TestCase):
         saved.get_by_role("button", name="退学", exact=False).click()
         expect(saved.locator(".earned-pack .route-steps > li")).to_have_count(3)
         expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
+
+    def test_admission_ending_offers_graduate_school_and_work_as_separate_stories(self):
+        self.page.set_viewport_size({"width": 320, "height": 844})
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("大学与深造", "attendInstituteInterviews")
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("被北京大学录取")
+        expect(self.part("continuation")).to_have_count(0)
+
+        next_stories = self.part("next-stories")
+        expect(next_stories).to_contain_text("从其他人的处境出发")
+        expect(next_stories.get_by_role("button")).to_have_count(3)
+        expect(next_stories.get_by_role("button", name="毕业后，找第一份工作")).to_be_visible()
+        expect(next_stories.get_by_role("button", name="读研时，安排一笔奖金")).to_be_visible()
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        next_stories.get_by_role("button", name="读研后，遇到换导师的难题").click()
+        expect(self.part("question")).to_contain_text("换导师没着落")
+        expect(self.part("step-count")).to_have_text("第 1 步")
+        expect(self.part("previous-outcome")).to_have_count(0)
+
+        self.page.reload()
+        saved = self.part("archived-packs")
+        saved.locator(":scope > summary").click()
+        saved.get_by_role("button", name="继续参加研究所的面试", exact=False).click()
+        expect(saved).to_contain_text("被北京大学录取")
+        expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
+
+        self.choose(0)
+        self.action("browse-next").click()
+        expect(self.page.get_by_role("searchbox")).to_be_visible()
+        self.action("return-to-story").click()
+        expect(self.part("feedback-text")).to_contain_text("逐一找学院负责人")
 
     def test_publishing_handoff_keeps_the_two_developers_outcomes_separate(self):
         self.page.set_viewport_size({"width": 1366, "height": 850})
