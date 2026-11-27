@@ -67,6 +67,8 @@ npm run build
 python -X utf8 tests/browser.py
 ```
 
+浏览器回归从当前场景和路线数据生成用例。在 320 px 和 1280 px 视口断网逐项核对题面、行动结果、续场和关联对照的图片文件、替代文字及解码。GitHub CI 在静态构建后自动跑这组检查。只跑插图回归时，在构建后执行 `python -X utf8 tests/browser.py SceneArtworkTests`。
+
 离线体验时打开 `dist/index.html`。静态部署时上传整个 `dist/`，保留 `scenes/` 的相对路径和生成的 `THIRD-PARTY-NOTICES.txt`。
 
 ### 启用在线相似经历

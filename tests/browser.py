@@ -10,6 +10,7 @@ import subprocess
 import unittest
 
 from playwright.sync_api import expect, sync_playwright
+from scene_artwork import SceneArtworkTests
 
 
 DIST = Path(__file__).resolve().parents[1] / "dist"

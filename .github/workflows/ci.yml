@@ -1,7 +1,7 @@
-# CI：类型检查 → 单测 → 静态构建。
+# CI：类型检查 → 单测 → 静态构建 → 全库插图回归。
 #
 # ── 为什么是 ubuntu-latest ──
-# 这是纯静态站：没有原生模块，产物就是一份内联的 index.html 加几张图。
+# 这是纯静态站：没有原生模块，产物是内联的 index.html 和静态资源。
 # 构建在任何平台结果都一样，所以用 runner 更快、免费额度更多的 ubuntu。
 #
 # ── 为什么 node-version 写死 '24' ──
@@ -9,10 +9,6 @@
 # 的那个版本，等于把 CI 交给未来的自己。写死一条线，CI 跑的就是本地在跑的那条线
 # （package.json 的 engines 下限是 22.18，24 满足它）。
 #
-# ── 为什么没有浏览器验收 job ──
-# `tests/browser.py` 的 82 项验收要装 Python Playwright 并用系统 Chrome，
-# 比这一整个 job 还慢。等静态托管目标定了、需要卡发布产物时再加。
-
 name: CI
 
 on:
@@ -33,9 +29,9 @@ permissions:
 
 jobs:
   verify:
-    name: typecheck · test · build
+    name: typecheck · test · build · artwork
     runs-on: ubuntu-latest
-    # 本地全套不到一分钟，15 分钟已经宽得离谱——真超了就是卡死，不是慢。
+    # 计入 Chrome 安装和全库断网走查。
     timeout-minutes: 15
     steps:
       # 第一方 actions/*，钉在大版本标签上。
@@ -54,3 +50,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install Playwright and Chrome
+        run: |
+          python -m pip install playwright==1.64.1
+          python -m playwright install --with-deps chrome
+      - name: Check scene illustrations offline
+        run: python -X utf8 tests/browser.py SceneArtworkTests
