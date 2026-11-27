@@ -68,12 +68,18 @@ export interface JourneyProgress extends Experience {
   completed: Experience[];
 }
 
+export interface SavedRoute {
+  id: number;
+  progress: JourneyProgress;
+}
+
 export interface Playthrough extends JourneyProgress {
   stage: number;
   previousPacks: string[];
   archivedPaths: RoutePath[];
   archivedJourneys: RoutePath[][];
   visits: CanvasVisit[];
-  returnPoint: JourneyProgress | null;
-  replaying: boolean;
+  savedRoutes: SavedRoute[];
+  activeRouteId: number;
+  lastRouteId: number | null;
 }

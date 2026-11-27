@@ -1802,7 +1802,7 @@ class TrialTests(unittest.TestCase):
         zoom = flow_map.locator(".flow-map-zoom")
         expect(zoom).to_have_text("100%")
         expect(flow_map.get_by_role("button", name="查看当前情境 · 和新同学坐到一桌")).to_be_in_viewport(ratio=1)
-        route_pair = flow_map.get_by_role("navigation", name="两条路线")
+        route_pair = flow_map.get_by_role("navigation", name="可继续的路线")
         expect(route_pair).to_be_in_viewport(ratio=0.99)
         expect(route_pair.get_by_role("button", name="家里想送你到学校")).to_be_visible()
         with_brother = route_pair.get_by_role("button", name=re.compile("让哥哥陪我到学校"))
@@ -1853,6 +1853,142 @@ class TrialTests(unittest.TestCase):
         expect(review).not_to_be_visible()
         self.page.get_by_role("button", name=f"继续 · {updated_title}", exact=True).click()
         self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), updated)
+
+    def test_three_routes_resume_independently_after_direct_changes(self):
+        self.page.set_viewport_size({"width": 320, "height": 740})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        title = self.part("question")
+        choices = self.part("options").get_by_role("button")
+        actions = [choices.nth(index).locator(".option-head strong").inner_text() for index in range(3)]
+        read = "key => JSON.parse(localStorage.getItem(key)).privateContent"
+        endpoints = {}
+
+        self.choose(0)
+        self.choose(0)
+        endpoints[0] = (title.inner_text(), self.page.evaluate(read, STORAGE_KEY)["path"])
+        toggle = self.page.locator('[data-canvas-action="toggle-map"]')
+        toggle.click()
+        flow_map = self.page.locator('[data-canvas="map"]')
+
+        for index in (1, 2):
+            flow_map.get_by_role("button", name="展开全部").click()
+            flow_map.locator(".flow-node--branch", has_text=actions[index]).click()
+            if index == 1:
+                toggle.click()
+                self.choose(0)
+                toggle.click()
+            endpoints[index] = (title.inner_text(), self.page.evaluate(read, STORAGE_KEY)["path"])
+
+        summary = flow_map.get_by_role("navigation", name="可继续的路线")
+        route_tray = flow_map.get_by_role("button", name="路线进度 · 3 条", exact=True)
+        expect(route_tray).to_have_attribute("aria-expanded", "false")
+        flow_map.get_by_role("button", name="定位当前幕").click()
+        expect(flow_map.locator(".flow-map-zoom")).to_have_text("100%")
+        route_tray.click()
+        expect(summary).to_be_in_viewport(ratio=0.99)
+        expect(summary.locator(".flow-map-route-tile")).to_have_count(3)
+        expect(flow_map.locator(".flow-node--resume")).to_have_count(2)
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+        for index in (0, 1, 2, 1, 0, 2):
+            label, path = endpoints[index]
+            summary.get_by_role("button", name=f"继续 · {actions[index]} · {label}", exact=True).click()
+            expect(flow_map.locator(".flow-node--current")).to_contain_text(label)
+            expect(summary.locator('[aria-current="true"]')).to_contain_text(actions[index])
+            snapshot = self.page.evaluate(read, STORAGE_KEY)
+            self.assertEqual(snapshot["path"], path)
+            self.assertEqual(len(snapshot["savedRoutes"]), 2)
+            self.page.reload()
+            expect(title).to_have_text(label)
+            toggle.click()
+            route_tray.click()
+            expect(summary.locator(".flow-map-route-tile")).to_have_count(3)
+
+        active_length = len(endpoints[2][1])
+        flow_map.get_by_role("button", name=f"回播本路线 · {active_length} 幕", exact=True).click()
+        expect(flow_map.get_by_role("article", name="回播情境")).to_be_visible()
+        expect(summary).to_have_count(0)
+
+    def test_comparison_route_can_resume_after_entering_the_next_experience(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(1)
+        brother = self.part("question").inner_text()
+        toggle = self.page.locator('[data-canvas-action="toggle-map"]')
+        toggle.click()
+        flow_map = self.page.locator('[data-canvas="map"]')
+        flow_map.get_by_role("button", name="展开全部").click()
+        flow_map.locator(".flow-node--branch", has_text="把同车和进站的安排讲给爸妈听").click()
+        toggle.click()
+        self.part("options").get_by_role("button", name="找举迎新牌的学长，坐学校的接驳车").click()
+        self.choose(0)
+        self.part("next-stories").get_by_role("button", name="开学后，没课的时间怎么过？", exact=False).click()
+        free_time = self.part("question").inner_text()
+
+        self.page.reload()
+        toggle.click()
+        expect(flow_map.get_by_role("button", name="回播本路线 · 4 幕")).to_be_visible()
+        flow_map.get_by_role("button", name="展开全部").click()
+        flow_map.get_by_role("button", name=f"继续 · {brother}", exact=True).click()
+        expect(flow_map.locator(".flow-node--current")).to_contain_text(brother)
+        flow_map.get_by_role("button", name="展开全部").click()
+        flow_map.get_by_role("button", name=f"继续 · {free_time}", exact=True).click()
+        expect(flow_map.locator(".flow-node--current")).to_contain_text(free_time)
+        expect(flow_map.get_by_role("button", name="回播本路线 · 4 幕")).to_be_visible()
+
+    def test_routes_share_the_correct_nested_fork_after_rewind(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(0)
+        nested_title = self.part("question").inner_text()
+        self.choose(0)
+
+        def reopen(scene):
+            self.page.locator(".flow-ribbon").get_by_role("button", name=scene, exact=True).click()
+            self.page.locator(".flow-node--located").click()
+
+        reopen(nested_title)
+        self.part("options").get_by_role("button", name="找举迎新牌的学长，坐学校的接驳车").click()
+        storage = "key => JSON.parse(localStorage.getItem(key)).privateContent"
+        self.page.evaluate("""key => {
+            const snapshot = JSON.parse(localStorage.getItem(key));
+            const data = snapshot.privateContent;
+            data.returnPoint = data.savedRoutes[0].progress;
+            data.replaying = true;
+            delete data.savedRoutes;
+            delete data.activeRouteId;
+            delete data.lastRouteId;
+            localStorage.setItem(key, JSON.stringify(snapshot));
+        }""", STORAGE_KEY)
+        self.page.reload()
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        flow_map = self.page.locator('[data-canvas="map"]')
+        expect(flow_map.locator(".flow-node--resume")).to_have_count(1)
+        reopen("家里想送你到学校")
+        self.choose(1)
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        summary = flow_map.get_by_role("navigation", name="可继续的路线")
+        nested = summary.locator(".flow-map-fork-group", has=self.page.get_by_role("button", name=nested_title, exact=True))
+        expect(nested.locator(".flow-map-route-tile")).to_have_count(2)
+        expect(nested.locator(".flow-map-scene-link").first).to_contain_text("跟着人群出站，到出口找室友")
+        expect(nested.locator(".flow-map-scene-link").last).to_contain_text("找举迎新牌的学长，坐学校的接驳车")
+        expect(flow_map.locator(".flow-node--saved", has_text="把同车和进站的安排讲给爸妈听")).to_have_count(1)
+        expect(summary.locator(".flow-map-route-tile")).to_have_count(3)
+        self.assertEqual(len(self.page.evaluate(storage, STORAGE_KEY)["savedRoutes"]), 2)
+
+        reopen("家里想送你到学校")
+        self.choose(2)
+        self.page.reload()
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        expect(nested.locator(".flow-map-route-tile")).to_have_count(2)
+        expect(summary.locator(".flow-map-route-tile")).to_have_count(4)
+        expect(flow_map.locator(".flow-node--resume")).to_have_count(3)
+        self.assertEqual(len(self.page.evaluate(storage, STORAGE_KEY)["savedRoutes"]), 3)
 
     def test_rewind_from_a_result_reopens_that_decision_before_the_action(self):
         self.page.emulate_media(reduced_motion="reduce")

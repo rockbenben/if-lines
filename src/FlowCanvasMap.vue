@@ -10,7 +10,7 @@ import { comparisonNotes, scenes } from './data.ts';
 import { entryById } from './directory.ts';
 import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
-import type { AlternateRoute, CanvasVisit, JourneyProgress, RoutePath, Step } from './types.ts';
+import type { AlternateRoute, CanvasVisit, RoutePath, SavedRoute, Step } from './types.ts';
 
 interface ChoicePreview {
   pick: number;
@@ -32,8 +32,8 @@ const props = defineProps<{
   hasEarlierJourneys: boolean;
   routeFocus: { index: number } | null;
   alternateRoute: AlternateRoute | null;
-  savedProgress: JourneyProgress | null;
-  activeOnRight: boolean;
+  savedRoutes: SavedRoute[];
+  activeRouteId: number;
   atEnd: boolean;
   closed: boolean;
 }>();
@@ -44,9 +44,9 @@ const emit = defineEmits<{
   advance: [index: number];
   branch: [step: Step, index: number, pick: number];
   'switch-route': [];
-  rewind: [index: number, onAlternate: boolean, onSaved?: boolean];
+  rewind: [index: number, onAlternate: boolean, savedId?: number];
   'enter-visit': [index: number];
-  'resume-saved': [];
+  'resume-saved': [id: number];
 }>();
 
 interface CanvasNode {
@@ -62,6 +62,7 @@ interface CanvasNode {
   atmoStyle: Record<string, string>;
   atmoPaths: string[];
   routeIndex?: number;
+  savedId?: number;
   visitIndex?: number;
   retainedVisitIndex?: number;
   relationship?: string;
@@ -109,7 +110,7 @@ const replayPanel = ref<HTMLElement>();
 const reviewDialog = ref<HTMLDialogElement>();
 const reviewing = ref<CanvasNode>();
 const focusedRouteIndex = ref(props.routeFocus?.index);
-const showingHistory = ref(!props.routeFocus && !props.savedProgress && props.hasEarlierJourneys && props.visits.length <= 4);
+const showingHistory = ref(!props.routeFocus && !props.savedRoutes.length && props.hasEarlierJourneys && props.visits.length <= 4);
 const replayIndex = ref<number>();
 const playbackIndex = ref<number>();
 const playbackAll = ref(false);
@@ -171,6 +172,10 @@ const review = computed(() => {
     }),
   };
 });
+
+function trailKey(steps: Step[], length: number) {
+  return JSON.stringify(steps.slice(0, length).map(({ id, pick, position }) => [id, pick, position]));
+}
 
 const routeGraph = computed(() => {
   const nodes: CanvasNode[] = [];
@@ -290,8 +295,8 @@ const routeGraph = computed(() => {
     y: activeY,
     sceneId: activeSceneId,
     title: props.currentTitle || activeScene?.title || '当前节点',
-    subtitle: props.savedProgress ? '' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
-    badge: props.savedProgress ? '当前' : props.atEnd ? '落点' : '当前画面',
+    subtitle: props.savedRoutes.length ? '' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
+    badge: props.savedRoutes.length ? '当前' : props.atEnd ? '落点' : '当前画面',
     hasArtwork: Boolean(getSceneArtwork(activeSceneId)),
     atmoStyle: activeAtmo.style,
     atmoPaths: activeAtmo.paths,
@@ -410,10 +415,8 @@ const routeGraph = computed(() => {
     maxCol = Math.max(maxCol, col);
   }
 
-  let savedForkIndex: number | undefined;
-  let forkActions: [string, string] | undefined;
-  const saved = props.savedProgress;
-  if (saved) {
+  const savedTrail = new Map<string, CanvasNode>();
+  for (const { id: savedId, progress: saved } of [...props.savedRoutes].sort((a, b) => a.id - b.id)) {
     const savedRoute = locate(saved.path);
     const savedSteps = [...saved.completed.flatMap(segment => locate(segment.path).steps), ...savedRoute.steps];
     const ending = savedRoute.steps.at(-1);
@@ -424,18 +427,6 @@ const routeGraph = computed(() => {
       const divergenceId = savedSteps[shared]?.id ?? endpoint;
       const currentAtFork = shared === allWalked.length && divergenceId === activeSceneId;
       const anchorIndex = currentAtFork || divergenceId === allWalked[shared]?.id ? shared : shared - 1;
-      const activeChoice = allWalked[shared];
-      const savedChoice = savedSteps[shared];
-      if (activeChoice?.id === divergenceId && savedChoice?.id === divergenceId) {
-        savedForkIndex = shared;
-        forkActions = [actionLabel(activeChoice.id, activeChoice.pick), actionLabel(savedChoice.id, savedChoice.pick)];
-      } else if (currentAtFork && savedChoice) {
-        savedForkIndex = shared;
-        forkActions = ['还没选', actionLabel(savedChoice.id, savedChoice.pick)];
-      } else if (savedRoute.id && !savedChoice && activeChoice?.id === savedRoute.id) {
-        savedForkIndex = shared;
-        forkActions = [actionLabel(activeChoice.id, activeChoice.pick), '还没选'];
-      }
       let previous = currentAtFork ? { x: activeX, y: activeY } : spineSlots[anchorIndex];
       const startCol = anchorIndex + 1;
       const startX = PAD_X + startCol * (NODE_W + COL_GAP);
@@ -447,13 +438,20 @@ const routeGraph = computed(() => {
       const tail: (Step | undefined)[] = [...savedSteps.slice(shared), undefined];
       tail.forEach((step, index) => {
         const id = step?.id ?? endpoint;
+        const key = step && trailKey(savedSteps, shared + index + 1);
+        const matching = key && savedTrail.get(key);
+        if (matching) {
+          previous = matching;
+          return;
+        }
         const target = scenes[id];
         const col = startCol + index;
         const x = PAD_X + col * (NODE_W + COL_GAP);
         const atmo = sceneAtmosphere(id, entryById.get(id)?.stage);
-        nodes.push({
-          key: `saved-${index}-${id}`,
+        const node: CanvasNode = {
+          key: `saved-${savedId}-${index}-${id}`,
           kind: step ? 'saved' : 'resume',
+          savedId,
           x, y: rowY, sceneId: id,
           title: step ? target.play?.title ?? target.title : endpointTitle ?? target.title,
           subtitle: step ? trimText(actionLabel(id, step.pick), 24) : '继续这条路线',
@@ -462,11 +460,13 @@ const routeGraph = computed(() => {
           hasArtwork: Boolean(getSceneArtwork(id)),
           atmoStyle: atmo.style,
           atmoPaths: atmo.paths,
-        });
+        };
+        nodes.push(node);
+        if (key) savedTrail.set(key, node);
         if (previous) {
           edges.push({
-            key: `saved-edge-${index}`,
-            target: `saved-${index}-${id}`,
+            key: `saved-edge-${savedId}-${index}`,
+            target: node.key,
             kind: 'saved',
             d: makeEdgePath(previous.x + NODE_W, previous.y + NODE_H / 2, x, rowY + NODE_H / 2),
           });
@@ -491,8 +491,7 @@ const routeGraph = computed(() => {
     })),
     width: totalWidth,
     height: totalHeight,
-    savedForkIndex,
-    forkActions,
+    savedTrail: new Map([...savedTrail].map(([key, node]) => [key, { ...node, y: node.y + shiftY }])),
   };
 });
 
@@ -533,9 +532,12 @@ const playbackGraph = computed(() => playbackAll.value ? historyGraph.value : re
 const retainedVisits = computed<RetainedVisit[]>(() => {
   const visitKey = ({ path, chosen, previousPath }: CanvasVisit) => JSON.stringify([path, chosen === true, previousPath]);
   const remaining = new Map<string, number>();
-  const parked = playbackIndex.value === undefined ? props.savedProgress : null;
   const represented = [...props.replayVisits];
-  if (parked) represented.push(...visitsFromPaths([...parked.completed.map(({ path }) => path), parked.path]));
+  if (playbackIndex.value === undefined) {
+    for (const { progress } of props.savedRoutes) {
+      represented.push(...visitsFromPaths([...progress.completed.map(({ path }) => path), progress.path]));
+    }
+  }
   const alternate = playbackIndex.value === undefined ? props.alternateRoute : null;
   if (alternate) {
     const activeStart = props.replayVisits[props.replayVisits.length - props.currentSteps.length - Number(!props.atEnd)];
@@ -709,14 +711,60 @@ const locatedNode = computed(() => {
   return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
 });
 const currentNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'current'));
-const savedNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'resume'));
-const routePair = computed(() => {
+const routeTrayOpen = ref(!window.matchMedia('(max-width: 40rem) and (max-height: 48rem)').matches);
+const routeGroups = computed(() => {
   const active = currentNode.value;
-  const saved = savedNode.value;
-  if (!active || !saved) return [];
-  const [activeAction, savedAction] = routeGraph.value.forkActions ?? [];
-  const pair = [{ node: active, action: activeAction }, { node: saved, action: savedAction }];
-  return props.activeOnRight ? pair.reverse() : pair;
+  if (!active || !props.savedRoutes.length) return [];
+  const graphNodes = routeGraph.value.nodes;
+  const activeSteps = [...props.completedSteps, ...props.currentSteps];
+  const candidates = [{
+    id: props.activeRouteId, node: active, steps: activeSteps,
+    next: props.atEnd ? null : active.sceneId, source: props.completedSteps.at(-1),
+  }];
+  for (const { id, progress } of props.savedRoutes) {
+    const node = graphNodes.find(candidate => candidate.kind === 'resume' && candidate.savedId === id);
+    if (!node) continue;
+    const route = locate(progress.path);
+    const previous = progress.completed.flatMap(chapter => locate(chapter.path).steps);
+    candidates.push({ id, node, steps: [...previous, ...route.steps], next: route.id, source: previous.at(-1) });
+  }
+  const groups = new Map<string, { depth: number; fork?: CanvasNode; routes: { id: number; node: CanvasNode; action?: string }[] }>();
+  for (const route of candidates) {
+    let depth = -1;
+    let key = '';
+    let fork: CanvasNode | undefined;
+    let action: string | undefined;
+    for (const other of candidates) {
+      if (other.id === route.id) continue;
+      const shared = sharedRouteSteps(route.steps, other.steps);
+      if (shared <= depth) continue;
+      const choice = route.steps[shared];
+      const otherChoice = other.steps[shared];
+      const scene = choice?.id ?? route.next;
+      if (!scene || scene !== (otherChoice?.id ?? other.next) || choice?.pick === otherChoice?.pick) continue;
+      depth = shared;
+      key = JSON.stringify([trailKey(route.steps, shared), scene]);
+      action = choice ? actionLabel(choice.id, choice.pick) : '还没选';
+      fork = graphNodes.find(node => node.routeIndex === shared && node.sceneId === scene
+        && trailKey(activeSteps, shared) === trailKey(route.steps, shared))
+        ?? routeGraph.value.savedTrail.get(trailKey(choice ? route.steps : other.steps, shared + 1));
+    }
+    if (!action && route.source) {
+      const scene = scenes[route.source.id];
+      action = scene.resultTitles?.[route.source.pick] ?? scene.closingTitle ?? actionLabel(route.source.id, route.source.pick);
+      action = `接在「${action}」之后`;
+    } else if (!action && candidates.some(other => other.id !== route.id && other.node.title === route.node.title && other.source)) {
+      action = '独立开始';
+    }
+    let group = groups.get(key);
+    if (!group) {
+      group = { depth, fork, routes: [] };
+      groups.set(key, group);
+    }
+    group.routes.push({ id: route.id, node: route.node, action });
+  }
+  return [...groups.entries()].sort(([, a], [, b]) => (a.depth < 0 ? Infinity : a.depth) - (b.depth < 0 ? Infinity : b.depth))
+    .map(([key, group]) => ({ ...group, key, routes: group.routes.sort((a, b) => a.id - b.id) }));
 });
 const contextNode = computed(() => locatedNode.value
   ?? (showingHistory.value && timelineExpanded.value ? historyGraph.value.last : currentNode.value));
@@ -744,12 +792,9 @@ const nextNodes = computed(() => {
   return graph.value.nodes.filter(node => node.routeIndex === nextIndex
     || (contextNode.value === currentNode.value && (node.kind === 'choice' || node.kind === 'continuation')));
 });
-const savedFork = computed(() => routeGraph.value.nodes.find(node => node.routeIndex !== undefined
-  && node.routeIndex === routeGraph.value.savedForkIndex));
-
 function resumesProgress(node: CanvasNode) {
   return node.kind === 'resume'
-    || (node.kind === 'current' && Boolean(props.savedProgress) && locatedNode.value?.key !== node.key);
+    || (node.kind === 'current' && Boolean(props.savedRoutes.length) && locatedNode.value?.key !== node.key);
 }
 
 function overviewZoom(rect: DOMRect) {
@@ -883,6 +928,14 @@ function locateProgress(node: CanvasNode) {
   focusCard(node);
 }
 
+function toggleRouteTray() {
+  routeTrayOpen.value = !routeTrayOpen.value;
+  void nextTick(() => {
+    if (viewingOverview.value) showOverview();
+    else focusCard();
+  });
+}
+
 function adjustZoom(delta: number) {
   pauseReplay();
   const vp = viewportRef.value;
@@ -993,8 +1046,8 @@ function focusNode(node: CanvasNode, event: FocusEvent) {
 }
 
 function handleNodeClick(node: CanvasNode) {
-  if (node.kind === 'resume') {
-    emit('resume-saved');
+  if (node.kind === 'resume' && node.savedId !== undefined) {
+    emit('resume-saved', node.savedId);
   } else if (node.kind === 'current') {
     emit('close');
   } else if (node.retainedVisitIndex !== undefined) {
@@ -1007,7 +1060,7 @@ function handleNodeClick(node: CanvasNode) {
       if (playbackIndex.value !== node.visitIndex) showPlaybackFrame(node.visitIndex);
     }
   } else if (node.review?.rewindIndex !== undefined) {
-    emit('rewind', node.review.rewindIndex, node.kind === 'alternate', node.kind === 'saved');
+    emit('rewind', node.review.rewindIndex, node.kind === 'alternate', node.savedId);
   } else if (node.kind === 'choice' && node.actionPick !== undefined) {
     emit('choose', node.actionPick);
   } else if (node.kind === 'continuation' && node.actionPick !== undefined) {
@@ -1184,11 +1237,11 @@ onUnmounted(() => {
 
 watch(
   () => [props.routeFocus, props.activePath, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path,
-    props.savedProgress, props.hasEarlierJourneys, props.visits.length, props.closed] as const,
+    props.savedRoutes.length, props.hasEarlierJourneys, props.visits.length, props.closed] as const,
   ([focus, , , , , , hasEarlier], [, , , , , , hadEarlier]) => {
     endReplay();
     if (focus) showingHistory.value = false;
-    else if (hasEarlier && !hadEarlier && !props.savedProgress && props.visits.length <= 4) showingHistory.value = true;
+    else if (hasEarlier && !hadEarlier && !props.savedRoutes.length && props.visits.length <= 4) showingHistory.value = true;
     focusedRouteIndex.value = props.routeFocus?.index;
     replayIndex.value = undefined;
     hoveredNodeKey.value = keyboardNodeKey.value = undefined;
@@ -1346,20 +1399,37 @@ watch(
             <strong>{{ nextNodes.length === 1 ? nextNodes[0].title : `${nextNodes.length} 个选择` }}</strong>
           </button>
         </nav>
-        <nav v-if="!showingHistory && routePair.length" class="flow-map-routes" aria-label="两条路线">
-          <button v-if="savedFork" type="button" class="flow-map-fork" :title="`定位分岔 · ${savedFork.title}`" @click="locateScene(savedFork)">
-            <GitBranch :size="14" aria-hidden="true" />
-            <span>{{ savedFork.title }}</span>
-          </button>
-          <div class="flow-map-route-pair" :class="{ 'flow-map-route-pair--forked': savedFork }">
-            <button v-for="({ node, action }, index) in routePair" :key="index" type="button" class="flow-map-scene-link"
-              :class="node.kind === 'current' ? 'flow-map-scene-link--active' : 'flow-map-scene-link--saved'"
-              :aria-current="node.kind === 'current' ? 'true' : undefined"
-              :title="`在画布定位 · ${node.title}`" @click="locateProgress(node)">
-              <span class="flow-map-route-status">{{ node.badge }} <Crosshair :size="12" aria-hidden="true" /></span>
-              <strong v-if="action">{{ action }}</strong>
-              <span :class="{ 'flow-map-route-endpoint': !action }">{{ node.title }}</span>
+        <button v-if="!showingHistory && playbackIndex === undefined && savedRoutes.length > 1" type="button"
+          class="flow-map-btn flow-map-route-tray-toggle" aria-controls="flow-map-route-summary"
+          :aria-expanded="routeTrayOpen" @click="toggleRouteTray">
+          <GitBranch :size="14" aria-hidden="true" />
+          <span>路线进度 · {{ savedRoutes.length + 1 }} 条</span>
+          <ChevronDown :size="14" aria-hidden="true" />
+        </button>
+        <nav v-if="!showingHistory && playbackIndex === undefined && routeGroups.length"
+          v-show="savedRoutes.length <= 1 || routeTrayOpen" id="flow-map-route-summary" class="flow-map-routes"
+          :class="{ 'flow-map-routes--multiple': savedRoutes.length > 1 }" aria-label="可继续的路线">
+          <div v-for="{ key, fork, routes } in routeGroups" :key="key" class="flow-map-fork-group">
+            <button v-if="fork" type="button" class="flow-map-fork" :title="`定位分岔 · ${fork.title}`" @click="locateScene(fork)">
+              <GitBranch :size="14" aria-hidden="true" />
+              <span>{{ fork.title }}</span>
             </button>
+            <div class="flow-map-route-pair" :class="{ 'flow-map-route-pair--forked': fork && routes.length === 2 }">
+              <div v-for="{ id, node, action } in routes" :key="id" class="flow-map-route-tile">
+                <button type="button" class="flow-map-scene-link"
+                  :class="node.kind === 'current' ? 'flow-map-scene-link--active' : 'flow-map-scene-link--saved'"
+                  :aria-current="node.kind === 'current' ? 'true' : undefined"
+                  :title="`在画布定位 · ${node.title}`" @click="locateProgress(node)">
+                  <span class="flow-map-route-status">{{ node.badge }} <Crosshair :size="12" aria-hidden="true" /></span>
+                  <strong v-if="action">{{ action }}</strong>
+                  <span :class="{ 'flow-map-route-endpoint': !action }">{{ node.title }}</span>
+                </button>
+                <button v-if="savedRoutes.length > 1 && node.kind === 'resume'" type="button" class="flow-map-resume-link"
+                  :aria-label="`继续 · ${action ? action + ' · ' : ''}${node.title}`" @click="emit('resume-saved', id)">
+                  继续 <ArrowRight :size="12" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
         </nav>
         <nav v-if="playbackIndex !== undefined" class="flow-map-hud flow-map-history-controls" aria-label="动态回播">
@@ -1460,14 +1530,14 @@ watch(
             @click="replayVisit(reviewing.visitIndex + 1)">下一幕</button>
         </nav>
         <footer class="flow-review-actions">
-          <button v-if="reviewing?.kind === 'saved'" type="button" class="btn btn-primary"
-            @click="reviewDialog?.close(); emit('resume-saved')">继续这条路线</button>
+          <button v-if="reviewing?.savedId !== undefined" type="button" class="btn btn-primary"
+            @click="reviewDialog?.close(); emit('resume-saved', reviewing.savedId)">继续这条路线</button>
           <button v-if="reviewing?.kind === 'alternate'" type="button" class="btn btn-ghost"
             @click="reviewDialog?.close(); emit('switch-route')">切到这条路线</button>
           <button type="button" class="btn btn-ghost" @click="reviewDialog?.close()">返回画布</button>
           <button type="button" class="btn btn-soft" @click="emit('close')">返回情境</button>
           <button v-if="review.rewindIndex !== undefined" type="button" class="btn btn-primary"
-            @click="emit('rewind', review.rewindIndex, reviewing?.kind === 'alternate', reviewing?.kind === 'saved')">从这里重新选</button>
+            @click="emit('rewind', review.rewindIndex, reviewing?.kind === 'alternate', reviewing?.savedId)">从这里重新选</button>
         </footer>
       </template>
     </dialog>

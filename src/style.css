@@ -2062,6 +2062,26 @@ details[open] > summary .drawer-chevron {
   border-radius: .75rem;
 }
 
+.flow-map-routes--multiple {
+  max-block-size: clamp(5.5rem, 24dvh, 12rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.flow-map-route-tray-toggle {
+  pointer-events: auto;
+}
+
+.flow-map-route-tray-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+
+.flow-map-fork-group {
+  min-width: 0;
+  display: grid;
+}
+
 .flow-map-fork {
   display: inline-flex;
   align-items: center;
@@ -2080,7 +2100,7 @@ details[open] > summary .drawer-chevron {
 .flow-map-route-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: .4rem;
+  gap: .35rem .4rem;
 }
 
 .flow-map-route-pair--forked {
@@ -2094,6 +2114,7 @@ details[open] > summary .drawer-chevron {
 .flow-map-scene-link {
   flex: 1 1 0;
   min-width: 0;
+  width: 100%;
   display: grid;
   gap: .15rem;
   padding: .28rem .4rem;
@@ -2131,6 +2152,32 @@ details[open] > summary .drawer-chevron {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.flow-map-route-tile {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.flow-map-resume-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  min-block-size: 1.65rem;
+  margin-block-start: .15rem;
+  border: 1px solid #6c73a8;
+  border-radius: .4rem;
+  background: #222744;
+  color: #eceeff;
+  font: inherit;
+  font-size: .73rem;
+  cursor: pointer;
+}
+
+.flow-map-resume-link:hover {
+  background: #353d63;
 }
 
 @media (max-width: 55rem) {

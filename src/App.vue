@@ -40,7 +40,7 @@ const THEME_KEY = 'ling-zou-yi-cheng:theme';
 
 const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
-  archivedJourneys: [], visits: [], returnPoint: null, replaying: false,
+  archivedJourneys: [], visits: [], savedRoutes: [], activeRouteId: 0, lastRouteId: null,
 });
 const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
@@ -92,12 +92,17 @@ const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.step
 const canvasMapOpen = ref(false);
 const canvasFocus = ref<{ index: number } | null>(null);
 const retainedCanvasExpanded = ref<boolean>();
+const lastSavedRoute = computed(() => state.savedRoutes.find(({ id }) => id === state.lastRouteId) ?? state.savedRoutes.at(-1));
+const canvasAlternateRoute = computed(() => {
+  const alternate = state.alternateRoute;
+  return alternate && !state.savedRoutes.some(({ progress }) => progressKey(progress) === progressKey({
+    ...state, path: alternate.path, closed: alternate.closed,
+  })) ? alternate : null;
+});
 const hasEarlierJourneys = computed(() => {
-  const parked = state.returnPoint;
   const liveStarts = new Set([
     ...canvasPaths.value.map(path => path[0]?.jump),
-    ...parked?.completed.map(({ path }) => path[0]?.jump) ?? [],
-    parked?.path[0]?.jump,
+    ...state.savedRoutes.flatMap(({ progress }) => [...progress.completed, progress].map(({ path }) => path[0]?.jump)),
   ]);
   return state.visits.some(visit => !liveStarts.has(visit.path[0]?.jump));
 });
@@ -179,7 +184,7 @@ const question = computed(() => home.value ? '你想走进哪段人生？'
 const canvasTitle = computed(() => state.closed && !atEnd.value
   ? scene.value?.play?.title ?? scene.value?.title ?? question.value : question.value);
 const resumeLabel = computed(() => {
-  const saved = state.returnPoint;
+  const saved = lastSavedRoute.value?.progress;
   if (!saved) return '';
   const endpoint = locate(saved.path);
   const title = routeEndpointTitle(endpoint);
@@ -188,8 +193,14 @@ const resumeLabel = computed(() => {
   const savedSteps = [...saved.completed.flatMap(({ path }) => locate(path).steps), ...endpoint.steps];
   const shared = sharedRouteSteps(activeSteps, savedSteps);
   const choice = savedSteps[shared];
-  return choice && choice.id === activeSteps[shared]?.id
-    ? `继续 · ${actionLabel(choice.id, choice.pick)}` : `继续 · ${title}`;
+  if (choice && choice.id === activeSteps[shared]?.id) return `继续 · ${actionLabel(choice.id, choice.pick)}`;
+  const previous = saved.completed.at(-1)?.path;
+  const currentPrevious = state.completed.at(-1)?.path;
+  if (JSON.stringify(previous) !== JSON.stringify(currentPrevious)) {
+    return previous ? `继续 · ${title}（接在「${routeEndpointTitle(locate(previous))}」之后）`
+      : `继续 · ${title}（独立开始）`;
+  }
+  return `继续 · ${title}`;
 });
 
 const comparisonNote = computed(() => route.value.id && route.value.picks.length > 1
@@ -469,6 +480,14 @@ function scrollToDock() {
 }
 
 function updateRoute() {
+  const currentKey = progressKey(state);
+  const matching = state.savedRoutes.find(({ progress }) => progressKey(progress) === currentKey);
+  if (matching) {
+    state.activeRouteId = matching.id;
+    state.alternateRoute ??= matching.progress.alternateRoute;
+    state.savedRoutes = state.savedRoutes.filter(route => route.id !== matching.id);
+    if (state.lastRouteId === matching.id) state.lastRouteId = state.savedRoutes.at(-1)?.id ?? null;
+  }
   toolsOpen.value = state.closed;
   stepEvidenceOpen.value = false;
   endingOpen.value = state.closed;
@@ -502,6 +521,13 @@ function recordCanvasVisit(chosen = false) {
 }
 
 function startRoute(id: string | null, startId: string, pick?: number, keepJourney = false) {
+  if (keepJourney) {
+    parkComparisonRoute();
+  } else if ((state.savedRoutes.length || state.alternateRoute) && state.path.length) {
+    parkComparisonRoute();
+    parkProgress(state.activeRouteId, captureProgress());
+    state.activeRouteId = nextRouteId();
+  }
   const completed: Experience[] = keepJourney && atEnd.value
     ? [...state.completed, { ...copyExperience(state), endsPack: true }] : [];
   if (atEnd.value && (state.closed || !nextInJourney.value)) archiveJourney();
@@ -591,6 +617,7 @@ function continueExperience(event?: MouseEvent) {
   if (!next) return;
   canvasFocus.value = null;
   if (!canvasMapOpen.value) triggerFlow('forward', nextPreview.value ?? '继续下一段', event);
+  parkComparisonRoute();
   state.completed.push({ path: state.path, pack: state.pack, alternateRoute: state.alternateRoute });
   state.pack = next.packId;
   state.path = [{ jump: next.id }];
@@ -631,8 +658,35 @@ function captureProgress(): JourneyProgress {
   return { ...copyExperience(state), closed: state.closed, completed: state.completed.map(copyExperience) };
 }
 
-function rewindToChoice(index: number, onAlternate: boolean, onSaved = false) {
-  const progress = onSaved ? state.returnPoint : state;
+function nextRouteId() {
+  return Math.max(state.activeRouteId, ...state.savedRoutes.map(({ id }) => id)) + 1;
+}
+
+function progressKey({ path, completed, closed }: JourneyProgress) {
+  return JSON.stringify([completed.map(chapter => chapter.path), path, closed]);
+}
+
+function parkProgress(id: number, progress: JourneyProgress) {
+  const key = progressKey(progress);
+  const duplicate = state.savedRoutes.find(route => progressKey(route.progress) === key);
+  if (duplicate) {
+    state.lastRouteId = duplicate.id;
+  } else {
+    state.savedRoutes.push({ id, progress });
+    state.lastRouteId = id;
+  }
+}
+
+function parkComparisonRoute() {
+  const alternate = state.alternateRoute;
+  if (!alternate) return;
+  parkProgress(nextRouteId(), {
+    ...captureProgress(), path: [...alternate.path], closed: alternate.closed, alternateRoute: null,
+  });
+}
+
+function rewindToChoice(index: number, onAlternate: boolean, savedId?: number) {
+  const progress = savedId === undefined ? state : state.savedRoutes.find(({ id }) => id === savedId)?.progress;
   if (!progress) return;
   const alternate = onAlternate ? progress.alternateRoute : null;
   if (onAlternate && !alternate) return;
@@ -655,19 +709,27 @@ function rewindToChoice(index: number, onAlternate: boolean, onSaved = false) {
   const prefix = sourcePath.slice(0, step.position);
   if (locate(prefix).id !== step.id) return;
 
-  if (onSaved || !state.returnPoint) {
-    state.returnPoint = captureProgress();
-    state.replaying = !onSaved || !state.replaying;
-  }
   openEarlierScene(prefix, experience.pack, progress.completed.slice(0, segment));
 }
 
 function openEarlierScene(path: RoutePath, packId: string | null, completed: Experience[]) {
-  state.completed = completed;
-  state.path = path;
-  state.pack = packId;
-  state.closed = false;
-  state.alternateRoute = null;
+  const next = { path, pack: packId, completed, closed: false, alternateRoute: null };
+  const key = progressKey(next);
+  if (key === progressKey(state)) {
+    closeCanvasMap();
+    return;
+  }
+  const saved = state.savedRoutes.find(route => progressKey(route.progress) === key);
+  if (saved) {
+    closeCanvasMap();
+    switchSavedProgress(saved.id);
+    return;
+  }
+  if (state.path.length) {
+    parkComparisonRoute();
+    parkProgress(state.activeRouteId, captureProgress());
+  }
+  Object.assign(state, next, { activeRouteId: nextRouteId() });
   canvasMapOpen.value = false;
   clearFlowMotion();
   updateRoute();
@@ -686,17 +748,12 @@ function enterRecordedVisit(index: number) {
     closeCanvasMap();
     return;
   }
-  const knownProgress = [state, state.returnPoint].flatMap(progress => {
-    if (!progress) return [];
+  const knownProgress = [state, ...state.savedRoutes.map(({ progress }) => progress)].flatMap(progress => {
     const completed = progress.completed.slice(0, chapters.length);
     const chapter = [...progress.completed, progress][chapters.length];
     return chapter && chapterPaths(completed) === chapterKey
       && JSON.stringify(chapter.path.slice(0, path.length)) === prefixKey ? [{ completed, pack: chapter.pack }] : [];
   })[0];
-  if (!state.returnPoint) {
-    state.returnPoint = captureProgress();
-    state.replaying = true;
-  }
   const completed = knownProgress?.completed ?? chapters.map((chapter, position): Experience => {
     const ending = locate(chapter).steps.at(-1)!;
     const next = (chapters[position + 1] ?? path)[0]?.jump;
@@ -706,12 +763,14 @@ function enterRecordedVisit(index: number) {
   openEarlierScene(path, knownProgress?.pack ?? null, completed);
 }
 
-function switchSavedProgress() {
-  const point = state.returnPoint;
+function switchSavedProgress(id = lastSavedRoute.value?.id) {
+  const point = state.savedRoutes.find(route => route.id === id);
   if (!point) return;
   if (atEnd.value && !nextInJourney.value) saveFinishedJourney();
-  const returnPoint = state.path.length ? captureProgress() : null;
-  Object.assign(state, point, { returnPoint, replaying: returnPoint !== null && !state.replaying });
+  parkComparisonRoute();
+  state.savedRoutes = state.savedRoutes.filter(route => route.id !== point.id);
+  if (state.path.length) parkProgress(state.activeRouteId, captureProgress());
+  Object.assign(state, point.progress, { activeRouteId: point.id });
   previewPackId.value = null;
   browsingDirectory.value = false;
   canvasFocus.value = null;
@@ -749,10 +808,29 @@ function beginComparison(id: string, fork: number) {
 }
 
 function switchChoice(step: Step, index: number, pick: number) {
+  const path = [...state.path.slice(0, step.position), { pick }];
+  const matchesChoice = (candidate: RoutePath) => JSON.stringify(candidate.slice(0, path.length)) === JSON.stringify(path);
+  const chapters = JSON.stringify(state.completed.map(chapter => chapter.path));
+  const saved = state.savedRoutes.find(({ progress }) => matchesChoice(progress.path)
+    && JSON.stringify(progress.completed.map(chapter => chapter.path)) === chapters);
+  if (saved) {
+    switchSavedProgress(saved.id);
+    return;
+  }
+  const alternate = state.alternateRoute;
+  if (alternate && matchesChoice(alternate.path)) {
+    switchRoute();
+    return;
+  }
+  if (alternate || state.savedRoutes.length) {
+    parkComparisonRoute();
+    parkProgress(state.activeRouteId, captureProgress());
+    state.activeRouteId = nextRouteId();
+  }
   canvasFocus.value = null;
   if (!canvasMapOpen.value) triggerFlow('branch', actionLabel(step.id, pick));
   beginComparison(step.id, index);
-  state.path = [...state.path.slice(0, step.position), { pick }];
+  state.path = path;
   recordCanvasVisit(true);
   updateRoute();
 }
@@ -765,6 +843,12 @@ function tryEndingChoice(step: Step, index: number, pick: number) {
 function switchRoute() {
   const previous = state.alternateRoute;
   if (!previous) return;
+  const key = progressKey({ ...state, path: previous.path, closed: previous.closed });
+  const saved = state.savedRoutes.find(({ progress }) => progressKey(progress) === key);
+  if (saved) {
+    switchSavedProgress(saved.id);
+    return;
+  }
   canvasFocus.value = null;
   if (!canvasMapOpen.value) triggerFlow('branch', '切到另一条路线');
   state.alternateRoute = { ...previous, path: state.path, closed: state.closed };
@@ -814,8 +898,8 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
         <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
-        <button v-if="state.returnPoint && !playing" class="btn btn-ghost masthead-resume" type="button"
-          :title="resumeLabel" @click="switchSavedProgress"><span>{{ resumeLabel }}</span></button>
+        <button v-if="lastSavedRoute && !playing" class="btn btn-ghost masthead-resume" type="button"
+          :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
         <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
           :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
           <Sun v-if="isDark" :size="17" aria-hidden="true" />
@@ -861,7 +945,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :at-end="atEnd"
           :map-open="canvasMapOpen"
           :has-alternate="Boolean(state.alternateRoute)"
-          :resume-label="state.returnPoint ? resumeLabel : undefined"
+          :resume-label="lastSavedRoute ? resumeLabel : undefined"
           @toggle-map="toggleCanvasMap"
           @open-map-at="openCanvasAt"
           @return-to-progress="switchSavedProgress"
@@ -995,9 +1079,9 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :active-path="state.path"
           :has-earlier-journeys="hasEarlierJourneys"
           :route-focus="canvasFocus"
-          :alternate-route="state.alternateRoute"
-          :saved-progress="state.returnPoint"
-          :active-on-right="state.replaying"
+          :alternate-route="canvasAlternateRoute"
+          :saved-routes="state.savedRoutes"
+          :active-route-id="state.activeRouteId"
           :at-end="atEnd"
           :closed="state.closed"
           @close="closeCanvasMap"
