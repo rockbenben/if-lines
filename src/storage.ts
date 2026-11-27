@@ -1,7 +1,7 @@
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entries } from './directory.ts';
-import { locate, nextScene, restorePath } from './routes.ts';
-import type { AlternateRoute, Experience, JourneyProgress, Playthrough, RoutePath } from './types.ts';
+import { canvasVisitScene, locate, nextScene, restorePath, visitsFromPaths } from './routes.ts';
+import type { AlternateRoute, CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath } from './types.ts';
 
 const storageKey = 'ling-zou-yi-cheng:playthrough';
 const storageVersion = 3;
@@ -19,6 +19,7 @@ interface Snapshot {
     completed?: Experience[];
     archivedPaths?: RoutePath[];
     archivedJourneys?: RoutePath[][];
+    visits?: CanvasVisit[];
     returnPoint?: JourneyProgress | null;
     replaying?: boolean;
     playerChoices?: true;
@@ -44,12 +45,12 @@ export function widgetHost() {
 }
 
 export function save(state: Playthrough) {
-  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys,
+  const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, visits,
     returnPoint, replaying } = state;
   const snapshot: Snapshot = {
     modelContent: { start: path[0]?.jump ?? null, choices: locate(path).steps.map(step => step.label), closed },
     privateContent: { version: storageVersion, path, pack, closed, stageName: entryGroups[stage][0],
-      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint, replaying,
+      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, visits, returnPoint, replaying,
       playerChoices: true, collegeTimeIncludesGameReset: true,
       includesGameEngineSwitch: true },
   };
@@ -203,7 +204,36 @@ export function restore(snapshot?: Snapshot) {
   }
   // Earlier saves only kept a return point while the new route was active.
   const replaying = returnPoint !== null && saved.replaying !== false;
-  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys, returnPoint, replaying };
+  const visits: CanvasVisit[] = [];
+  if (Array.isArray(saved.visits)) {
+    for (const item of saved.visits) {
+      if (!Array.isArray(item?.path)) continue;
+      const path = restorePath(item.path);
+      if (!path.length || path.length !== item.path.length || (item.chosen && path.length < 2)) continue;
+      const visit: CanvasVisit = { path };
+      if (item.chosen === true) visit.chosen = true;
+      if (Array.isArray(item.previousPath)) {
+        const previous = restorePath(item.previousPath);
+        if (previous.length > 1 && previous.length === item.previousPath.length) visit.previousPath = previous;
+      }
+      if (canvasVisitScene(visit).id) visits.push(visit);
+    }
+  } else {
+    const latest = [...completed, experience];
+    const parked = returnPoint ? [...returnPoint.completed, returnPoint] : [];
+    const seen = new Set<string>();
+    const collect = (paths: RoutePath[]) => visits.push(...visitsFromPaths(paths.filter(path => {
+      const key = JSON.stringify(path);
+      if (!path.length || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })));
+    for (const journey of archivedJourneys) collect(journey);
+    for (const path of archivedPaths) collect([path]);
+    collect((replaying ? parked : latest).flatMap(entry => [entry.path, entry.alternateRoute?.path ?? []]));
+    collect((replaying ? latest : parked).flatMap(entry => [entry.path, entry.alternateRoute?.path ?? []]));
+  }
+  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys, visits, returnPoint, replaying };
 }
 
 export function snapshotFromEvent(event: Event) {

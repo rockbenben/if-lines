@@ -34,13 +34,13 @@ import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperi
 import { actionLabel, afterEndScene, choiceDetail, choicePerson, locate, narrativeForScene, storyRoute } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
-import type { Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
+import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
 
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
 
 const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
-  archivedJourneys: [], returnPoint: null, replaying: false,
+  archivedJourneys: [], visits: [], returnPoint: null, replaying: false,
 });
 const resumeLabel = computed(() => state.replaying ? '回到原进度' : '继续新路线');
 const route = computed(() => storyRoute(state.path, state.closed));
@@ -88,6 +88,15 @@ const hasSceneArtwork = computed(() => Boolean(mediaId.value && !state.closed &&
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
 const canvasMapOpen = ref(false);
 const canvasFocus = ref<{ index: number } | null>(null);
+const hasEarlierJourneys = computed(() => {
+  const parked = state.returnPoint;
+  const liveStarts = new Set([
+    ...journeyPaths.value.map(path => path[0]?.jump),
+    ...parked?.completed.map(({ path }) => path[0]?.jump) ?? [],
+    parked?.path[0]?.jump,
+  ]);
+  return state.visits.some(visit => !liveStarts.has(visit.path[0]?.jump));
+});
 
 function openCanvasAt(index: number) {
   canvasFocus.value = { index };
@@ -260,6 +269,20 @@ const nextStories = computed(() => {
   if (fork && suggestions.every(option =>
     option.revisit || (option.pick !== undefined && option.id === fork.step.id))) return [];
   return suggestions;
+});
+
+const canvasNext = computed(() => {
+  if (state.closed) return [];
+  if (continuation.value && nextPreview.value) {
+    return [{ id: continuation.value.id, title: nextPreview.value, detail: '下一幕', advance: continueExperience }];
+  }
+  const related = relatedPreview.value;
+  if (related) {
+    return related.options.map(option => ({ id: related.id, title: related.title, detail: option.label,
+      advance: () => startRoute(related.packId, related.id, option.pick) }));
+  }
+  return nextStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
+    advance: () => startRoute(option.packId, option.id, option.pick) }));
 });
 
 const savedComparison = computed(() => {
@@ -435,9 +458,27 @@ function updateRoute() {
   archivedPackOpen.value = undefined;
   save(state);
   void nextTick(() => {
-    heading.value?.focus({ preventScroll: true });
+    if (!canvasMapOpen.value) heading.value?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
+}
+
+function recordCanvasVisit(chosen = false) {
+  const path = [...state.path];
+  const previousPath = path.length <= (chosen ? 2 : 1) ? state.completed.at(-1)?.path : undefined;
+  const visit: CanvasVisit = { path, ...(previousPath ? { previousPath: [...previousPath] } : {}) };
+  if (chosen) {
+    visit.chosen = true;
+    const lastVisit = state.visits.at(-1);
+    if (lastVisit && !lastVisit.chosen && JSON.stringify(lastVisit.path) === JSON.stringify(path.slice(0, -1))) {
+      state.visits.splice(-1, 1, visit);
+    } else {
+      state.visits.push(visit);
+    }
+    if (route.value.id) recordCanvasVisit();
+  } else {
+    state.visits.push(visit);
+  }
 }
 
 function startRoute(id: string | null, startId: string, pick?: number) {
@@ -451,7 +492,7 @@ function startRoute(id: string | null, startId: string, pick?: number) {
   }
   previewPackId.value = null;
   browsingDirectory.value = false;
-  canvasMapOpen.value = false;
+  canvasFocus.value = null;
   clearFlowMotion();
   state.pack = id;
   state.path = pick === undefined ? [{ jump: startId }] : [{ jump: startId }, { pick }];
@@ -459,6 +500,7 @@ function startRoute(id: string | null, startId: string, pick?: number) {
   state.alternateRoute = null;
   state.previousPacks = [];
   state.completed = [];
+  recordCanvasVisit(pick !== undefined);
   updateRoute();
 }
 
@@ -501,9 +543,10 @@ function selectStage(stage: number) {
 
 function choose(pick: number, event?: MouseEvent) {
   const chosenLabel = route.value.id ? actionLabel(route.value.id, pick) : '';
-  canvasMapOpen.value = false;
-  triggerFlow('forward', chosenLabel, event);
+  canvasFocus.value = null;
+  if (!canvasMapOpen.value) triggerFlow('forward', chosenLabel, event);
   state.path.push({ pick });
+  recordCanvasVisit(true);
   updateRoute();
 }
 
@@ -520,12 +563,13 @@ function chooseByKey(event: KeyboardEvent) {
 function continueExperience(event?: MouseEvent) {
   const next = continuation.value;
   if (!next) return;
-  canvasMapOpen.value = false;
-  triggerFlow('forward', nextPreview.value ?? '继续下一段', event);
+  canvasFocus.value = null;
+  if (!canvasMapOpen.value) triggerFlow('forward', nextPreview.value ?? '继续下一段', event);
   state.completed.push({ path: state.path, pack: state.pack, alternateRoute: state.alternateRoute });
   state.pack = next.packId;
   state.path = [{ jump: next.id }];
   state.alternateRoute = null;
+  recordCanvasVisit();
   updateRoute();
 }
 
@@ -638,6 +682,7 @@ function switchChoice(step: Step, index: number, pick: number) {
   triggerFlow('branch', actionLabel(step.id, pick));
   beginComparison(step.id, index);
   state.path = [...state.path.slice(0, step.position), { pick }];
+  recordCanvasVisit(true);
   updateRoute();
 }
 
@@ -870,7 +915,10 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :current-title="canvasTitle"
           :current-choices="choices"
           :current-picks="route.picks"
-          :continuation="continuation && nextPreview ? { id: continuation.id, title: nextPreview } : null"
+          :continuations="canvasNext"
+          :visits="state.visits"
+          :active-path="state.path"
+          :has-earlier-journeys="hasEarlierJourneys"
           :route-focus="canvasFocus"
           :alternate-route="state.alternateRoute"
           :saved-progress="state.returnPoint"
@@ -879,7 +927,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
           :closed="state.closed"
           @close="closeCanvasMap"
           @choose="choose"
-          @advance="continueExperience()"
+          @advance="canvasNext[$event]?.advance()"
           @branch="switchChoice"
           @switch-route="switchRoute"
           @rewind="rewindToChoice"

@@ -1,6 +1,6 @@
 import { continuationContexts } from './continuationContexts.ts';
 import { choiceConditions, followupContexts, scenes } from './data.ts';
-import type { RoutePath, Scene, Step } from './types.ts';
+import type { CanvasVisit, RoutePath, Scene, Step } from './types.ts';
 
 export function choicePerson(scene: Scene, pick: number) {
   return scene.choices[pick][3] ?? scene.who;
@@ -89,4 +89,30 @@ export function storyRoute(path: RoutePath, closed: boolean) {
   if (closed) return { ...route, revealed: null };
   const last = route.steps.at(-1);
   return { ...route, revealed: !route.id && last?.picks.length === 1 ? last : null };
+}
+
+export function canvasVisitScene(visit: CanvasVisit) {
+  const route = locate(visit.path);
+  const step = visit.chosen ? route.steps.at(-1) : undefined;
+  const previous = (visit.chosen ? route.steps.at(-2) : route.steps.at(-1))
+    ?? (visit.previousPath && locate(visit.previousPath).steps.at(-1));
+  const id = step?.id ?? route.id;
+  return { id, step, previous, picks: step?.picks ?? route.picks,
+    startsSegment: step ? step.position === 1 : route.steps.length === 0 };
+}
+
+export function visitsFromPaths(paths: RoutePath[]) {
+  const visits: CanvasVisit[] = [];
+  for (const [index, path] of paths.entries()) {
+    const previousPath = paths[index - 1];
+    const { steps, id } = locate(path);
+    for (const step of steps) {
+      visits.push({
+        path: path.slice(0, step.position + 1), chosen: true,
+        ...(step.position === 1 && previousPath ? { previousPath } : {}),
+      });
+    }
+    if (id) visits.push({ path, ...(!steps.length && previousPath ? { previousPath } : {}) });
+  }
+  return visits;
 }

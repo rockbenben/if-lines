@@ -32,6 +32,12 @@ export interface Pack {
 
 export type RoutePath = ({ jump: string; pick?: never } | { pick: number; jump?: never })[];
 
+export interface CanvasVisit {
+  path: RoutePath;
+  chosen?: true;
+  previousPath?: RoutePath;
+}
+
 export interface Step {
   id: string;
   position: number;
@@ -66,6 +72,7 @@ export interface Playthrough extends JourneyProgress {
   previousPacks: string[];
   archivedPaths: RoutePath[];
   archivedJourneys: RoutePath[][];
+  visits: CanvasVisit[];
   returnPoint: JourneyProgress | null;
   replaying: boolean;
 }

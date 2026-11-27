@@ -6,9 +6,9 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, people, scenes } from './data.ts';
 import { entryById } from './directory.ts';
-import { actionLabel, choiceDetail, choicePerson, locate, narrativeForScene } from './routes.ts';
+import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, locate, narrativeForScene } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
-import type { AlternateRoute, JourneyProgress, Step } from './types.ts';
+import type { AlternateRoute, CanvasVisit, JourneyProgress, RoutePath, Step } from './types.ts';
 
 interface ChoicePreview {
   pick: number;
@@ -24,7 +24,10 @@ const props = defineProps<{
   currentTitle: string;
   currentChoices: ChoicePreview[];
   currentPicks: number[];
-  continuation: { id: string; title: string } | null;
+  continuations: { id: string; title: string; detail: string }[];
+  visits: CanvasVisit[];
+  activePath: RoutePath;
+  hasEarlierJourneys: boolean;
   routeFocus: { index: number } | null;
   alternateRoute: AlternateRoute | null;
   savedProgress: JourneyProgress | null;
@@ -36,7 +39,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   choose: [pick: number];
-  advance: [];
+  advance: [index: number];
   branch: [step: Step, index: number, pick: number];
   'switch-route': [];
   rewind: [index: number, onAlternate: boolean];
@@ -45,7 +48,7 @@ const emit = defineEmits<{
 
 interface CanvasNode {
   key: string;
-  kind: 'visited' | 'current' | 'branch' | 'choice' | 'continuation' | 'alternate' | 'saved' | 'resume';
+  kind: 'visited' | 'current' | 'branch' | 'choice' | 'continuation' | 'alternate' | 'saved' | 'resume' | 'record';
   x: number;
   y: number;
   sceneId: string;
@@ -56,6 +59,7 @@ interface CanvasNode {
   atmoStyle: Record<string, string>;
   atmoPaths: string[];
   routeIndex?: number;
+  visitIndex?: number;
   actionPick?: number;
   branchTarget?: { step: Step; index: number; pick: number };
   review?: ReviewTarget;
@@ -89,6 +93,8 @@ const dockRef = ref<HTMLElement>();
 const reviewDialog = ref<HTMLDialogElement>();
 const reviewing = ref<CanvasNode>();
 const focusedRouteIndex = ref(props.routeFocus?.index);
+const showingHistory = ref(!props.routeFocus && !props.savedProgress && props.hasEarlierJourneys);
+const replayIndex = ref<number>();
 const camera = reactive({ panX: 0, panY: 0, zoom: 1 });
 const dragging = ref(false);
 let dragStartX = 0;
@@ -134,7 +140,7 @@ const review = computed(() => {
   };
 });
 
-const graph = computed(() => {
+const routeGraph = computed(() => {
   const nodes: CanvasNode[] = [];
   const edges: CanvasEdge[] = [];
   const completedCount = props.completedSteps.length;
@@ -348,20 +354,21 @@ const graph = computed(() => {
     maxRow = Math.max(maxRow, Math.ceil((startOffset + (count - 1) * (NODE_H + ROW_GAP)) / (NODE_H + ROW_GAP)));
   }
 
-  if (props.continuation) {
-    const { id, title } = props.continuation;
+  props.continuations.forEach(({ id, title, detail }, index) => {
     const x = activeX + NODE_W + COL_GAP;
+    const y = (index - (props.continuations.length - 1) / 2) * (NODE_H + ROW_GAP);
     const atmo = sceneAtmosphere(id, entryById.get(id)?.stage);
     nodes.push({
-      key: 'continuation', kind: 'continuation', x, y: activeY, sceneId: id, title,
-      subtitle: '下一幕', hasArtwork: Boolean(getSceneArtwork(id)), atmoStyle: atmo.style, atmoPaths: atmo.paths,
+      key: `continuation-${index}`, kind: 'continuation', x, y, sceneId: id, title,
+      subtitle: detail, actionPick: index, hasArtwork: Boolean(getSceneArtwork(id)),
+      atmoStyle: atmo.style, atmoPaths: atmo.paths,
     });
     edges.push({
-      key: 'continuation-edge', kind: 'upcoming',
-      d: makeEdgePath(activeX + NODE_W, activeY + NODE_H / 2, x, activeY + NODE_H / 2),
+      key: `continuation-edge-${index}`, kind: 'upcoming',
+      d: makeEdgePath(activeX + NODE_W, activeY + NODE_H / 2, x, y + NODE_H / 2),
     });
     maxCol = Math.max(maxCol, activeCol + 1);
-  }
+  });
 
   for (const col of occupiedRowsByCol.keys()) {
     maxCol = Math.max(maxCol, col);
@@ -451,22 +458,80 @@ const graph = computed(() => {
   };
 });
 
+const historyGraph = computed(() => {
+  const nodes: CanvasNode[] = [];
+  const edges: CanvasEdge[] = [];
+  const lastVisit = props.visits.at(-1);
+  const liveVisit = lastVisit && Boolean(lastVisit.chosen) === props.atEnd
+    && JSON.stringify(lastVisit.path) === JSON.stringify(props.activePath);
+  const active = liveVisit ? routeGraph.value.nodes.find(node => node.kind === 'current') : undefined;
+  const upcoming = active ? routeGraph.value.nodes.filter(node => node.kind === 'choice' || node.kind === 'continuation') : [];
+  const rowY = PAD_Y + Math.max(0, upcoming.length - 1) * (NODE_H + ROW_GAP) / 2;
+  for (const [index, visit] of props.visits.entries()) {
+    const { id, step, previous, picks, startsSegment } = canvasVisitScene(visit);
+    if (!id) continue;
+    const scene = scenes[id];
+    const atmo = sceneAtmosphere(id, entryById.get(id)?.stage);
+    const x = PAD_X + nodes.length * (NODE_W + COL_GAP);
+    const preceding = nodes.at(-1);
+    if (preceding) edges.push({
+      key: `record-edge-${index}`, kind: 'walked',
+      d: makeEdgePath(preceding.x + NODE_W, rowY + NODE_H / 2, x, rowY + NODE_H / 2),
+    });
+    nodes.push({
+      key: `record-${index}`, kind: 'record', visitIndex: index, x, y: rowY, sceneId: id,
+      title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
+      subtitle: step ? actionLabel(id, step.pick) : '',
+      badge: liveVisit && index === props.visits.length - 1 ? '当前进度' : undefined,
+      hasArtwork: Boolean(getSceneArtwork(id)), atmoStyle: atmo.style, atmoPaths: atmo.paths,
+      review: { id, step, previous, picks, startsSegment },
+    });
+  }
+  const last = nodes.at(-1);
+  if (last && active) {
+    const x = last.x + NODE_W + COL_GAP;
+    for (const [index, node] of upcoming.entries()) {
+      const y = rowY + node.y - active.y;
+      nodes.push({ ...node, x, y });
+      edges.push({
+        key: `record-upcoming-${index}`, kind: 'upcoming',
+        d: makeEdgePath(last.x + NODE_W, rowY + NODE_H / 2, x, y + NODE_H / 2),
+      });
+    }
+  }
+  const tail = nodes.at(-1);
+  const width = (tail?.x ?? PAD_X) + NODE_W + PAD_X;
+  return { nodes, edges, width, height: (tail?.y ?? PAD_Y) + NODE_H + PAD_Y, last };
+});
+const graph = computed(() => showingHistory.value ? historyGraph.value : routeGraph.value);
+
 const locatedNode = computed(() => {
+  if (showingHistory.value) return historyGraph.value.nodes.find(node => node.visitIndex === replayIndex.value);
   const index = focusedRouteIndex.value;
   return index === undefined ? undefined : graph.value.nodes.find(node => node.routeIndex === index);
 });
-const currentNode = computed(() => graph.value.nodes.find(node => node.kind === 'current'));
-const savedNode = computed(() => graph.value.nodes.find(node => node.kind === 'resume'));
-const contextNode = computed(() => locatedNode.value ?? currentNode.value);
-const previousNode = computed(() => graph.value.nodes.find(node => node.routeIndex !== undefined
-  && node.routeIndex === (contextNode.value?.routeIndex ?? 0) - 1));
+const currentNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'current'));
+const savedNode = computed(() => routeGraph.value.nodes.find(node => node.kind === 'resume'));
+const contextNode = computed(() => locatedNode.value
+  ?? (showingHistory.value ? historyGraph.value.last : currentNode.value));
+const previousNode = computed(() => {
+  if (showingHistory.value) return historyGraph.value.nodes[(contextNode.value?.visitIndex ?? 0) - 1];
+  return graph.value.nodes.find(node => node.routeIndex === (contextNode.value?.routeIndex ?? 0) - 1);
+});
 const nextNodes = computed(() => {
+  if (showingHistory.value) {
+    if (contextNode.value === historyGraph.value.last) {
+      return graph.value.nodes.filter(node => node.kind === 'choice' || node.kind === 'continuation');
+    }
+    const next = historyGraph.value.nodes[(contextNode.value?.visitIndex ?? 0) + 1];
+    return next ? [next] : [];
+  }
   const nextIndex = (contextNode.value?.routeIndex ?? 0) + 1;
   return graph.value.nodes.filter(node => node.routeIndex === nextIndex
     || (contextNode.value === currentNode.value && (node.kind === 'choice' || node.kind === 'continuation')));
 });
-const savedFork = computed(() => graph.value.nodes.find(node => node.routeIndex !== undefined
-  && node.routeIndex === graph.value.savedForkIndex));
+const savedFork = computed(() => routeGraph.value.nodes.find(node => node.routeIndex !== undefined
+  && node.routeIndex === routeGraph.value.savedForkIndex));
 
 function resumesProgress(node: CanvasNode) {
   return node.kind === 'resume'
@@ -505,7 +570,7 @@ function animateCamera(targetX: number, targetY: number, targetZoom: number, imm
   });
 }
 
-function focusCard(node = locatedNode.value ?? currentNode.value, immediate = false) {
+function focusCard(node = contextNode.value, immediate = false) {
   const rect = viewportRef.value?.getBoundingClientRect();
   if (!node || !rect?.width || !rect.height) return;
   const targetZoom = Math.min(1, Math.max(1, rect.width - 24) / NODE_W);
@@ -525,12 +590,18 @@ function showOverview() {
 }
 
 function locateStart() {
+  if (showingHistory.value) {
+    replayIndex.value = historyGraph.value.nodes[0]?.visitIndex;
+    focusCard();
+    return;
+  }
   focusedRouteIndex.value = 0;
   focusCard();
 }
 
 function locateScene(node: CanvasNode) {
   focusedRouteIndex.value = node.routeIndex;
+  replayIndex.value = node.visitIndex;
   focusCard(node);
 }
 
@@ -601,15 +672,37 @@ function handleNodeClick(node: CanvasNode) {
   } else if (resumesProgress(node)) {
     emit('close');
   } else if (node.review) {
+    if (node.visitIndex !== undefined) replayIndex.value = node.visitIndex;
     reviewing.value = node;
     void nextTick(() => reviewDialog.value?.showModal());
   } else if (node.kind === 'choice' && node.actionPick !== undefined) {
     emit('choose', node.actionPick);
-  } else if (node.kind === 'continuation') {
-    emit('advance');
+  } else if (node.kind === 'continuation' && node.actionPick !== undefined) {
+    emit('advance', node.actionPick);
   } else if (node.kind === 'branch' && node.branchTarget) {
     emit('branch', node.branchTarget.step, node.branchTarget.index, node.branchTarget.pick);
   }
+}
+
+function showHistory(enabled: boolean) {
+  showingHistory.value = enabled;
+  focusedRouteIndex.value = undefined;
+  replayIndex.value = undefined;
+  void nextTick(() => focusCard());
+}
+
+function replayVisit(index: number) {
+  if (index < 0 || index >= props.visits.length) return;
+  const node = historyGraph.value.nodes[index];
+  if (!node) return;
+  showingHistory.value = true;
+  replayIndex.value = node.visitIndex;
+  reviewing.value = node;
+  void nextTick(() => {
+    focusCard(node);
+    if (!reviewDialog.value?.open) reviewDialog.value?.showModal();
+    else reviewDialog.value.scrollTop = 0;
+  });
 }
 
 function handleEscape(event: KeyboardEvent) {
@@ -634,9 +727,13 @@ onUnmounted(() => {
 });
 
 watch(
-  () => [props.routeFocus, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length],
-  () => {
+  () => [props.routeFocus, props.currentSceneId, props.currentSteps.length, props.alternateRoute?.path.length,
+    props.hasEarlierJourneys, props.visits.length] as const,
+  ([focus, , , , hasEarlier], [, , , , hadEarlier]) => {
+    if (focus) showingHistory.value = false;
+    else if (hasEarlier && !hadEarlier && !props.savedProgress) showingHistory.value = true;
     focusedRouteIndex.value = props.routeFocus?.index;
+    replayIndex.value = undefined;
     void nextTick(() => focusCard());
   },
 );
@@ -679,7 +776,8 @@ watch(
           class="flow-node"
           :class="[`flow-node--${node.kind}`, { 'flow-node--located': locatedNode?.key === node.key }]"
           :style="{ left: `${node.x}px`, top: `${node.y}px` }"
-          :aria-label="resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
+          :aria-label="node.visitIndex !== undefined ? `${node.visitIndex + 1} · ${node.title}`
+            : resumesProgress(node) ? `继续${node.badge} · ${node.title}` : undefined"
           :aria-haspopup="node.review && !resumesProgress(node) ? 'dialog' : undefined"
           @click="handleNodeClick(node)"
         >
@@ -721,7 +819,7 @@ watch(
             <strong>{{ nextNodes.length === 1 ? nextNodes[0].title : `${nextNodes.length} 个选择` }}</strong>
           </button>
         </nav>
-        <nav v-if="savedNode && currentNode" class="flow-map-routes" aria-label="两条路线">
+        <nav v-if="!showingHistory && savedNode && currentNode" class="flow-map-routes" aria-label="两条路线">
           <button v-if="savedFork" type="button" class="flow-map-fork" @click="locateScene(savedFork)">
             <GitBranch :size="14" aria-hidden="true" />
             <span>{{ savedFork.title }}</span>
@@ -739,10 +837,15 @@ watch(
             </button>
           </div>
         </nav>
+        <div v-if="visits.length" class="flow-map-hud flow-map-history-controls" role="group" aria-label="画布视图">
+          <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
+          <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">试玩顺序</button>
+          <button type="button" class="flow-map-btn" @click="replayVisit(0)">从头回播</button>
+        </div>
         <div class="flow-map-hud">
           <div class="flow-map-hint">
             <GitBranch :size="14" aria-hidden="true" />
-            <span>{{ savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
+            <span>{{ showingHistory ? '点亮的情境按试玩顺序连接' : savedProgress ? '点进度节点继续试玩' : '点路线节点回看，点分支试走' }}</span>
           </div>
           <div class="flow-map-controls">
             <button type="button" class="flow-map-btn" aria-label="缩小画布" title="缩小" @click="adjustZoom(-0.15)">
@@ -786,7 +889,7 @@ watch(
           <ul class="flow-review-choices" data-part="scene-review-choices">
             <li v-for="option in review.choices" :key="option.pick"
               :class="{ 'flow-review-choice--chosen': option.selected }">
-              <details class="flow-review-option" :open="option.selected">
+              <details :key="reviewing?.key" class="flow-review-option" :open="option.selected">
                 <summary>
                   <span class="flow-review-option-label">
                     <strong>{{ option.label }}</strong>
@@ -809,6 +912,13 @@ watch(
             </li>
           </ul>
         </section>
+        <nav v-if="reviewing?.visitIndex !== undefined" class="flow-review-actions" aria-label="回播控制">
+          <button type="button" class="btn btn-ghost" :disabled="reviewing.visitIndex === 0"
+            @click="replayVisit(reviewing.visitIndex - 1)">上一幕</button>
+          <span aria-live="polite">{{ reviewing.visitIndex + 1 }} / {{ visits.length }}</span>
+          <button type="button" class="btn btn-soft" :disabled="reviewing.visitIndex + 1 >= visits.length"
+            @click="replayVisit(reviewing.visitIndex + 1)">下一幕</button>
+        </nav>
         <footer class="flow-review-actions">
           <button v-if="reviewing?.kind === 'saved'" type="button" class="btn btn-primary"
             @click="emit('resume-saved')">继续这条路线</button>
