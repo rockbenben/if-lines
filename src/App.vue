@@ -37,6 +37,7 @@ import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperi
 import { actionLabel, afterEndScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
+import { outcomeInterval, outcomePause, storySegments } from './storyText.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
 
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
@@ -94,7 +95,10 @@ const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.step
 const canvasMapOpen = ref(false);
 const outcomeReveal = ref<symbol>();
 watch([playing, canvasMapOpen], ([isPlaying, mapOpen]) => {
-  if (!isPlaying || mapOpen) outcomeReveal.value = undefined;
+  if (!isPlaying || mapOpen) {
+    outcomeReveal.value = undefined;
+    stopOpening();
+  }
 });
 const canvasFocus = ref<{ index: number } | null>(null);
 const retainedCanvasExpanded = ref<boolean>();
@@ -239,6 +243,63 @@ const choices = computed(() => {
   if (!id || state.closed) return [];
   return picks.map(pick => ({ pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick) }));
 });
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const openingBeat = ref<number | null>(null);
+const openingSkip = ref<HTMLButtonElement>();
+let openingTimer: number | undefined;
+const openingParagraphs = computed(() => {
+  let nextBeat = 1;
+  return (context.value ? context.value.trim().split(/\n+/) : []).map((text, index) => {
+    const previous = Boolean(carryover.value && index === 0);
+    return {
+      previous,
+      segments: previous ? [{ text, beat: 0 }] : storySegments(text, 3).map(text => ({ text, beat: nextBeat++ })),
+    };
+  });
+});
+const firstChoiceBeat = computed(() =>
+  1 + (openingParagraphs.value.at(-1)?.segments.at(-1)?.beat ?? 0) + Number(Boolean(comparisonNote.value)),
+);
+const lastChoiceBeat = computed(() => firstChoiceBeat.value + choices.value.length - 1);
+const openingPlaying = computed(() => openingBeat.value !== null && openingBeat.value < lastChoiceBeat.value);
+
+function openingVisible(beat: number) {
+  return openingBeat.value === null || openingBeat.value >= beat;
+}
+
+function openingClass(beat: number) {
+  return { 'story-beat--pending': !openingVisible(beat), 'story-beat--enter': beat > 0 && openingBeat.value === beat };
+}
+
+function stopOpening(beat: number | null = null) {
+  window.clearTimeout(openingTimer);
+  openingTimer = undefined;
+  if (openingSkip.value === document.activeElement) heading.value?.focus({ preventScroll: true });
+  openingBeat.value = beat;
+}
+
+function revealOpening(previousOutcome?: string) {
+  if (reducedMotion.matches || !choices.value.length) return;
+
+  openingBeat.value = 0;
+  const firstChoice = firstChoiceBeat.value;
+  const lastBeat = lastChoiceBeat.value;
+  const resultWait = previousOutcome ? outcomePause + outcomeInterval * (storySegments(previousOutcome).length - 1) : 0;
+  function advance(beat: number) {
+    if (beat === lastBeat) {
+      stopOpening(beat);
+      return;
+    }
+    openingBeat.value = beat;
+    openingTimer = window.setTimeout(() => advance(beat + 1), beat < firstChoice ? 420 : 300);
+  }
+  openingTimer = window.setTimeout(() => advance(1), resultWait + 350);
+}
+
+function handleReducedMotion(event: MediaQueryListEvent) {
+  if (event.matches) stopOpening();
+}
 
 const endings = computed(() => {
   const { steps } = route.value;
@@ -427,6 +488,7 @@ function restoreState(snapshot: Parameters<typeof restore>[0]) {
   const restored = restore(snapshot);
   if (restored) {
     outcomeReveal.value = undefined;
+    stopOpening();
     Object.assign(state, { ...restored, stage: restored.stage >= 0 ? restored.stage : state.stage });
     endingOpen.value = state.closed;
     stageDrawerOpen.value = state.closed;
@@ -466,12 +528,15 @@ onMounted(() => {
   }
   window.addEventListener('openai:set_globals', handleHostState);
   window.addEventListener('keydown', handleGlobalEscape);
+  reducedMotion.addEventListener('change', handleReducedMotion);
   if (inStory.value) heading.value?.focus({ preventScroll: true });
 });
 onUnmounted(() => {
   window.removeEventListener('openai:set_globals', handleHostState);
   window.removeEventListener('keydown', handleGlobalEscape);
   mediaQuery?.removeEventListener('change', handleMediaChange);
+  reducedMotion.removeEventListener('change', handleReducedMotion);
+  stopOpening();
   clearFlowMotion();
 });
 
@@ -519,8 +584,9 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: 
   }, 780);
 }
 
-function updateRoute(revealOutcome = false) {
-  outcomeReveal.value = revealOutcome && !canvasMapOpen.value ? Symbol() : undefined;
+function updateRoute(reveal?: 'opening' | 'choice') {
+  stopOpening();
+  outcomeReveal.value = reveal === 'choice' && !canvasMapOpen.value ? Symbol() : undefined;
   const currentKey = progressKey(state);
   const matching = state.savedRoutes.find(({ progress }) => progressKey(progress) === currentKey);
   if (matching) {
@@ -529,6 +595,7 @@ function updateRoute(revealOutcome = false) {
     state.savedRoutes = state.savedRoutes.filter(route => route.id !== matching.id);
     if (state.lastRouteId === matching.id) state.lastRouteId = state.savedRoutes.at(-1)?.id ?? null;
   }
+  if (reveal && !matching && !canvasMapOpen.value) revealOpening(reveal === 'choice' ? resultStep.value?.consequence : undefined);
   stageDrawerOpen.value = state.closed;
   recordsDrawerOpen.value = false;
   stepEvidenceOpen.value = false;
@@ -591,7 +658,7 @@ function startRoute(id: string | null, startId: string, pick?: number, keepJourn
   state.previousPacks = [];
   state.completed = completed;
   recordCanvasVisit(pick !== undefined);
-  updateRoute(pick !== undefined);
+  updateRoute(pick === undefined ? 'opening' : 'choice');
 }
 
 function followSuggestedScene(packId: string | null, sceneId: string, pick?: number) {
@@ -638,15 +705,16 @@ function choose(pick: number, event?: MouseEvent) {
   if (!canvasMapOpen.value) triggerFlow('forward', chosenLabel, event);
   state.path.push({ pick });
   recordCanvasVisit(true);
-  updateRoute(true);
+  updateRoute('choice');
 }
 
 function chooseByKey(event: KeyboardEvent) {
   if (canvasMapOpen.value) return;
   if (choices.value.length < 2 || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (!/^[1-9]$/.test(event.key)) return;
-  const choice = choices.value[Number(event.key) - 1];
-  if (!choice) return;
+  const index = Number(event.key) - 1;
+  const choice = choices.value[index];
+  if (!choice || !openingVisible(firstChoiceBeat.value + index)) return;
   event.preventDefault();
   choose(choice.pick);
 }
@@ -662,7 +730,7 @@ function continueExperience(event?: MouseEvent) {
   state.path = [{ jump: next.id }];
   state.alternateRoute = null;
   recordCanvasVisit();
-  updateRoute();
+  updateRoute('opening');
 }
 
 function back() {
@@ -873,7 +941,7 @@ function switchChoice(step: Step, index: number, pick: number) {
   beginComparison(step.id, index);
   state.path = path;
   recordCanvasVisit(true);
-  updateRoute(true);
+  updateRoute('choice');
 }
 
 function tryEndingChoice(step: Step, index: number, pick: number) {
@@ -1014,6 +1082,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
+            <button v-if="openingPlaying" ref="openingSkip" class="btn btn-ghost story-opening-skip" type="button"
+              @click="stopOpening()">直接看选项</button>
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
@@ -1034,10 +1104,16 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             </aside>
             <div class="story-body">
               <div v-if="context && !state.closed" class="story-narration" data-part="context">
-                <p v-for="(paragraph, index) in context.trim().split(/\n+/)" :key="index" class="story-prose"
-                  :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
+                <p v-for="(paragraph, index) in openingParagraphs" :key="index" class="story-prose"
+                  :data-part="paragraph.previous ? 'previous-outcome' : undefined">
+                  <span v-for="(segment, index) in paragraph.segments" :key="index"
+                    :class="openingClass(segment.beat)"
+                    :aria-hidden="!openingVisible(segment.beat) || undefined">{{ segment.text }}</span>
+                </p>
               </div>
-              <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
+              <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context"
+                :class="openingClass(firstChoiceBeat - 1)"
+                :aria-hidden="!openingVisible(firstChoiceBeat - 1) || undefined">{{ comparisonNote }}</p>
               <div
                 v-if="choices.length"
                 class="options story-options"
@@ -1047,6 +1123,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 @mouseleave="choiceHovering = false"
               >
                 <button v-if="choices.length === 1" class="btn story-next" type="button"
+                  :class="openingClass(firstChoiceBeat)" :inert="!openingVisible(firstChoiceBeat)"
                   @click="choose(choices[0].pick, $event)">
                   <span>
                     {{ choices[0].label }}
@@ -1056,7 +1133,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 </button>
                 <template v-else>
                   <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-                    :detail="choice.detail" :shortcut="index + 1" @click="choose(choice.pick, $event)" />
+                    :detail="choice.detail" :shortcut="index + 1" :class="openingClass(firstChoiceBeat + index)"
+                    :inert="!openingVisible(firstChoiceBeat + index)" @click="choose(choice.pick, $event)" />
                 </template>
               </div>
               <div v-if="nextPreview" class="story-continuation" data-part="continuation">

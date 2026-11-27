@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import { outcomeInterval, outcomePause, storySegments } from './storyText.ts';
 
 const props = defineProps<{ text: string; reveal?: symbol }>();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -8,13 +9,7 @@ const skipButton = ref<HTMLButtonElement>();
 const shown = ref<number | null>(null);
 let timer: number | undefined;
 
-const segments = computed(() => {
-  const sentences = props.text.match(/[^。！？!?；;…]*(?:[。！？!?；;…]+[」』”’）)]*|$)/gu)?.filter(Boolean) ?? [];
-  const parts = sentences.length === 1 && props.text.length > 24
-    ? props.text.split(/(?<=[，：])/u).filter(Boolean)
-    : sentences;
-  return parts.length > 4 ? [...parts.slice(0, 3), parts.slice(3).join('')] : parts;
-});
+const segments = computed(() => storySegments(props.text));
 const revealing = computed(() => shown.value !== null && shown.value < segments.value.length);
 
 function returnFocus() {
@@ -37,13 +32,13 @@ watch(() => props.reveal, reveal => {
   function showNext() {
     shown.value = ++count;
     if (count < segments.value.length) {
-      timer = window.setTimeout(showNext, 300);
+      timer = window.setTimeout(showNext, outcomeInterval);
     } else {
       timer = undefined;
       returnFocus();
     }
   }
-  timer = window.setTimeout(showNext, 250);
+  timer = window.setTimeout(showNext, outcomePause);
 }, { immediate: true });
 
 function handleMotionChange(event: MediaQueryListEvent) {
