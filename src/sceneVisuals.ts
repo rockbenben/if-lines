@@ -835,6 +835,201 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '一名开发者看着手机和电脑，桌上摊开了新平台的准备资料。',
     focalPoint: '50% 25%',
   },
+  twoHomes: {
+    file: 'twoHomes',
+    alt: '一名住户在深圳租住的小房间里，手里拿着两份住房开支资料。',
+    focalPoint: '50% 25%',
+  },
+  home: {
+    file: 'home',
+    alt: '一名下班后回到北京出租屋的男子坐在床边，手机放在手边。',
+    focalPoint: '45% 25%',
+  },
+  tryDailyFromZhangjiakou: {
+    file: 'tryDailyFromZhangjiakou',
+    alt: '一名男子和家人坐到桌边，正准备商量是否试一周每天往返。',
+    focalPoint: '50% 25%',
+  },
+  settle: {
+    file: 'settle',
+    alt: '家人坐在桌边商量住处，旁边放着孩子的书和未填写的住房资料。',
+    focalPoint: '51% 25%',
+  },
+  addFamilyTripsAfterMove: {
+    file: 'addFamilyTripsAfterMove',
+    alt: '父亲和孩子在家里看着日历，桌面留着一张示意出行路线的纸。',
+    focalPoint: '51% 25%',
+  },
+  weekly: {
+    file: 'weekly',
+    alt: '周末，一名男子坐在家里看返程资料，近处放着回程用的旅行包。',
+    focalPoint: '49% 25%',
+  },
+  moveReturnToMonday: {
+    file: 'moveReturnToMonday',
+    alt: '周日，男子还在家中，一只小旅行包留在座椅旁。',
+    focalPoint: '49% 25%',
+  },
+  daily: {
+    file: 'daily',
+    alt: '清晨，一对伴侣在车站入口旁停下，肩上带着各自的通勤包。',
+    focalPoint: '48% 25%',
+  },
+  buyCarAfterPublicTransit: {
+    file: 'buyCarAfterPublicTransit',
+    alt: '两个人把换乘路线资料放在桌上，正在商量以后同行的一段。',
+    focalPoint: '44% 25%',
+  },
+  weather: {
+    file: 'weather',
+    alt: '一名旅客在候车大厅看手机，窗外的寒冷天气让出行受阻。',
+    focalPoint: '50% 25%',
+  },
+  rail: {
+    file: 'rail',
+    alt: '通勤者在车站门口停下，手里拿着待重新核对的时刻资料。',
+    focalPoint: '45% 25%',
+  },
+  pickup: {
+    file: 'pickup',
+    alt: '下班后的通勤者站在地铁口外，手里拿着手机，路边有可停车的区域。',
+    focalPoint: '44% 25%',
+  },
+  workFromHomeAfterTyphoon: {
+    file: 'workFromHomeAfterTyphoon',
+    alt: '台风天，住户坐在窗边桌前，电脑还未打开，窗外下着雨。',
+    focalPoint: '45% 25%',
+  },
+  visits: {
+    file: 'visits',
+    alt: '下班后，一名男子在北京的工作桌前查看周末出行资料，手机仍放在旁边。',
+    focalPoint: '45% 25%',
+  },
+  distance: {
+    file: 'distance',
+    alt: '父亲和孩子坐在家里，面前是一张出行示意图，手机还没有拿起来。',
+    focalPoint: '50% 25%',
+  },
+  work: {
+    file: 'work',
+    alt: '一名通勤者站在办公室外，手里抱着一份岗位资料。',
+    focalPoint: '43% 25%',
+  },
+  waitForFridayRide: {
+    file: 'waitForFridayRide',
+    alt: '周五傍晚，一名下班的女子站在办公楼门口，望着尚未有车停靠的路边。',
+    focalPoint: '47% 25%',
+  },
+  buyCommuteCar: {
+    file: 'buyCommuteCar',
+    alt: '一对伴侣在出租屋里比较开车路线和家里的开支记录。',
+    focalPoint: '45% 25%',
+  },
+  negotiateCommute: {
+    file: 'negotiateCommute',
+    alt: '面试前，一名求职者在桌前对照地图，手边留着一张通勤开支草稿。',
+    focalPoint: '47% 25%',
+  },
+  delayCommuteMove: {
+    file: 'delayCommuteMove',
+    alt: '一名刚换工作的住户坐在原来的住处，望着桌上的租房和通勤资料。',
+    focalPoint: '48% 25%',
+  },
+  moveCloserToWork: {
+    file: 'moveCloserToWork',
+    alt: '下班后，一名住户坐在出租屋的桌边，通勤包放在手边。',
+    focalPoint: '51% 25%',
+  },
+  moveOutForRent: {
+    file: 'moveOutForRent',
+    alt: '两位住户在旧租房里看着下一处住处的资料，另一张纸摆着通勤路线。',
+    focalPoint: '48% 25%',
+  },
+  commuteKeepOrMove: {
+    file: 'commuteKeepOrMove',
+    alt: '住在合租房的一名上班族坐在门边，手里是准备重新查看的通勤资料。',
+    focalPoint: '45% 25%',
+  },
+  moveAgainWithNewJob: {
+    file: 'moveAgainWithNewJob',
+    alt: '换工作后，住户在新岗位资料旁摆开几份看房材料。',
+    focalPoint: '51% 25%',
+  },
+  commuteAfterJobChange: {
+    file: 'commuteAfterJobChange',
+    alt: '一名上班族在租屋里看着手边两份路线资料，准备重算上班路。',
+    focalPoint: '49% 25%',
+  },
+  rebuildEastCommute: {
+    file: 'rebuildEastCommute',
+    alt: '清晨，通勤者站在路边的单车旁，还没骑车去接地铁。',
+    focalPoint: '47% 25%',
+  },
+  shareSongjiangCar: {
+    file: 'shareSongjiangCar',
+    alt: '一对伴侣走到楼下，身旁停着一辆车，街道通向远处的站口。',
+    focalPoint: '48% 25%',
+  },
+  takeNextJobNearJingan: {
+    file: 'takeNextJobNearJingan',
+    alt: '住在松江的求职者在家里看新岗位的资料，手边有旧的通勤路线笔记。',
+    focalPoint: '48% 25%',
+  },
+  buyInSongjiangAndReturnOnWeekends: {
+    file: 'buyInSongjiangAndReturnOnWeekends',
+    alt: '两位家长在租屋里比较住处和孩子上学的安排，桌上摊着户型资料。',
+    focalPoint: '49% 25%',
+  },
+  liveWithSpouseInJinshan: {
+    file: 'liveWithSpouseInJinshan',
+    alt: '两位伴侣站在金山的家门口，准备商量以后每天从哪里去上班。',
+    focalPoint: '49% 25%',
+  },
+  rerouteAfterSijingClosure: {
+    file: 'rerouteAfterSijingClosure',
+    alt: '冰冷的早晨，一名通勤者在家中看手机，车钥匙还放在桌上。',
+    focalPoint: '50% 25%',
+  },
+  boardLineTwoAtXujing: {
+    file: 'boardLineTwoAtXujing',
+    alt: '一名通勤者拎着包，停在地铁入口的台阶前。',
+    focalPoint: '50% 25%',
+  },
+  driveAfterDongjingWait: {
+    file: 'driveAfterDongjingWait',
+    alt: '一名通勤者站在家门口，手里拿着手机和车钥匙。',
+    focalPoint: '50% 25%',
+  },
+  walkFromCloserRoom: {
+    file: 'walkFromCloserRoom',
+    alt: '下班时，一名上班族站在公司外的人行道旁，公交站在前方。',
+    focalPoint: '50% 25%',
+  },
+  findHomeForBoth: {
+    file: 'findHomeForBoth',
+    alt: '两个人在现住处看一张平面图，手边还有各自的通勤包。',
+    focalPoint: '50% 25%',
+  },
+  busAfterFootPain: {
+    file: 'busAfterFootPain',
+    alt: '一名通勤者站在社区路口的候车处，望向熟悉的步行路线。',
+    focalPoint: '50% 25%',
+  },
+  getPickedUpAfterOvertime: {
+    file: 'getPickedUpAfterOvertime',
+    alt: '加班到夜里，一名上班族在楼下等伴侣过来，手机拿在手中。',
+    focalPoint: '50% 25%',
+  },
+  family: {
+    file: 'family',
+    alt: '一名家人坐在桌边，面前放着联系家人用的手机和孩子的书。',
+    focalPoint: '50% 25%',
+  },
+  studyLanguageWhileCaring: {
+    file: 'studyLanguageWhileCaring',
+    alt: '照护结束后的晚上，一名家人在家中翻语言资料，旁边放着电脑。',
+    focalPoint: '50% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
