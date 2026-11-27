@@ -270,6 +270,106 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '家人站在旧房间里的柜子旁，望着仍放在原处的盒子和物件。',
     focalPoint: '47% 25%',
   },
+  marriage: {
+    file: 'marriage',
+    alt: '两个人靠在家中桌旁，面前摆着尚未收好的登记材料和一张请柬样卡。',
+    focalPoint: '52% 25%',
+  },
+  afterCeremony: {
+    file: 'afterCeremony',
+    alt: '仪式过后，两个人坐在家里，桌前放着婚礼用过的一小束花。',
+    focalPoint: '50% 25%',
+  },
+  ceremony: {
+    file: 'ceremony',
+    alt: '一对伴侣翻看桌上的记录本和红色登记证，商量还要不要办仪式。',
+    focalPoint: '54% 25%',
+  },
+  extraWeddingCost: {
+    file: 'extraWeddingCost',
+    alt: '一名男子接着电话，桌上摊开手写的婚事开支记录。',
+    focalPoint: '52% 25%',
+  },
+  leaveAfterWedding: {
+    file: 'leaveAfterWedding',
+    alt: '一名男子坐在家里看着桌上的手机和待处理的工作资料。',
+    focalPoint: '50% 25%',
+  },
+  returnFromLeave: {
+    file: 'returnFromLeave',
+    alt: '一名返岗的员工坐在办公桌边，手边是装着吸奶用品的小包。',
+    focalPoint: '56% 25%',
+  },
+  pregnantCommute: {
+    file: 'pregnantCommute',
+    alt: '一位通勤者坐在车厢里，手搭在包上，望着早晨的窗外。',
+    focalPoint: '46% 25%',
+  },
+  hideQuit: {
+    file: 'hideQuit',
+    alt: '离职后仍住出租屋的女子坐在窗边，手机放在手边。',
+    focalPoint: '49% 25%',
+  },
+  parenthood: {
+    file: 'parenthood',
+    alt: '伴侣两人坐在餐桌边，面前是两只杯子和一本合起的本子。',
+    focalPoint: '49% 25%',
+  },
+  unexpectedBaby: {
+    file: 'unexpectedBaby',
+    alt: '一名女子坐在家里，手机和一支试纸放在手边。',
+    focalPoint: '56% 25%',
+  },
+  reconnect: {
+    file: 'reconnect',
+    alt: '多年未联络的人翻看旧寝室合照，手机还放在旁边。',
+    focalPoint: '58% 25%',
+  },
+  reconnectAfterReply: {
+    file: 'reconnectAfterReply',
+    alt: '一名年轻人握着手机，窗边桌上放着耳机。',
+    focalPoint: '52% 25%',
+  },
+  firstHoliday: {
+    file: 'firstHoliday',
+    alt: '两个人坐在家中桌边，桌上有围巾和旅行袋，墙上挂着日历。',
+    focalPoint: '50% 25%',
+  },
+  holiday: {
+    file: 'holiday',
+    alt: '春节前，两人把手机、日历和纸张放在餐桌上，核对彼此的时间。',
+    focalPoint: '50% 25%',
+  },
+  limitFamilySupport: {
+    file: 'limitFamilySupport',
+    alt: '家人坐在老屋的桌边，抬头看向墙顶的水渍。',
+    focalPoint: '42% 25%',
+  },
+  routeFamilyRequests: {
+    file: 'routeFamilyRequests',
+    alt: '一对伴侣坐在家中桌旁，手边的手机还没有拨号。',
+    focalPoint: '53% 25%',
+  },
+  acceptPartnerSalary: {
+    file: 'acceptPartnerSalary',
+    alt: '两个人坐在小桌边，其中一人的工资卡还拿在自己手里。',
+    focalPoint: '50% 25%',
+  },
+  splitHouseholdCosts: {
+    file: 'splitHouseholdCosts',
+    alt: '两个人看着桌上摊开的家庭账本和几张单据，手边分别放着卡。',
+    focalPoint: '50% 25%',
+  },
+  mortgage: {
+    file: 'mortgage',
+    alt: '一名住户坐在桌前看房贷资料，顺着门口能看到空次卧。',
+    focalPoint: '50% 25%',
+  },
+  meetSpareRoomTenant: {
+    file: 'meetSpareRoomTenant',
+    alt: '住户坐在电脑旁，面朝自家客厅和厨房。',
+    focalPoint: '50% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
