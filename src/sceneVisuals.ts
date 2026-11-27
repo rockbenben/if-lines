@@ -25,6 +25,21 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '放下行李后，新生和哥哥在两栋宿舍楼之间的岔路口停下。',
     focalPoint: 'center 24%',
   },
+  campusParcelOfficeClosed: {
+    file: 'campusParcelOfficeClosed',
+    alt: '天色已暗，新生拉着行李箱，站在已经关门的校园快递点外。',
+    focalPoint: '38% 25%',
+  },
+  campusCheckInWithVolunteers: {
+    file: 'campusCheckInWithVolunteers',
+    alt: '新生带着行李来到体育馆内的报到桌前，一位志愿者正在等候。',
+    focalPoint: '76% 30%',
+  },
+  campusFirstMeal: {
+    file: 'campusFirstMeal',
+    alt: '新生站在宿舍门边，望向走廊里正准备结伴出门的同学。',
+    focalPoint: '80% 27%',
+  },
   uninstallCollegeGames: {
     file: 'uninstallCollegeGames',
     alt: '宿舍窗外天已黑，一名学生坐在电脑前，桌上放着手机和课本。',
