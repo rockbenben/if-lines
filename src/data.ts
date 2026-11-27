@@ -1565,7 +1565,7 @@ export const experiencePacks: Record<string, Pack> = {
       ['collegeChange', '转系、重修，还是和家里谈退学', '有人还赶得上转系，有人得先处理挂科和学籍。'],
       ['stayAfterTransfer', '被调剂后，转专业资格不够', '必修课有没学过的化学，先留原系读，再面对是否退学。'],
       ['prepareRetakes', '补考没解决所有挂科', '一位学生逐门重修，最后一门机试没考好，带着做题记录去找老师。'],
-      ['delayCourse', '课表挤不开，大三有一门课想往后留', '大三的课已经排满，还有一门专业课没修。']
+      ['delayCourse', '大三还有一门专业课没修', '她考虑把这门课留到大四再上。']
     ],
     related: ['campusTime', 'school']
   },

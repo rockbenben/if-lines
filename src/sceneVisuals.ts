@@ -1205,6 +1205,91 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '一名看房者站在空次卧的窗边，窗外有一半视野被对面墙遮住。',
     focalPoint: '54% 25%',
   },
+  collegeChange: {
+    file: 'collegeChange',
+    alt: '一名大学生坐在宿舍窗边，手里拿着手机，桌上放着课程资料。',
+    focalPoint: '40% 25%',
+  },
+  delayCourse: {
+    file: 'delayCourse',
+    alt: '选课时，一名大学生在书桌前对照课程资料和纸面计划。',
+    focalPoint: '50% 25%',
+  },
+  askAboutDiscontinuedCourse: {
+    file: 'askAboutDiscontinuedCourse',
+    alt: '一名大学生拿着课程资料等在教务办公室外。',
+    focalPoint: '46% 25%',
+  },
+  stayAfterTransfer: {
+    file: 'stayAfterTransfer',
+    alt: '一名大学生坐在空教室的桌前，摊开必修化学教材。',
+    focalPoint: '48% 25%',
+  },
+  retakeAfterTransfer: {
+    file: 'retakeAfterTransfer',
+    alt: '一家人在桌边翻看学校资料，准备商量要不要退学复读。',
+    focalPoint: '48% 25%',
+  },
+  reviewBiology: {
+    file: 'reviewBiology',
+    alt: '复读时，一名学生一边翻看生物教辅，一边在笔记本上抄写。',
+    focalPoint: '48% 25%',
+  },
+  prepareRetakes: {
+    file: 'prepareRetakes',
+    alt: '一名大学生在宿舍桌前翻开室友借出的复习资料。',
+    focalPoint: '50% 25%',
+  },
+  explainRetake: {
+    file: 'explainRetake',
+    alt: '一名学生带着笔记坐到老师对面，准备说明机试时的解题思路。',
+    focalPoint: '45% 25%',
+  },
+  handInPhysicsWork: {
+    file: 'handInPhysicsWork',
+    alt: '期末前，一名重修物理的学生带着作业来到老师办公室门外。',
+    focalPoint: '50% 25%',
+  },
+  askForPhysicsPaper: {
+    file: 'askForPhysicsPaper',
+    alt: '暑假，一名学生独自来到物理学院的走廊，想再找老师问问试卷。',
+    focalPoint: '47% 25%',
+  },
+  sitLinearAlgebraExams: {
+    file: 'sitLinearAlgebraExams',
+    alt: '一名线性代数重修考生坐在考场里，笔和空白草稿纸放在桌面。',
+    focalPoint: '50% 25%',
+  },
+  undercut: {
+    file: 'undercut',
+    alt: '夏天，一名学生坐在理发椅上，把长发提起来看镜中的样子。',
+    focalPoint: '76% 25%',
+  },
+  courseRefund: {
+    file: 'courseRefund',
+    alt: '一名学员把课程和分期材料放在桌上，正准备联系机构。',
+    focalPoint: '50% 25%',
+  },
+  acceptAgencyJobAfterChildcare: {
+    file: 'acceptAgencyJobAfterChildcare',
+    alt: '重新求职的家长坐在桌前，手边是录用资料和孩子的画。',
+    focalPoint: '50% 25%',
+  },
+  dividePayForDebt: {
+    file: 'dividePayForDebt',
+    alt: '一名住户坐在桌前，把生活费和还款资料分开放。',
+    focalPoint: '50% 25%',
+  },
+  closeSpendingAccounts: {
+    file: 'closeSpendingAccounts',
+    alt: '一名持卡人把常用的信用卡放在账本旁，正准备处理账户。',
+    focalPoint: '50% 25%',
+  },
+  leaveDiscountedBagInFavorites: {
+    file: 'leaveDiscountedBagInFavorites',
+    alt: '一名住户坐在桌前，看着手机里的二手包照片，账本放在旁边。',
+    focalPoint: '55% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
