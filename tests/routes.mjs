@@ -4,6 +4,7 @@ import { entries, nextExperience, packIdsForExperience } from '../src/directory.
 import { afterEndScene, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore } from '../src/storage.ts';
 import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
+import remainingRoutes from './fixtures/remaining-routes.json' with { type: 'json' };
 
 const directory = new Set(entries.map(({ id }) => id));
 assert.equal(directory.size, entries.length);
@@ -84,7 +85,7 @@ for (const id of directory) walk([{ jump: id }]);
 const baseline = { packs: packs.length, starts: starts.length, packScenes: packScenes.size,
   directory: directory.size, endings, prefixes };
 assert.deepEqual(baseline, { packs: 33, starts: 92, packScenes: 236,
-  directory: 294, endings: 535, prefixes: 1185 });
+  directory: 297, endings: 538, prefixes: 1191 });
 
 for (const [id, person, later = null] of [
   ['takeKitten', 'kittenFoster'],
@@ -218,6 +219,9 @@ assert.deepEqual(nextExperience(fromDorm, ['campus'], new Set(['askCampusDirecti
 for (const [id, pick, continuation] of [
   ['work', 1, 'visits'],
   ['relistGame', 0, 'publishNextGameAlone'],
+  ['releaseSeveredSteel', 0, 'reusePrototypeForEchoPointNova'],
+  ['applyForDoctorateAfterPractice', 0, 'navigateCampusAfterDoctoralAdmission'],
+  ['jobAfterRetakeExam', 0, 'weighOffersAfterRetakeExam'],
   ['publishNextGameAlone', 0, 'maintainGameAfterSale'],
   ['leaveCollege', 0, 'planHighSchoolReentry'],
   ['accessibleGradExam', 0, 'listenToResearchPapers'],
@@ -261,23 +265,15 @@ for (const [id, pick, continuation] of [
 for (const [id, pick, pack, chapter, chapterPack] of [
   ['examReturn', 0, 'learning', 'planHighSchoolReentry', 'chooseMajor'],
   ['examReturn', 1, 'learning', 'planHighSchoolReentry', 'chooseMajor'],
-  ['retrieveNovel', 1, 'schoolLife', 'examReturn', 'learning'],
-  ['studyForNovel', 0, 'schoolLife', 'examReturn', 'learning'],
   ['mortgage', 0, 'household', 'twoHomes', 'commute'],
   ['pickupSchool', 1, 'pickup', 'renewAfterschoolCare', null],
   ['schoolSchedule', 0, 'pickup', 'waitAtSchoolGate', null],
   ['debt', 1, 'debt', 'dividePayForDebt', null],
   ['flexShift', 0, 'pickup', 'careWork', 'pickup'],
-  ['seekMoreInterpretingSupport', 0, 'access', 'readHandout', 'access'],
-  ['hireAfterRestartingBusiness', 0, 'debt', 'publish', null],
   ['studyBetweenChildcare', 0, 'pickup', 'interviewAfterChildcare', 'childcare'],
-  ['stayInSharedRoom', 0, 'renting', 'commuteKeepOrMove', 'moveForCommute'],
-  ['meetSpareRoomTenant', 0, 'household', 'rentRoom', 'renting'],
   ['changeSpendingAfterCardDebt', 0, 'debt', 'closeSpendingAccounts', null],
   ['studyLanguageWhileCaring', 0, 'commute', 'jobWithCareTime', 'care'],
   ['waitAtSchoolGate', 0, null, 'renewAfterschoolCare', null],
-  ['renewAfterschoolCare', 0, null, 'schoolMeal', 'schoolLife'],
-  ['graduateWork', 0, 'chooseMajor', 'startWorkAfterOffer', 'jobGap'],
 ]) {
   assert.equal(afterEndScene(id, pick), null);
   const currentPacks = packIdsForExperience(pack, id);
@@ -380,6 +376,49 @@ for (const [pack, start, choices, previousEnd, previousPick] of formerMultiStepF
 }
 assert.deepEqual(reviewedMultiStep, { samePerson: 11, sameQuestion: 1, stop: 94 });
 console.log('Multi-step routes verified', reviewedMultiStep);
+
+// Directory routes outside the first two reviews, captured before this pass at 766b3ef.
+const recordedFollowups = new Map([
+  ['jobAfterRetakeExam:0', 'weighOffersAfterRetakeExam'],
+  ['applyForDoctorateAfterPractice:0', 'navigateCampusAfterDoctoralAdmission'],
+  ['releaseSeveredSteel:0', 'reusePrototypeForEchoPointNova'],
+]);
+const removedDetours = new Set([
+  'renewAfterschoolCare:0', 'schoolMeal:0', 'schoolMeal:1', 'graduateWork:0',
+  'planMakeupStudyAfterSigning:0', 'stayInSharedRoom:0', 'rentAgainAfterLandlordSells:0',
+  'meetSpareRoomTenant:0', 'shareHomeAfterHospital:0', 'recordChildsCodingLesson:0',
+  'seekMoreInterpretingSupport:0', 'hireAfterRestartingBusiness:0', 'studyForNovel:0', 'retrieveNovel:1',
+]);
+const remainingReview = { samePersonAdded: 0, continuationKept: 0, stop: 0, detourRemoved: 0 };
+for (const [opening, choices, id, pick, previous] of remainingRoutes) {
+  const path = restorePath([{ jump: opening }, ...choices.map(pick => ({ pick }))]);
+  const route = locate(path);
+  const ending = route.steps.at(-1);
+  const key = `${id}:${pick}`;
+  assert.equal(route.id, null, key);
+  assert.equal(route.steps.length, choices.length, key);
+  assert.deepEqual([ending.id, ending.pick], [id, pick], key);
+  const played = new Set(route.steps.map(step => step.id));
+  const next = nextExperience(ending, packIdsForExperience(null, opening), played);
+  const followup = recordedFollowups.get(key);
+  if (followup) {
+    assert.equal(next?.id, followup, key);
+    assert.equal(scenes[followup].who, ending.who, key);
+    const finished = locate([{ jump: followup }, { pick: 0 }]);
+    assert.equal(finished.id, null, key);
+    assert.ok(finished.steps[0].consequence);
+    remainingReview.samePersonAdded++;
+  } else if (removedDetours.has(key)) {
+    assert.ok(previous, key);
+    assert.equal(next, null, key);
+    remainingReview.detourRemoved++;
+  } else {
+    assert.equal(next?.id ?? null, previous, key);
+    remainingReview[previous ? 'continuationKept' : 'stop']++;
+  }
+}
+assert.deepEqual(remainingReview, { samePersonAdded: 9, continuationKept: 83, stop: 32, detourRemoved: 16 });
+console.log('Remaining routes verified', remainingReview);
 
 const savedStation = { version: 3, pack: 'campus', path: [start, { pick: 0 }] };
 assert.deepEqual(restore({ privateContent: savedStation }).path, [start, { pick: 0 }, { pick: 0 }]);

@@ -46,7 +46,7 @@
     "countyExam": ["返乡 · 在县城继续备考的受访者", "https://m.thepaper.cn/newsDetail_forward_32281208", "你经历过一次失败，后来在家乡上班。收入比在北京时少，先削减一部分爱好开支。"],
     "ruralVideo": ["返乡 · 拍老房改造的受访者", "https://m.thepaper.cn/newsDetail_forward_32281208", "对方试拍老房改造，实际接了商单。一单需要刷墙三天、剪片一天，到手不到千元，回访时仍在考虑以后是否重返职场。"],
     "declinePub": ["游戏收到发行邀约 · 拒签", "https://www.wanuxi.com/【独家】《咩咩启示录》开发者专访：重要的是让/", "手头缺钱，但你没有接受这份条款。原访未讲这个项目之后是否发售。"],
-    "acceptPub": ["游戏收到发行邀约 · 签约", "https://www.pcgamer.com/games/fps/i-consider-it-a-millennial-shooter-the-fps-dev-making-hit-shooters-by-leaning-into-2007-core/", "他签约后改为全职开发，次年推出了作品，受访时说收入足以继续做游戏。"],
+    "acceptPub": ["游戏收到发行邀约 · 签约", "https://www.pcgamer.com/games/fps/i-consider-it-a-millennial-shooter-the-fps-dev-making-hit-shooters-by-leaning-into-2007-core/", "他签约后改为全职开发，次年推出了作品，受访时说收入足以继续做游戏。", [["《Echo Point Nova》发售页面", "https://store.steampowered.com/app/1836730/Echo_Point_Nova/"]]],
     "publisherTeam": ["发游戏时 · 请发行商", "https://www.pcgamer.com/gaming-industry/days-after-launching-their-first-indie-game-everyone-responsible-for-publishing-it-was-laid-off-we-had-a-slack-channel-with-everyone-in-it-and-then-you-see-them-leaving-one-by-one/", "游戏发售后原发行团队遭裁撤。团队手里还有 Steam 后台，之后的大更新由原发行班底另组的团队协助。"],
     "carBreak": ["返岗后没有母婴室 · 去车里", "https://m.thepaper.cn/newsDetail_forward_23206564", "工具放在自己的车上，到了需要的时间再往返停车处。"],
     "meetingBreak": ["返岗后没有母婴室 · 借会议室", "https://m.thepaper.cn/newsDetail_forward_23206564", "平时用过卫生间，会议室难得空出来，你终于可以坐下来。"],
@@ -54,7 +54,7 @@
     "loanStudent": ["大学 · 去信用社办学费贷款的学生", "https://www.zhihu.com/en/answer/927852152", "他带着贷款合同自己报到，除夕也留在学校打工。到大三开学，他用攒下的钱交了学费。"],
     "blindStudent": ["求学 · 从特校考到青岛的学生", "https://www.ndpf.org.cn/rwc/202311/t20231113_793610.html", "这名学生从宁夏去青岛继续念书，后来上了大学。有些课件要回寝室转成可读格式，读不出来的内容请同学帮忙口述。高数考了九十七分。", [["两位博士室友的访谈", "https://www.whut.edu.cn/xxdt/202605/t20260522_1400198.shtm"], ["和室友录第一条视频的报道", "https://www.thepaper.cn/newsDetail_forward_29074543?commTag=true"]]],
     "signStudent": ["大学 · 申请手语支持的学生", "https://huacheng.gz-cmc.com/pages/2025/08/30/9d9a819094d24b27ba6fc122c8ff380f.html", "他开学第二天提出申请，后来跑回澳门递材料和面谈，获得专用于翻译的捐赠，结清前期费用。专业课增多后，服务时间仍不够用。"],
-    "signGrad": ["考研 · 边工作边备考的视障考生", "https://www.tsinghua.edu.cn/info/1182/112733.htm", "从地铁上背英语，到准备可读的模拟卷，他一边工作一边备考。最后在独立考场用盲文和电子卷参加了考试。", [["读研后的文献阅读", "https://www.tsinghua.edu.cn/info/1182/112576.htm"], ["硕士毕业后申请博士的报道", "https://www.tsinghua.edu.cn/info/1182/127401.htm"]]],
+    "signGrad": ["考研 · 边工作边备考的视障考生", "https://www.tsinghua.edu.cn/info/1182/112733.htm", "从地铁上背英语，到准备可读的模拟卷，他一边工作一边备考。最后在独立考场用盲文和电子卷参加了考试。", [["读研后的文献阅读", "https://www.tsinghua.edu.cn/info/1182/112576.htm"], ["硕士毕业后申请博士的报道", "https://www.tsinghua.edu.cn/info/1182/127401.htm"], ["央视对博士新学期的采访", "https://kandian.sina.cn/article_2810373291_a782e4ab01902xvvm.html?from=edu"]]],
     "hair": ["初中 · 把头发里层剪短的答主", "https://www.zhihu.com/en/answer/1967961601", "她后来发现班上一位同学也这么剪，两个人掀起头发给对方看。"],
     "layoff": ["工作 · 两次遇到裁员的自述者", "https://www.lifeweek.com.cn/h5/article/detail.do?artId=205778", "第一次拿补偿离开，朋友介绍她去了另一家公司。第二次被裁后，她回乡住了十天，陪母亲看病，再找工作。考察瑜伽教学后，她暂时把瑜伽留作爱好。"],
     "modelBusiness": ["工作 · 去外地做模特、后来创业的人", "https://m.21jingji.com/article/20211021/6d43c4ef4eb6644a2b62223ea87e43b1.html", "她十八岁到北京，后来获得赴巴黎工作的机会。生育后等孩子能上托班才启动品牌，重新学面料、供应链和零售。", [["创业当事人演讲", "https://www.msweekly.com/show.html?id=26525"]]],
@@ -160,7 +160,6 @@
       "text": "美妆公司的工作合同已经签了。大阪有学校教你想学的妆造，要把它排进工作后的日程吗？另一位毕业生在拿到工作机会后，把原先的考研计划往后放了。",
       "chapterOpening": "第一份工作已经有了。有人还想把额外的学习排进日程，也有人决定先在岗位上练。",
       "closingTitle": "签约以后的打算",
-      "nextChapter": { "0": "startWorkAfterOffer" },
       "passages": { "0": "看「临近毕业找到新方向」一节末尾，签工作合同后谈到短视频收入和准备去大阪学妆造的段落", "1": "看潮新闻「四轮面试改变考研想法」一节，从考研优先、接受录用到实际入职" },
       "choices": [
         ["计划边工作，边去大阪学妆造", null, "你把大阪的日本 MODE 学园定为目标，也打算继续做自己的短视频。"],
@@ -193,7 +192,6 @@
       "title": "本来只想住一阵，还和室友继续合住吗？",
       "text": "床上两条被子中间隔着一只长条玩偶。刚辞职时，你们只打算在这间主卧过渡一下。\n住了一阵，两个人各出一千五，还能用房间自己的卫生间。这个预算到了上海郊区也许够租单间，离地铁多远就不一定了。",
       "closingTitle": "从过渡住到半年多",
-      "nextChapter": { "0": "commuteKeepOrMove" },
       "passages": { "0": "看「租房的尽头，是同屋又同床」开头，春节前暂时合住、两人分摊费用及后来住了半年多的段落" },
       "choices": [
         ["和现在的室友继续合住", null, "本来打算过渡一下，后来你们在这里合住了半年多。你会主动收拾布置房间，室友也主动分摊费用。"]
@@ -215,7 +213,6 @@
       "title": "房东决定卖房，下一间房要先看什么？",
       "text": "房东决定把房子卖掉。这次找房，你先在朋友圈说明自己想要采光好的大房间，还得有张宽敞的书桌。\n能看得上的房子找到了东五环，是个从客厅隔出来的房间。窗边日光足，拉上窗帘还能隔出小阳台。",
       "closingTitle": "东五环的新住处",
-      "nextChapter": { "0": "moveAgainWithNewJob" },
       "passages": { "0": "看《五年租房记》第三节末尾房东卖房，以及第四节开头列出找房要求、租下东五环房间的段落" },
       "choices": [
         ["租下东五环这间采光好的房", null, "加上服务费，每月四千元。房间比在房东家时大了一倍，你终于能在屋里铺开瑜伽垫。"]
@@ -281,7 +278,6 @@
       "title": "自己还住在主卧，出租次卧时怎么挑室友？",
       "text": "杭州，地铁翁梅站附近。每个月要还将近八千元房贷，收入又不如买房时稳定。你把次卧挂了出去。\n你平时在家办公，租客搬进来后，你们每天都要共用客厅和厨房。",
       "closingTitle": "第一年的房租",
-      "nextChapter": { "0": "rentRoom" },
       "passages": { "0": "看潮新闻报道「既能收租，又能交朋友」，室友要求、见面沟通，以及第一年的租金" },
       "choices": [
         ["写清同住要求，先当面聊过再租", null, "你只租给不养宠物、不带男友回来的女性。到第二年四月，这一年次卧共租出一万八千九百元，摊到每月能补一千五百七十五元房贷。"]
@@ -448,7 +444,6 @@
       "title": "三个孩子常在一起，要不要一起租房？",
       "text": "三个孩子原本就常在家里打地铺。后来女儿住院，家人受疫情影响没法来南京，你的合伙人每天来看望，还帮你找医生。\n孩子出院以后，她提议，干脆两家搬到一起。",
       "closingTitle": "五个人的三室一厅",
-      "nextChapter": { "0": "separateChildcare" },
       "passages": { "0": "看《离婚搭子》中孩子住院时合伙人帮忙、出院后提议同住，以及合租三室一厅的段落" },
       "choices": [
         ["两家一起租一套三室一厅", null, "你们带着三个孩子搬进一套一百二十平方米的房子，能互相照应，也能分摊房租。"]
@@ -470,7 +465,6 @@
       "title": "儿子能独立做完编程练习了，要让他试着教别人吗？",
       "text": "儿子上了小学二年级。暑假里，他把平板上的编程练习重新做了一遍，已经能独立过关。\n你想让他试试把解题过程讲给别人听。家里的拍摄和剪辑，你可以帮忙。",
       "closingTitle": "第一支编程教学视频",
-      "nextChapter": { "0": "takeInPartnersChildren" },
       "passages": { "0": "看「孩子上二年级后录编程视频的采访」，暑假重做关卡、父亲提议录课及发布第一支教学视频的段落" },
       "choices": [
         ["提议录一期视频，让他自己讲怎么过关", null, "暑假里，他把第一支编程教学视频发到 B 站。录视频时，他会自己停下来解释难题，比平时更专注。"]
@@ -577,9 +571,20 @@
       "title": "签约以后，怎么把试玩版推进到正式发售？",
       "text": "发行合约签下来了，这个项目已经成了全职工作。下一步是把手上的试玩版本推进到正式发售。",
       "closingTitle": "正式上线以后",
+      "afterEnd": { "0": "reusePrototypeForEchoPointNova" },
       "passages": { "0": "看 PC Gamer 访谈中开发者回顾《Severed Steel》在 2021 年发售及此后能够继续全职开发的段落" },
       "choices": [
         ["继续全职做完《Severed Steel》，把游戏发出去", null, "《Severed Steel》在 2021 年上线。它的成绩足以让你继续靠做游戏维持生活。"]
+      ]
+    },
+    "reusePrototypeForEchoPointNova": {
+      "who": "acceptPub",
+      "title": "首作发售后，新原型的规模还要做这么大吗？",
+      "text": "发售《Severed Steel》后，你试着做一个开放世界角色扮演游戏。地形已经能生成，也有人物能在里面活动，但待办清单长得让你怀疑自己能不能做完。",
+      "ending": "Matt Larrabee 用开放世界原型做出了《Echo Point Nova》，并在 2024 年正式发售。",
+      "passages": { "0": "看 PC Gamer 访谈中当事人讲首作上线后重试开放世界 RPG、改做射击游戏和保留联机功能的段落" },
+      "choices": [
+        ["沿用原型的地形，改做开放世界射击游戏", null, "你继续用已经写好的开放世界技术，把项目改成了自己熟悉的射击游戏，也保留了试做的联机功能。《Echo Point Nova》后来在 2024 年发售。"]
       ]
     },
     "launchGame": {
@@ -946,7 +951,6 @@
       "title": "翻译费有了，专业课还是排不满怎么办？",
       "text": "澳门筹到的一次性捐赠已经付清前期的手语翻译费。按眼下的选课数量，这笔钱还能撑一阵。\n专业课越来越多，现有的翻译支持仍排不到每一门课。",
       "closingTitle": "翻译还缺一段",
-      "nextChapter": { "0": "readHandout" },
       "passages": { "0": "看广州日报采访中一次性捐赠到账、仍不足以覆盖全部专业课，以及后来继续争取资助的段落" },
       "choices": [
         ["继续找资助，补上更多专业课的翻译", null, "你仍在找其他资助。到接受采访时，能拿到的支持还是来自澳门。"]
@@ -985,10 +989,20 @@
       "title": "硕士毕业做了助盲培训，还要申请博士吗？",
       "text": "硕士毕业后，你进了公益机构做助盲培训，也去中学教选修课。读研时学到的研究方法，让你想把无障碍服务里遇到的问题再弄清楚一点。\n要是再报清华，这一次博士笔试要在计算机上答。",
       "closingTitle": "又一封录取通知书",
-      "nextChapter": { "0": "coverPhd" },
+      "afterEnd": { "0": "navigateCampusAfterDoctoralAdmission" },
       "passages": { "0": "看「硕士毕业后申请博士的报道」，助盲培训、向清华提交博士申请及计算机独立考场的段落" },
       "choices": [
         ["提交博士申请，用计算机参加笔试", null, "学校再次安排独立考场。2026 年，你收到了清华大学的博士录取通知书。"]
+      ]
+    },
+    "navigateCampusAfterDoctoralAdmission": {
+      "who": "signGrad",
+      "title": "博士开学，父亲要一起来陪读吗？",
+      "text": "硕士时你没有住校，这次想试试。学校考虑到你在校园里走动有困难，提出可以让父亲陪护。开学以后，连去食堂也得熟悉路线。",
+      "ending": "梁江波入学后选择自己熟悉校园，开始在清华大学攻读社会学博士。",
+      "passages": { "0": "看央视《梁江波，又一次圆梦清华》里报到后自己去食堂、拒绝让父亲陪护的采访" },
+      "choices": [
+        ["谢绝父亲陪护，自己慢慢熟悉校园", null, "你住进了学校。宿舍楼的电梯很快加上了盲文按钮和语音播报。一个人去食堂仍很费劲，能自己吃上饭让你很有成就感。"]
       ]
     },
     "coverPhd": {
@@ -1697,7 +1711,6 @@
       "title": "重新开公司，这回要招人吗？",
       "text": "你重新开了公司，这回投入得更谨慎。你跑市场，合伙人做技术。现在要定的是，公司要不要招人，工资怎么开。",
       "closingTitle": "新公司开张四个月",
-      "nextChapter": { "0": "publish" },
       "passages": { "0": "看同一回答的 2024 年 11 月更新，重新创业、招收两名应届生及运营四个月的情况" },
       "choices": [
         ["招两名应届生，开底薪加绩效", null, "两人的底薪各是七千，有绩效和五险一金。到你写下这段经历时，公司开了四个月，已收回投入。"]
@@ -1726,7 +1739,6 @@
       "who": "bookStudy",
       "title": "班主任开了条件，这一个月怎么安排？",
       "text": "书是借来的，还要还给别人。数学月考只剩一个月，班主任说达到他给的分数才还书。",
-      "nextChapter": { "0": "examReturn" },
       "choices": [
         ["把时间集中给数学复习", null, "一个月里你花了很多时间学数学。月考之后，借来的小说终于拿回来了。"]
       ]
@@ -1794,7 +1806,6 @@
       "who": "bookStudy",
       "title": "上课看的小说被老师收走，什么时候去找老师？",
       "text": "小说在课堂上被老师收走了。铃响之后，你还有机会开口，得想好什么时候去找老师。",
-      "nextChapter": { "1": "examReturn" },
       "choices": [
         ["课后去找班主任，请他把借来的书还回来", "studyForNovel", "老师开了一个条件。下次月考，满分一百二的数学得考到一百一十五以上。"],
         ["下课就追出去，给老师一个解释", null, "老师追问为什么上课看书。你临场编了个家里的理由，老师把书还了，提醒你以后别在课堂上看。", "bookImmediate"]

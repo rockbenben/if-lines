@@ -138,7 +138,7 @@ class TrialTests(unittest.TestCase):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
         self.assertEqual(self.page.locator("[data-pack]").count(), 33)
-        self.assertEqual(self.page.locator("[data-entry]").count(), 294)
+        self.assertEqual(self.page.locator("[data-entry]").count(), 297)
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
         self.choose(0)
@@ -392,11 +392,19 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("previous-outcome")).to_be_visible()
                 self.choose(0)
                 expect(self.part("feedback-text")).to_contain_text(outcome)
-                expect(self.part("continuation")).to_have_count(0)
                 self.page.locator('[data-quick="evidence"]').click()
                 expect(self.part("step-links").get_by_role("link").first).to_have_attribute("href", source)
+                expected_steps = 2
+                if entry == "signPublisher":
+                    self.advance()
+                    expect(self.part("previous-outcome")).to_contain_text("在 2021 年上线")
+                    expect(self.part("opening-person")).to_contain_text("同一位当事人")
+                    self.choose(0)
+                    expect(self.part("feedback-text")).to_contain_text("《Echo Point Nova》后来在 2024 年发售")
+                    expected_steps += 1
+                expect(self.part("continuation")).to_have_count(0)
                 self.action("close-ending").click()
-                expect(self.part("step-count")).to_have_text("已走 2 步")
+                expect(self.part("step-count")).to_have_text(f"已走 {expected_steps} 步")
 
     def test_commute_followups_lead_to_the_next_recorded_problem(self):
         cases = (
@@ -596,9 +604,27 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("定为目标")
+        expect(self.part("continuation")).to_have_count(0)
+        expect(self.part("journey-end")).to_be_visible()
+        self.action("close-ending").click()
+        expect(self.part("step-count")).to_have_text("已走 2 步")
+
+    def test_retakes_to_job_offers_stays_with_wen_mingshuai(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(PAGE)
+        self.open_entry("大学与深造", "chooseStudyAfterRetakes")
+        self.choose(0)
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("二三十场面试")
         self.advance()
-        expect(self.page.locator(".chapter-cut")).to_have_count(1)
-        expect(self.part("context")).to_contain_text("边上班边找过两个月工作")
+        expect(self.part("previous-outcome")).to_contain_text("几份录用")
+        expect(self.part("opening-person")).to_contain_text("闻明帅")
+        self.page.reload()
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("签约中建三局")
+        expect(self.part("journey-end")).to_be_visible()
+        self.action("close-ending").click()
+        expect(self.part("step-count")).to_have_text("已走 3 步")
 
     def test_research_papers_continue_to_the_same_students_doctoral_application(self):
         self.page.goto(PAGE)
@@ -615,6 +641,12 @@ class TrialTests(unittest.TestCase):
         self.part("step-evidence").locator("summary").click()
         expect(self.part("step-links").get_by_role("link", name="硕士毕业后申请博士的报道")).to_have_attribute(
             "href", "https://www.tsinghua.edu.cn/info/1182/127401.htm")
+        self.advance()
+        expect(self.part("previous-outcome")).to_contain_text("博士录取通知书")
+        expect(self.part("context")).to_contain_text("父亲陪护")
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("盲文按钮和语音播报")
+        expect(self.part("journey-end")).to_be_visible()
 
     def test_high_school_exam_ending_cuts_to_the_retake_month(self):
         self.page.goto(PAGE)
