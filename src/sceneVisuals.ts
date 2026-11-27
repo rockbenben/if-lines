@@ -175,6 +175,101 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     alt: '夫妻在家并排看着桌上的排班资料，近处放着孩子的小水杯。',
     focalPoint: 'center 25%',
   },
+  uniform: {
+    file: 'uniform',
+    alt: '家长摊开孩子已有的冬季校服，低头看着短了的袖口。',
+    focalPoint: '50% 25%',
+  },
+  schoolMeal: {
+    file: 'schoolMeal',
+    alt: '小学生站在食堂入口附近，望着午间的取餐队伍。',
+    focalPoint: '48% 25%',
+  },
+  mealAtSchool: {
+    file: 'mealAtSchool',
+    alt: '家长坐在桌旁，手边放着合盖饭盒，正接听学校来电。',
+    focalPoint: '50% 25%',
+  },
+  retrieveNovel: {
+    file: 'retrieveNovel',
+    alt: '下课后，学生站在教室门边望着老师手里的小说。',
+    focalPoint: '46% 25%',
+  },
+  studyForNovel: {
+    file: 'studyForNovel',
+    alt: '一名学生坐在课桌前，面前摊着还没有写完的数学练习。',
+    focalPoint: '48% 25%',
+  },
+  retireClass: {
+    file: 'retireClass',
+    alt: '一名退休居民站在社区教室门口，朝里面的课桌看。',
+    focalPoint: '46% 25%',
+  },
+  retireTeach: {
+    file: 'retireTeach',
+    alt: '练过太极的退休居民等在社区活动室外，里面留着一片空场地。',
+    focalPoint: '47% 25%',
+  },
+  stayAfterFactory: {
+    file: 'stayAfterFactory',
+    alt: '在皋兰住了多年的退休居民坐在家中窗边，窗外是居民楼和远处的山。',
+    focalPoint: '47% 25%',
+  },
+  teachFlute: {
+    file: 'teachFlute',
+    alt: '老年学员在社区教室拿着一支葫芦丝，旁边有相熟的邻居。',
+    focalPoint: '62% 25%',
+  },
+  cubeRace: {
+    file: 'cubeRace',
+    alt: '一位老年学员看着桌上刚复原的三阶魔方。',
+    focalPoint: '50% 25%',
+  },
+  chooseSinging: {
+    file: 'chooseSinging',
+    alt: '退休学员坐在试听教室里，身旁还有几位同学和一架钢琴。',
+    focalPoint: '55% 25%',
+  },
+  startChoirAfterRetirement: {
+    file: 'startChoirAfterRetirement',
+    alt: '几位声乐班学员课后围着一张桌子，等着一起商量组队。',
+    focalPoint: '52% 25%',
+  },
+  mountain: {
+    file: 'mountain',
+    alt: '到泰山游玩的旅客停在有台阶的山路上，远处可见索道方向。',
+    focalPoint: '44% 25%',
+  },
+  mountainBusAfterWalking: {
+    file: 'mountainBusAfterWalking',
+    alt: '下山的旅客走到中天门附近的候车处，望向停靠的大巴。',
+    focalPoint: '51% 25%',
+  },
+  takeKitten: {
+    file: 'takeKitten',
+    alt: '一只很小的幼猫待在铺布的纸箱里，两名学生在箱边俯身看它。',
+    focalPoint: '50% 25%',
+  },
+  catSurgery: {
+    file: 'catSurgery',
+    alt: '宠物诊室里，一只猫安静地待在垫子上，主人站在旁边。',
+    focalPoint: '48% 25%',
+  },
+  postAboutCatsRecovery: {
+    file: 'postAboutCatsRecovery',
+    alt: '猫蜷在桌边的毯子上休息，主人坐在电脑前准备写帖。',
+    focalPoint: '50% 25%',
+  },
+  communityWard: {
+    file: 'communityWard',
+    alt: '母亲坐在窗边的椅子上，一位家人在近处陪着她。',
+    focalPoint: '42% 25%',
+  },
+  sortKeepsakes: {
+    file: 'sortKeepsakes',
+    alt: '家人站在旧房间里的柜子旁，望着仍放在原处的盒子和物件。',
+    focalPoint: '47% 25%',
+  },
 };
 
 export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
