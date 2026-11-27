@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight } from 'lucide-vue-next';
+import { ChevronRight, History } from 'lucide-vue-next';
 
 defineProps<{
   label: string;
@@ -8,6 +8,7 @@ defineProps<{
   shortcut?: number;
   variant?: 'choice' | 'pack' | 'track' | 'entry';
   badge?: string;
+  revisit?: boolean;
 }>();
 </script>
 
@@ -19,6 +20,9 @@ defineProps<{
       <span class="option-head">
         <strong>{{ label }}</strong>
         <span v-if="badge" class="option-badge">{{ badge }}</span>
+        <span v-if="revisit" class="option-visited" role="img" aria-label="已走过" title="已走过">
+          <History :size="13" aria-hidden="true" />
+        </span>
       </span>
       <span v-if="handoff" class="option-person">{{ handoff }}</span>
       <span v-if="detail" class="text-muted option-detail">{{ detail }}</span>

@@ -948,7 +948,10 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-entry="undercut"]').click()
         self.choose(0)
         option = self.part("next-stories").get_by_role("button", name="天冷了，去哪里换一套合身的校服")
-        expect(option).to_contain_text("已走过")
+        expect(option).not_to_contain_text("已走过")
+        icon = option.get_by_role("img", name="已走过")
+        expect(icon).to_be_visible()
+        expect(icon).to_have_attribute("title", "已走过")
         option.click()
         expect(self.part("question")).to_have_text("校服穿小了，去哪里换一套？")
 
@@ -1536,7 +1539,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("step-links").get_by_role("link", name="李晓梅")).to_have_attribute(
             "href", "https://m.bjnews.com.cn/detail/164926030514574.html")
 
-    def test_flow_ribbon_shows_story_titles_only_in_the_canvas(self):
+    def test_flow_ribbon_shows_route_markers_during_play_and_titles_in_canvas(self):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()
         expect(self.page.locator('[data-canvas="workspace"]')).to_be_visible()
@@ -1544,15 +1547,19 @@ class TrialTests(unittest.TestCase):
         ribbon = self.page.locator(".flow-ribbon-trail")
         toggle = self.page.locator('[data-canvas-action="toggle-map"]')
         expect(toggle).to_have_text("流向画布")
-        expect(ribbon).to_have_count(0)
+        expect(ribbon.locator(".flow-ribbon-node")).to_have_count(1)
+        expect(ribbon.locator(".flow-ribbon-label")).to_have_count(0)
         self.choose(0)
-        expect(ribbon).to_have_count(0)
+        expect(ribbon.locator(".flow-ribbon-node")).to_have_count(2)
+        expect(ribbon.locator(".flow-ribbon-edge")).to_have_count(1)
+        expect(ribbon.locator(".flow-ribbon-label")).to_have_count(0)
         toggle.click()
         expect(ribbon.locator(".flow-ribbon-node")).to_have_count(2)
         expect(ribbon).to_contain_text("出了站，怎么去学校？")
         expect(self.page.locator('[data-canvas="map"]')).to_be_visible()
         toggle.click()
-        expect(ribbon).to_have_count(0)
+        expect(ribbon.locator(".flow-ribbon-node")).to_have_count(2)
+        expect(ribbon.locator(".flow-ribbon-label")).to_have_count(0)
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
 
         self.action("entries").click()

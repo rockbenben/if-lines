@@ -880,6 +880,13 @@ details[open] > summary .drawer-chevron {
   white-space: nowrap;
 }
 
+.option-visited {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  opacity: .65;
+}
+
 .option-detail {
   font-size: .88rem;
   line-height: 1.5;
@@ -1599,6 +1606,18 @@ details[open] > summary .drawer-chevron {
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-dasharray: 4 5;
+}
+
+.flow-ribbon--compact .flow-ribbon-node {
+  min-height: 22px;
+  padding: 0 .35rem;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+}
+
+.flow-ribbon--compact .flow-ribbon-edge {
+  width: 13px;
 }
 
 .flow-ribbon-actions {

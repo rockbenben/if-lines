@@ -752,7 +752,7 @@ function revealToolSection(section: 'evidence' | 'ending' | 'try-alt' | 'journey
                 aria-label="接下来可以体验的情境">
                 <div class="options">
                 <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
-                  :label="option.label" :detail="option.detail" :badge="option.revisit ? '已走过' : undefined"
+                  :label="option.label" :detail="option.detail" :revisit="option.revisit"
                   @click="startRoute(option.packId, option.id, option.pick)" />
                 </div>
               </section>

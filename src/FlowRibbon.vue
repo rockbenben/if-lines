@@ -37,26 +37,26 @@ const activeLabel = computed(() => {
 watch(
   () => [props.mapOpen, props.steps.length, props.currentSceneId, props.atEnd],
   () => {
-    if (!props.mapOpen) return;
     void nextTick(() => {
       const el = trailRef.value;
-      if (el) el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' });
+      if (el) el.scrollTo({ left: el.scrollWidth, behavior: props.mapOpen ? 'smooth' : 'auto' });
     });
   },
 );
 </script>
 
 <template>
-  <div class="flow-ribbon" aria-label="经历流向条">
-    <div v-if="mapOpen" ref="trailRef" class="flow-ribbon-trail" role="list" aria-label="已走过的节点">
+  <div class="flow-ribbon" :class="{ 'flow-ribbon--compact': !mapOpen }" aria-label="经历流向条">
+    <div ref="trailRef" class="flow-ribbon-trail" role="list" aria-label="当前路线">
       <template v-for="node in trailNodes" :key="node.key">
         <div
           class="flow-ribbon-node flow-ribbon-node--past"
           role="listitem"
-          :title="`${node.title} · ${node.action}`"
+          :title="mapOpen ? `${node.title} · ${node.action}` : undefined"
+          :aria-label="mapOpen ? undefined : '已走过的节点'"
         >
           <span class="flow-ribbon-dot" :class="{ 'flow-ribbon-dot--fork': node.hasFork }" aria-hidden="true" />
-          <span class="flow-ribbon-label">{{ node.title }}</span>
+          <span v-if="mapOpen" class="flow-ribbon-label">{{ node.title }}</span>
           <GitBranch v-if="node.hasFork" class="flow-ribbon-fork-icon" :size="11" aria-hidden="true" />
         </div>
         <svg class="flow-ribbon-edge" viewBox="0 0 22 10" aria-hidden="true">
@@ -69,9 +69,10 @@ watch(
         :class="{ 'flow-ribbon-node--ended': atEnd }"
         role="listitem"
         aria-current="step"
+        :aria-label="mapOpen ? undefined : '当前节点'"
       >
         <span class="flow-ribbon-pulse" aria-hidden="true" />
-        <span class="flow-ribbon-label">{{ activeLabel }}</span>
+        <span v-if="mapOpen" class="flow-ribbon-label">{{ activeLabel }}</span>
       </div>
     </div>
 
