@@ -1,4 +1,4 @@
-# CI：类型检查 → 单测 → 静态构建 → 全库插图回归。
+# CI：类型检查 → 单测 → 静态构建 → 全库插图回归 → 发布对应的 main 构建。
 #
 # ── 为什么是 ubuntu-latest ──
 # 这是纯静态站：没有原生模块，产物包括 HTML、独立的 JS 和 CSS，以及情境插图。
@@ -18,12 +18,12 @@ on:
   workflow_dispatch:
 
 # 同一个分支/PR 连推几次，取消前面还在跑的那次。
-# main 上不取消：那跑的是已经合进去的提交，取消掉等于它从来没被验过。
+# main 串行完成验证和发布，避免部署任务同时写入 gh-pages。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# 只读代码：不发包、不写 release、不碰 issue。
+# 验证只读仓库。发布任务单独申请写权限。
 permissions:
   contents: read
 
@@ -36,6 +36,8 @@ jobs:
     steps:
       # 第一方 actions/*，钉在大版本标签上。
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # 保留 setup-node 的 npm 缓存：我们跑 `npm ci`，它按 package-lock.json 里的
       # integrity（SHA-512）逐个校验，缓存里被动过的东西会当场失败而不是被装进去。
@@ -60,3 +62,29 @@ jobs:
           python -m playwright install --with-deps chrome
       - name: Check scene illustrations offline
         run: python -X utf8 tests/browser.py SceneArtworkTests
+      - name: Upload verified static site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: static-site
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
+
+  deploy:
+    name: Publish verified static site
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: static-site
+          path: dist
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: dist

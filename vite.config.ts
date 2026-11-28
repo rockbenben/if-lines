@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { experienceApi } from './server/experience-api.mjs';
@@ -20,6 +21,22 @@ export default defineConfig({
   },
   plugins: [
     vue(),
+    {
+      name: 'static-release-files',
+      apply: 'build',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'LICENSE',
+          source: readFileSync(new URL('./LICENSE', import.meta.url)),
+        });
+        this.emitFile({
+          type: 'asset',
+          fileName: 'social-preview.png',
+          source: readFileSync(new URL('./docs/images/social-preview.png', import.meta.url)),
+        });
+      },
+    },
     {
       name: 'offline-entry',
       apply: 'build',

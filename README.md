@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-1d5b56)](LICENSE) [![365 开源计划 #050](https://img.shields.io/badge/365%20%E5%BC%80%E6%BA%90%E8%AE%A1%E5%88%92-%23050-1f6feb)](https://github.com/rockbenben/365opensource)
 
-[从源码运行](#本地运行)
+[在线试玩](https://if.newzone.top/) · [从源码运行](#本地运行)
 
 <img src="docs/images/demo.webp" width="660" alt="第一次去外地报到的情境界面，家里想送你到学校，眼前有三种走法">
 
@@ -53,13 +53,13 @@ python -X utf8 tests/browser.py
 
 浏览器回归从当前场景和路线数据生成用例。在 320 px 和 1280 px 视口断网逐项核对题面、行动结果、续场和关联对照的图片文件、替代文字及解码。GitHub CI 在静态构建后自动跑这组检查。只跑插图回归时，在构建后执行 `python -X utf8 tests/browser.py SceneArtworkTests`。
 
-静态部署使用整个 `dist/`，保留 `assets/`、`scenes/` 的相对路径和生成的 `THIRD-PARTY-NOTICES.txt`。
+静态部署使用整个 `dist/`，保留 `assets/`、`scenes/` 的相对路径，以及生成的 `LICENSE` 和 `THIRD-PARTY-NOTICES.txt`。
 
 #### EdgeOne Pages
 
-推送到 `main` 时，部署工作流构建站点，并将 `dist/` 内容发布到 `gh-pages` 分支根目录。
+推送到 `main` 后，CI 的类型检查、测试、构建和插图回归全部通过时，同一工作流会把通过验证的 `dist/` 发布到 `gh-pages` 分支根目录。
 
-在 EdgeOne Pages 导入 `rockbenben/if-lines`，选择 `gh-pages` 为生产分支。框架预设选「其他」，根目录与输出目录填 `./`，安装命令和构建命令留空。计划使用的 `if.newzone.top` 可在 EdgeOne 控制台的域名管理中绑定，按控制台提示配置 DNS。 [导入仓库](https://pages.edgeone.ai/document/importing-a-git-repository) · [构建配置](https://pages.edgeone.ai/document/build-guide) · [自定义域名](https://pages.edgeone.ai/document/custom-domain)
+在 EdgeOne Pages 导入 `rockbenben/if-lines`，选择 `gh-pages` 为生产分支。框架预设选「其他」，根目录与输出目录填 `./`，安装命令和构建命令留空。生产站点使用 [if.newzone.top](https://if.newzone.top/)。需要变更域名时，在 EdgeOne 控制台的域名管理中绑定并按提示配置 DNS。 [导入仓库](https://pages.edgeone.ai/document/importing-a-git-repository) · [构建配置](https://pages.edgeone.ai/document/build-guide) · [自定义域名](https://pages.edgeone.ai/document/custom-domain)
 
 ## 许可证
 
