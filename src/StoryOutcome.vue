@@ -44,7 +44,7 @@ watch(() => props.reveal, reveal => {
 }, { immediate: true });
 
 function handleMotionChange(event: MediaQueryListEvent) {
-  if (event.matches) finish();
+  if (event.matches && revealing.value) skip();
 }
 
 reducedMotion.addEventListener('change', handleMotionChange);

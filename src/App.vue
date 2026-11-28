@@ -26,7 +26,6 @@ import Directory from './Directory.vue';
 import ExperiencePack from './ExperiencePack.vue';
 import FlowCanvasMap from './FlowCanvasMap.vue';
 import FlowRibbon from './FlowRibbon.vue';
-import FlowTransitionLayer, { type FlowGhost } from './FlowTransitionLayer.vue';
 import FluidBackdrop from './FluidBackdrop.vue';
 import RecordList, { type SavedRecord } from './RecordList.vue';
 import SceneImage from './SceneImage.vue';
@@ -136,12 +135,9 @@ function closeCanvasMap() {
   canvasMapOpen.value = false;
   void nextTick(() => heading.value?.focus({ preventScroll: true }));
 }
-const flowGhost = ref<FlowGhost | null>(null);
 const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 'flow-enter-branch'>('');
 const fluidSurgeKey = ref(0);
 const choiceHovering = ref(false);
-const flowViewportRef = ref<HTMLElement>();
-let flowSeq = 0;
 let flowTimer: number | undefined;
 
 const heading = ref<HTMLElement>();
@@ -262,7 +258,7 @@ const openingParagraphs = computed(() => {
 const firstChoiceBeat = computed(() =>
   1 + (openingParagraphs.value.at(-1)?.segments.at(-1)?.beat ?? 0) + Number(Boolean(comparisonNote.value)),
 );
-const lastChoiceBeat = computed(() => firstChoiceBeat.value + choices.value.length - 1);
+const lastChoiceBeat = computed(() => firstChoiceBeat.value + stageChoiceCount.value - 1);
 const openingPlaying = computed(() => openingBeat.value !== null && openingBeat.value < lastChoiceBeat.value);
 
 function openingVisible(beat: number) {
@@ -271,6 +267,11 @@ function openingVisible(beat: number) {
 
 function openingClass(beat: number) {
   return { 'story-beat--pending': !openingVisible(beat), 'story-beat--enter': beat > 0 && openingBeat.value === beat };
+}
+
+function choiceReveal(index = 0) {
+  const beat = firstChoiceBeat.value + index;
+  return { class: openingClass(beat), inert: !openingVisible(beat) };
 }
 
 function stopOpening(beat: number | null = null) {
@@ -284,6 +285,8 @@ function stopOpening(beat: number | null = null) {
 function startOpeningClock() {
   const firstChoice = firstChoiceBeat.value;
   const lastBeat = lastChoiceBeat.value;
+  if (reducedMotion.matches && !openingVisible(firstChoice - 1)) openingBeat.value = firstChoice - 1;
+  const nextBeat = (openingBeat.value ?? 0) + 1;
   function advance(beat: number) {
     if (beat === lastBeat) {
       stopOpening(beat);
@@ -292,7 +295,7 @@ function startOpeningClock() {
     openingBeat.value = beat;
     openingTimer = window.setTimeout(() => advance(beat + 1), beat < firstChoice ? 420 : 550);
   }
-  openingTimer = window.setTimeout(() => advance(1), 350);
+  openingTimer = window.setTimeout(() => advance(nextBeat), 350);
 }
 
 function revealOpening(afterOutcome = false) {
@@ -308,7 +311,9 @@ function handleOutcomeFinished() {
 }
 
 function handleReducedMotion(event: MediaQueryListEvent) {
-  if (event.matches) stopOpening();
+  if (!event.matches || !openingPlaying.value || openingWaiting.value || openingVisible(firstChoiceBeat.value - 1)) return;
+  window.clearTimeout(openingTimer);
+  startOpeningClock();
 }
 
 const endings = computed(() => {
@@ -483,6 +488,12 @@ const endingAlternative = computed(() => {
   return { ...fork, question: target.play?.title ?? target.title };
 });
 
+const stageChoiceCount = computed(() => {
+  if (state.closed) return 0;
+  if (choices.value.length || nextPreview.value) return choices.value.length || 1;
+  return relatedPreview.value?.options.length ?? (nextStories.value.length || endingAlternative.value?.picks.length || 0);
+});
+
 const showAlternativeShortcut = computed(() => !state.closed && !endingAlternative.value
   && (atEnd.value ? Boolean(untriedEndingFork.value) : Boolean(latestForkStep.value)));
 
@@ -555,40 +566,17 @@ function clearFlowMotion() {
     window.clearTimeout(flowTimer);
     flowTimer = undefined;
   }
-  flowGhost.value = null;
   flowMotionClass.value = '';
 }
 
-function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: string, event?: MouseEvent) {
+function triggerFlow(direction: 'forward' | 'backward' | 'branch') {
   if (!playing.value || !activeVisualSceneId.value) return;
   if (flowTimer !== undefined) window.clearTimeout(flowTimer);
   fluidSurgeKey.value += 1;
   choiceHovering.value = false;
 
-  let originX: number | undefined;
-  let originY: number | undefined;
-  if (event?.currentTarget instanceof HTMLElement && flowViewportRef.value) {
-    const vp = flowViewportRef.value.getBoundingClientRect();
-    const btn = event.currentTarget.getBoundingClientRect();
-    if (vp.width > 0 && vp.height > 0) {
-      originX = ((btn.left + btn.width * 0.55 - vp.left) / vp.width) * 100;
-      originY = ((btn.top + btn.height * 0.5 - vp.top) / vp.height) * 100;
-    }
-  }
-
-  flowGhost.value = {
-    id: ++flowSeq,
-    sceneId: activeVisualSceneId.value,
-    title: question.value,
-    chosenLabel,
-    direction,
-    stage: activeStage.value,
-    originX,
-    originY,
-  };
   flowMotionClass.value = `flow-enter-${direction}`;
   flowTimer = window.setTimeout(() => {
-    flowGhost.value = null;
     flowMotionClass.value = '';
     flowTimer = undefined;
   }, 780);
@@ -596,8 +584,8 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch', chosenLabel: 
 
 function updateRoute(reveal?: 'opening' | 'choice') {
   stopOpening();
-  const canAnimate = !canvasMapOpen.value && !reducedMotion.matches;
-  outcomeReveal.value = reveal === 'choice' && canAnimate ? Symbol() : undefined;
+  const showOnStage = !canvasMapOpen.value;
+  outcomeReveal.value = reveal === 'choice' && showOnStage && !reducedMotion.matches ? Symbol() : undefined;
   const currentKey = progressKey(state);
   const matching = state.savedRoutes.find(({ progress }) => progressKey(progress) === currentKey);
   if (matching) {
@@ -606,7 +594,7 @@ function updateRoute(reveal?: 'opening' | 'choice') {
     state.savedRoutes = state.savedRoutes.filter(route => route.id !== matching.id);
     if (state.lastRouteId === matching.id) state.lastRouteId = state.savedRoutes.at(-1)?.id ?? null;
   }
-  if (reveal && canAnimate && !matching && choices.value.length) {
+  if (reveal && showOnStage && !matching && stageChoiceCount.value) {
     revealOpening(Boolean(outcomeReveal.value && resultStep.value?.consequence));
   }
   stageDrawerOpen.value = state.closed;
@@ -712,10 +700,9 @@ function browseDirectory(open: boolean) {
   void nextTick(() => heading.value?.focus());
 }
 
-function choose(pick: number, event?: MouseEvent) {
-  const chosenLabel = route.value.id ? actionLabel(route.value.id, pick) : '';
+function choose(pick: number) {
   canvasFocus.value = null;
-  if (!canvasMapOpen.value) triggerFlow('forward', chosenLabel, event);
+  if (!canvasMapOpen.value) triggerFlow('forward');
   state.path.push({ pick });
   recordCanvasVisit(true);
   updateRoute('choice');
@@ -732,11 +719,11 @@ function chooseByKey(event: KeyboardEvent) {
   choose(choice.pick);
 }
 
-function continueExperience(event?: MouseEvent) {
+function continueExperience() {
   const next = continuation.value;
   if (!next) return;
   canvasFocus.value = null;
-  if (!canvasMapOpen.value) triggerFlow('forward', nextPreview.value ?? '继续下一段', event);
+  if (!canvasMapOpen.value) triggerFlow('forward');
   parkComparisonRoute();
   state.completed.push({ path: state.path, pack: state.pack, alternateRoute: state.alternateRoute });
   state.pack = next.packId;
@@ -749,7 +736,7 @@ function continueExperience(event?: MouseEvent) {
 function back() {
   if (!canStepBack.value) return;
   canvasMapOpen.value = false;
-  triggerFlow('backward', '退回上一幕');
+  triggerFlow('backward');
   state.path.pop();
   if (!state.path.length || (state.alternateRoute && route.value.steps.length < state.alternateRoute.fork)) {
     state.alternateRoute = null;
@@ -950,7 +937,7 @@ function switchChoice(step: Step, index: number, pick: number) {
     state.activeRouteId = nextRouteId();
   }
   canvasFocus.value = null;
-  if (!canvasMapOpen.value) triggerFlow('branch', actionLabel(step.id, pick));
+  if (!canvasMapOpen.value) triggerFlow('branch');
   beginComparison(step.id, index);
   state.path = path;
   recordCanvasVisit(true);
@@ -972,7 +959,7 @@ function switchRoute() {
     return;
   }
   canvasFocus.value = null;
-  if (!canvasMapOpen.value) triggerFlow('branch', '切到另一条路线');
+  if (!canvasMapOpen.value) triggerFlow('branch');
   state.alternateRoute = { ...previous, path: state.path, closed: state.closed };
   state.path = previous.path;
   state.closed = previous.closed;
@@ -1080,8 +1067,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         </button>
       </div>
 
-      <div ref="flowViewportRef" class="flow-viewport">
-        <FlowTransitionLayer :ghost="flowGhost" />
+      <div class="flow-viewport">
 
         <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
           :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
@@ -1113,7 +1099,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 data-part="question" tabindex="-1">{{ question }}</h2>
             </div>
             <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
-              <StoryOutcome :text="resultStep.consequence" :reveal="outcomeReveal" />
+              <StoryOutcome :text="resultStep.consequence" :reveal="outcomeReveal" @finished="handleOutcomeFinished" />
             </aside>
             <div class="story-body">
               <div v-if="context && !state.closed" class="story-narration" data-part="context">
@@ -1136,8 +1122,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 @mouseleave="choiceHovering = false"
               >
                 <button v-if="choices.length === 1" class="btn story-next" type="button"
-                  :class="openingClass(firstChoiceBeat)" :inert="!openingVisible(firstChoiceBeat)"
-                  @click="choose(choices[0].pick, $event)">
+                  v-bind="choiceReveal()" @click="choose(choices[0].pick)">
                   <span>
                     {{ choices[0].label }}
                     <span v-if="choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
@@ -1146,12 +1131,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 </button>
                 <template v-else>
                   <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-                    :detail="choice.detail" :shortcut="index + 1" :class="openingClass(firstChoiceBeat + index)"
-                    :inert="!openingVisible(firstChoiceBeat + index)" @click="choose(choice.pick, $event)" />
+                    :detail="choice.detail" :shortcut="index + 1" v-bind="choiceReveal(index)" @click="choose(choice.pick)" />
                 </template>
               </div>
               <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-                <button class="btn story-next" type="button" @click="continueExperience($event)">
+                <button class="btn story-next" type="button" v-bind="choiceReveal()" @click="continueExperience">
                   <span>{{ nextPreview }}</span>
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
@@ -1162,17 +1146,17 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 <p class="story-continuation-relation">{{ relatedPreview.context }}</p>
                 <p v-if="relatedPreview.note" class="story-continuation-relation">{{ relatedPreview.note }}</p>
                 <div class="options">
-                  <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" variant="choice"
-                    :label="option.label" :detail="option.detail"
+                  <ChoiceCard v-for="(option, index) in relatedPreview.options" :key="option.pick" variant="choice"
+                    :label="option.label" :detail="option.detail" v-bind="choiceReveal(index)"
                     @click="followSuggestedScene(relatedPreview.packId, relatedPreview.id, option.pick)" />
                 </div>
               </section>
               <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
                 aria-label="接下来可以体验的情境">
                 <div class="options">
-                <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
-                  :label="option.label" :detail="option.detail" :revisit="option.revisit"
-                  @click="followSuggestedScene(option.packId, option.id, option.pick)" />
+                  <ChoiceCard v-for="(option, index) in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
+                    :label="option.label" :detail="option.detail" :revisit="option.revisit" v-bind="choiceReveal(index)"
+                    @click="followSuggestedScene(option.packId, option.id, option.pick)" />
                 </div>
               </section>
               <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"
@@ -1181,8 +1165,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   {{ endingAlternative.question }}
                 </h3>
                 <div class="options">
-                  <ChoiceCard v-for="pick in endingAlternative.picks" :key="pick" variant="choice"
+                  <ChoiceCard v-for="(pick, index) in endingAlternative.picks" :key="pick" variant="choice"
                     :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
+                    v-bind="choiceReveal(index)"
                     @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
                 </div>
               </section>

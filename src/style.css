@@ -1898,62 +1898,7 @@ details[open] > summary .drawer-chevron {
   flex: none;
 }
 
-/* Subtle Flow Transition Layer */
-.flow-transition {
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  pointer-events: none;
-  color: var(--accent);
-  opacity: .55;
-}
-
-.flow-transition--branch {
-  color: var(--amber);
-}
-
-.flow-ripple {
-  position: absolute;
-  width: 72px;
-  height: 72px;
-  margin-left: -36px;
-  margin-top: -36px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-}
-
-.flow-ghost-card {
-  display: none;
-}
-
-.flow-stream-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-
-.flow-stream-bed {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 18;
-  stroke-linecap: round;
-  opacity: 0;
-}
-
-.flow-stream-core {
-  fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.flow-bead {
-  fill: var(--surface);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .flow-transition,
   .flow-map-particle {
     display: none;
   }
