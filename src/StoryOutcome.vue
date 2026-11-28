@@ -4,7 +4,6 @@ import { outcomeInterval, outcomePause, storySegments } from './storyText.ts';
 
 const props = defineProps<{ text: string; reveal?: symbol }>();
 const emit = defineEmits<{ finished: [] }>();
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const paragraph = ref<HTMLElement>();
 const skipButton = ref<HTMLButtonElement>();
 const shown = ref<number | null>(null);
@@ -26,7 +25,7 @@ function finish() {
 
 watch(() => props.reveal, reveal => {
   finish();
-  if (!reveal || reducedMotion.matches || !segments.value.length) return;
+  if (!reveal || !segments.value.length) return;
 
   shown.value = 0;
   let count = 0;
@@ -43,15 +42,7 @@ watch(() => props.reveal, reveal => {
   timer = window.setTimeout(showNext, outcomePause);
 }, { immediate: true });
 
-function handleMotionChange(event: MediaQueryListEvent) {
-  if (event.matches && revealing.value) skip();
-}
-
-reducedMotion.addEventListener('change', handleMotionChange);
-onUnmounted(() => {
-  window.clearTimeout(timer);
-  reducedMotion.removeEventListener('change', handleMotionChange);
-});
+onUnmounted(() => window.clearTimeout(timer));
 
 function skip() {
   finish();

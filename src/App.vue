@@ -240,7 +240,6 @@ const choices = computed(() => {
   return picks.map(pick => ({ pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick) }));
 });
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const openingBeat = ref<number | null>(null);
 const openingWaiting = ref(false);
 const openingSkip = ref<HTMLButtonElement>();
@@ -285,8 +284,6 @@ function stopOpening(beat: number | null = null) {
 function startOpeningClock() {
   const firstChoice = firstChoiceBeat.value;
   const lastBeat = lastChoiceBeat.value;
-  if (reducedMotion.matches && !openingVisible(firstChoice - 1)) openingBeat.value = firstChoice - 1;
-  const nextBeat = (openingBeat.value ?? 0) + 1;
   function advance(beat: number) {
     if (beat === lastBeat) {
       stopOpening(beat);
@@ -295,7 +292,7 @@ function startOpeningClock() {
     openingBeat.value = beat;
     openingTimer = window.setTimeout(() => advance(beat + 1), beat < firstChoice ? 420 : 550);
   }
-  openingTimer = window.setTimeout(() => advance(nextBeat), 350);
+  openingTimer = window.setTimeout(() => advance(1), 350);
 }
 
 function revealOpening(afterOutcome = false) {
@@ -307,12 +304,6 @@ function revealOpening(afterOutcome = false) {
 function handleOutcomeFinished() {
   if (!openingWaiting.value) return;
   openingWaiting.value = false;
-  startOpeningClock();
-}
-
-function handleReducedMotion(event: MediaQueryListEvent) {
-  if (!event.matches || !openingPlaying.value || openingWaiting.value || openingVisible(firstChoiceBeat.value - 1)) return;
-  window.clearTimeout(openingTimer);
   startOpeningClock();
 }
 
@@ -549,14 +540,12 @@ onMounted(() => {
   }
   window.addEventListener('openai:set_globals', handleHostState);
   window.addEventListener('keydown', handleGlobalEscape);
-  reducedMotion.addEventListener('change', handleReducedMotion);
   if (inStory.value) heading.value?.focus({ preventScroll: true });
 });
 onUnmounted(() => {
   window.removeEventListener('openai:set_globals', handleHostState);
   window.removeEventListener('keydown', handleGlobalEscape);
   mediaQuery?.removeEventListener('change', handleMediaChange);
-  reducedMotion.removeEventListener('change', handleReducedMotion);
   stopOpening();
   clearFlowMotion();
 });
@@ -585,7 +574,7 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch') {
 function updateRoute(reveal?: 'opening' | 'choice') {
   stopOpening();
   const showOnStage = !canvasMapOpen.value;
-  outcomeReveal.value = reveal === 'choice' && showOnStage && !reducedMotion.matches ? Symbol() : undefined;
+  outcomeReveal.value = reveal === 'choice' && showOnStage ? Symbol() : undefined;
   const currentKey = progressKey(state);
   const matching = state.savedRoutes.find(({ progress }) => progressKey(progress) === currentKey);
   if (matching) {

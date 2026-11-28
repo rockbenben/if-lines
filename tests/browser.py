@@ -299,6 +299,8 @@ class TrialTests(unittest.TestCase):
 
         self.page.emulate_media(reduced_motion="reduce")
         self.page.keyboard.press("1")
+        expect(feedback).to_be_empty()
+        self.page.reload()
         expect(feedback).to_contain_text("下了车，接下来就是报到了。")
         expect(skip).to_have_count(0)
 
@@ -397,7 +399,7 @@ class TrialTests(unittest.TestCase):
         expect(recommendations).to_have_count(3)
         expect(skip).to_have_count(0)
 
-    def test_reduced_motion_reveals_options_in_order_without_a_fade(self):
+    def test_reduced_motion_reveals_text_and_options_in_order_without_a_fade(self):
         self.page.emulate_media(reduced_motion="reduce")
         self.page.goto(PAGE)
         now = datetime.now(timezone.utc)
@@ -406,15 +408,35 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-pack="campus"]').dispatch_event("click")
 
         options = self.part("options").get_by_role("button")
-        expect(self.part("context").locator("p > span").first).to_be_visible()
+        segments = self.part("context").locator("p > span")
+        expect(segments.first).to_be_hidden()
         expect(options).to_have_count(0)
         self.page.clock.run_for(350)
+        expect(segments.first).to_be_visible()
+        expect(segments.first).to_have_css("animation-name", "none")
+        expect(segments.nth(1)).to_be_hidden()
+        self.page.clock.run_for(420)
+        expect(segments.nth(1)).to_be_visible()
+        expect(options).to_have_count(0)
+        self.page.clock.run_for(420)
+        expect(segments.nth(2)).to_be_visible()
+        expect(options).to_have_count(0)
+        self.page.clock.run_for(420)
         expect(options).to_have_count(1)
         expect(options.first).to_have_css("animation-name", "none")
         self.page.clock.run_for(550)
         expect(options).to_have_count(2)
         self.page.clock.run_for(550)
         expect(options).to_have_count(3)
+
+        self.page.keyboard.press("1")
+        outcome = self.part("feedback-text")
+        expect(outcome).to_be_empty()
+        self.page.clock.run_for(250)
+        expect(outcome).to_have_text("爸爸最终只送你到市区的高铁站。")
+        expect(outcome.locator("span")).to_have_css("animation-name", "none")
+        self.page.clock.run_for(300)
+        expect(outcome).to_contain_text("接下来这段，你可以自己走了。")
 
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()
