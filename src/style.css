@@ -544,10 +544,6 @@ body:has(#commute-if.is-playing) {
   font-size: .92rem;
 }
 
-.directory > .similar-experiences:not([open]) {
-  width: min(100%, 30rem);
-}
-
 .drawer-card {
   min-width: 0;
   background: var(--surface);

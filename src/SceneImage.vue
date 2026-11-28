@@ -1,3 +1,11 @@
+<script lang="ts">
+const imageUrls = import.meta.glob<string>('./assets/scenes/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline',
+});
+</script>
+
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { getSceneArtwork } from './sceneVisuals.ts';
@@ -11,6 +19,7 @@ const props = withDefaults(defineProps<{
 });
 
 const artwork = computed(() => getSceneArtwork(props.sceneId));
+const imageUrl = computed(() => artwork.value && imageUrls[`./assets/scenes/${artwork.value.file}.webp`]);
 const failed = ref(false);
 const loaded = ref(false);
 
@@ -22,7 +31,7 @@ watch(() => props.sceneId, () => {
 
 <template>
   <figure
-    v-if="artwork && !failed"
+    v-if="artwork && imageUrl && !failed"
     class="scene-image"
     :class="[
       mode === 'thumb' ? 'scene-image--thumb' : 'scene-image--stage',
@@ -32,7 +41,7 @@ watch(() => props.sceneId, () => {
     :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
   >
     <img
-      :src="`./scenes/${artwork.file}.webp`"
+      :src="imageUrl"
       :alt="artwork.alt"
       width="1080"
       height="720"

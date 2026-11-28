@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import { Search, Shuffle, X } from '@lucide/vue';
 import ChoiceCard from './ChoiceCard.vue';
-import SimilarExperiences from './SimilarExperiences.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
@@ -98,8 +97,6 @@ function packDetail(id: string) {
           : '目录里没有找到相关经验包或抉择。试试更短的关键词，如「转专业」。' }}
       </p>
     </section>
-
-    <SimilarExperiences />
 
     <div v-if="!query" class="directory-filters" role="group" aria-label="按人生阶段筛选经验包">
       <button class="filter-pill" type="button" :aria-pressed="selectedPackStage === ''"

@@ -1,16 +1,38 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import { viteSingleFile } from 'vite-plugin-singlefile';
 import { experienceApi } from './server/experience-api.mjs';
 
 export default defineConfig({
   base: './',
   build: {
     license: { fileName: 'THIRD-PARTY-NOTICES.txt' },
+    modulePreload: false,
+    cssCodeSplit: false,
+    rolldownOptions: {
+      output: {
+        format: 'iife',
+        entryFileNames: 'assets/[name]-[hash:16].js',
+        assetFileNames: (asset) => asset.originalFileNames.some((name) => name.startsWith('src/assets/scenes/'))
+          ? 'scenes/[name]-[hash:16][extname]'
+          : 'assets/[name]-[hash:16][extname]',
+      },
+    },
   },
   plugins: [
     vue(),
-    viteSingleFile(),
+    {
+      name: 'offline-entry',
+      apply: 'build',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+          // Allow the external script and stylesheet to load from file://.
+          return html
+            .replace('<script type="module" crossorigin src=', '<script defer src=')
+            .replace('<link rel="stylesheet" crossorigin href=', '<link rel="stylesheet" href=');
+        },
+      },
+    },
     {
       name: 'similar-experiences-api',
       configureServer(server) {

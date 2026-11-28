@@ -2,8 +2,10 @@ import asyncio
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import unittest
+from urllib.parse import urljoin
 
 from playwright.async_api import async_playwright, expect
 
@@ -15,6 +17,16 @@ VIEWPORTS = (320, 1280)
 WORKERS_PER_VIEWPORT = 4
 
 
+def built_scene_images():
+    images = {}
+    for path in (DIST / "scenes").glob("*.webp"):
+        name = re.fullmatch(r"(.+)-[A-Za-z0-9_-]{16}\.webp", path.name)
+        if not name or name[1] in images:
+            raise AssertionError(f"Expected one hashed file for each scene image: {path.name}")
+        images[name[1]] = path
+    return images
+
+
 class SceneArtworkTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -23,6 +35,7 @@ class SceneArtworkTests(unittest.TestCase):
         ))
         cls.cases = inventory["cases"]
         cls.artwork = inventory["artwork"]
+        cls.images = built_scene_images()
 
     def test_scene_artwork_assets_match_the_static_build(self):
         self.assertTrue(self.cases)
@@ -32,15 +45,37 @@ class SceneArtworkTests(unittest.TestCase):
         filenames = {f'{art["file"]}.webp' for art in self.artwork.values()}
         self.assertEqual(len(filenames), len(scene_ids), "Scenes share an image filename")
 
-        for directory in (ROOT / "public" / "scenes", DIST / "scenes"):
-            self.assertSetEqual(filenames, {file.name for file in directory.glob("*.webp")}, str(directory))
+        source_dir = ROOT / "src" / "assets" / "scenes"
+        self.assertSetEqual(filenames, {file.name for file in source_dir.glob("*.webp")})
+        self.assertSetEqual(filenames, {f"{file}.webp" for file in self.images})
         digests = set()
         for filename in sorted(filenames):
-            source = (ROOT / "public" / "scenes" / filename).read_bytes()
-            self.assertTrue(source == (DIST / "scenes" / filename).read_bytes(), filename)
+            source = (source_dir / filename).read_bytes()
+            self.assertEqual(source, self.images[Path(filename).stem].read_bytes(), filename)
             digest = hashlib.sha256(source).digest()
             self.assertNotIn(digest, digests, f"{filename} duplicates another scene image")
             digests.add(digest)
+
+    def test_static_entry_references_versioned_assets(self):
+        html = (DIST / "index.html").read_text(encoding="utf-8")
+        self.assertNotRegex(html, r"<style\b|<script\b(?![^>]*\bsrc=)")
+        for extension in ("css", "js"):
+            assets = list((DIST / "assets").glob(f"*.{extension}"))
+            self.assertEqual(len(assets), 1, extension)
+            self.assertRegex(assets[0].name, rf"-[A-Za-z0-9_-]{{16}}\.{extension}$")
+            self.assertIn(f'"./assets/{assets[0].name}"', html)
+
+        cache = json.loads((DIST / "edgeone.json").read_text(encoding="utf-8"))
+        cache_control = {
+            rule["source"]: header["value"]
+            for rule in cache["headers"]
+            for header in rule["headers"]
+            if header["key"] == "Cache-Control"
+        }
+        for path in ("/", "/index.html"):
+            self.assertIn("must-revalidate", cache_control[path])
+        for path in ("/assets/*", "/scenes/*.webp"):
+            self.assertEqual(cache_control[path], "public, max-age=31536000, immutable")
 
     def test_scene_artwork_while_playing_offline(self):
         asyncio.run(self.check_offline_scenes())
@@ -110,7 +145,8 @@ class SceneArtworkTests(unittest.TestCase):
         image = figure.get_by_role("img")
         await expect(figure.get_by_text("情境插图", exact=True), label).to_be_visible()
         await expect(image, label).to_be_visible()
-        await expect(image, label).to_have_attribute("src", f'./scenes/{artwork["file"]}.webp')
+        filename = self.images[artwork["file"]].name
+        await expect(image, label).to_have_attribute("src", urljoin(page.url, f"scenes/{filename}"))
         self.assertTrue(artwork["alt"].strip(), label)
         await expect(image, label).to_have_attribute("alt", artwork["alt"])
         size = await image.evaluate(

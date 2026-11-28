@@ -9,9 +9,10 @@ import json
 import re
 import subprocess
 import unittest
+from urllib.parse import urljoin
 
 from playwright.sync_api import expect, sync_playwright
-from scene_artwork import SceneArtworkTests
+from scene_artwork import SceneArtworkTests, built_scene_images
 
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -33,6 +34,7 @@ class TrialTests(unittest.TestCase):
             encoding="utf-8",
         )
         cls.scene_titles = json.loads(raw_titles)
+        cls.scene_images = built_scene_images()
         cls.playwright = sync_playwright().start()
         cls.addClassCleanup(cls.playwright.stop)
         cls.browser = cls.playwright.chromium.launch(channel="chrome")
@@ -118,74 +120,13 @@ class TrialTests(unittest.TestCase):
         figure = self.part("scene-image")
         picture = figure.get_by_role("img")
         expect(figure.get_by_text("情境插图")).to_be_visible()
-        expect(picture).to_have_attribute("src", f"./scenes/{scene}.webp")
+        filename = self.scene_images[scene].name
+        expect(picture).to_have_attribute("src", urljoin(self.page.url, f"scenes/{filename}"))
         self.page.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=picture.element_handle())
 
     def open_entry(self, stage, entry):
         self.page.get_by_role("searchbox").fill(self.scene_titles[entry])
         self.page.locator(f'[data-entry="{entry}"]').click()
-
-    def test_find_similar_experiences_from_a_subdirectory(self):
-        self.page.set_viewport_size({"width": 320, "height": 844})
-        description = "在外地上班，家里老人最近需要人照料。"
-        source = "https://www.zhihu.com/answer/2?utm_source=example"
-        responses = iter([
-            (200, {"experiences": [{
-                "url": source, "title": "两地往返照顾家人", "author": "记录者",
-                "situation": "母亲出院后仍需要有人在家照料", "action": "我改乘周五晚上的火车回家",
-                "outcome": None,
-            }], "partial": True}),
-            (200, {"experiences": [], "partial": False}),
-            (429, {"error": "busy"}),
-            (405, None),
-        ])
-
-        def reply(route):
-            self.assertEqual(route.request.method, "POST")
-            self.assertEqual(route.request.post_data_json, {"situation": description})
-            status, body = next(responses)
-            if body is None:
-                route.fulfill(status=status, body="")
-            else:
-                route.fulfill(status=status, json=body)
-
-        address = "https://trial.example/edition/"
-        self.page.route(address, lambda route: route.fulfill(path=DIST / "index.html"))
-        self.page.route(address + "api/similar-experiences", reply)
-        self.page.goto(address)
-        self.page.get_by_role("searchbox").fill("不存在的目录词")
-        expect(self.part("search-status")).to_contain_text("目录里没有找到")
-        panel = self.part("similar-experiences")
-        panel.get_by_text("找和我处境相似的经历", exact=True).click()
-        expect(panel.get_by_text("描述会发给知乎 AI", exact=False)).to_be_visible()
-        field = panel.get_by_label("你遇到了什么？")
-        expect(field).to_have_value("")
-        expect(field).to_have_attribute("placeholder", "例如，我在外地上班，爸妈最近需要照应。我在犹豫是搬回老家找工作，还是每周往返。")
-        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        field.fill(description)
-        submit = panel.get_by_role("button", name="查找相似经历")
-        submit.click()
-        expect(panel.get_by_role("status")).to_have_text("部分来源暂不可用。找到 1 段相似经历。")
-        expect(panel.get_by_text("记录者")).to_be_visible()
-        expect(panel.get_by_text("搜索摘要未交代。")).to_be_visible()
-        expect(panel.get_by_role("link", name="查看出处 · 两地往返照顾家人")).to_have_attribute("href", source)
-        submit.click()
-        expect(panel.get_by_role("status")).to_contain_text("可以补充你在考虑的做法")
-        expect(panel.get_by_role("article")).to_have_count(0)
-        submit.click()
-        expect(panel.get_by_role("status")).to_contain_text("稍等片刻")
-        submit.click()
-        expect(panel.get_by_role("status")).to_contain_text("暂未启用在线搜索")
-        self.page.reload()
-        panel.locator("summary").click()
-        expect(field).to_have_value("")
-
-    def test_offline_similar_experiences_leaves_the_directory_usable(self):
-        self.page.context.set_offline(True)
-        self.page.goto(PAGE)
-        expect(self.part("similar-experiences")).to_have_count(0)
-        self.page.locator('[data-pack="campus"]').click()
-        expect(self.part("question")).to_have_text("家里想送你到学校")
 
     def test_offline_campus_route_comparison_and_reload(self):
         self.page.context.set_offline(True)
@@ -440,10 +381,11 @@ class TrialTests(unittest.TestCase):
 
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()
+        delayed_image = self.scene_images["firstCampusTrip"].name
 
         class StaticHandler(SimpleHTTPRequestHandler):
             def do_GET(self):
-                if self.path.endswith("/firstCampusTrip.webp"):
+                if self.path == f"/trial/scenes/{delayed_image}":
                     release_image.wait(timeout=10)
                 super().do_GET()
 
@@ -467,14 +409,19 @@ class TrialTests(unittest.TestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         images = []
         self.page.on("request", lambda request: images.append(request.url) if request.resource_type == "image" else None)
-        self.page.route("**/campusRideFromStation.webp", lambda route: route.abort())
+        missing_image = self.scene_images["campusRideFromStation"].name
+        self.page.route(f"**/scenes/{missing_image}", lambda route: route.abort())
         base = f"http://127.0.0.1:{port}/trial/"
         self.page.goto(base)
         self.assertEqual(images, [])
+        expect(self.part("similar-experiences")).to_have_count(0)
+        self.page.get_by_role("searchbox").fill("不存在的目录词")
+        expect(self.part("search-status")).to_contain_text("目录里没有找到")
+        expect(self.part("similar-experiences")).to_have_count(0)
         self.open_entry("大学与深造", "major")
         self.expect_scene_image("major")
         self.action("entries").click()
-        self.assertEqual(images, [f"{base}scenes/major.webp"])
+        self.assertEqual(images, [f"{base}scenes/{self.scene_images['major'].name}"])
         self.action("clear-search").click()
         self.page.locator('[data-pack="campus"]').click()
         picture = self.part("scene-image").get_by_role("img")
@@ -500,7 +447,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("学长给你们指出了回宿舍的路")
         expect(self.part("continuation").get_by_role("button")).to_have_count(1)
         self.assertEqual(images, [
-            f"{base}scenes/{scene}.webp"
+            f"{base}scenes/{self.scene_images[scene].name}"
             for scene in ("major", "firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
         ])
 
@@ -874,7 +821,7 @@ class TrialTests(unittest.TestCase):
         expect(source).to_be_visible()
         source_url = source.get_attribute("href")
         with self.page.expect_download() as event:
-            pack.get_by_role("link", name="下载经验包").click()
+            pack.get_by_role("link", name="下载经历记录（文本）").click()
         exported = event.value.path().read_text(encoding="utf-8")
         self.assertIn("离第二次高考还有一个月", exported)
         self.assertIn("入校后先读通识课", exported)
@@ -889,7 +836,7 @@ class TrialTests(unittest.TestCase):
         saved = self.part("journal")
         saved.get_by_role("button", name="退学", exact=False).click()
         expect(saved.locator(".earned-pack .route-steps > li")).to_have_count(3)
-        expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
+        expect(saved.get_by_role("link", name="下载经历记录（文本）")).to_be_visible()
 
     def test_admission_ending_offers_graduate_school_and_work_as_separate_stories(self):
         self.page.set_viewport_size({"width": 320, "height": 844})
@@ -917,7 +864,7 @@ class TrialTests(unittest.TestCase):
         saved = self.part("journal")
         saved.get_by_role("button", name="继续参加研究所的面试", exact=False).click()
         expect(saved).to_contain_text("被北京大学录取")
-        expect(saved.get_by_role("link", name="下载经验包")).to_be_visible()
+        expect(saved.get_by_role("link", name="下载经历记录（文本）")).to_be_visible()
 
         self.close_stage_menu()
         self.choose(0)

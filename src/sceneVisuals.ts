@@ -5,8 +5,8 @@ export interface SceneArtwork {
 }
 
 /**
- * 场景插图登记表：按场景 ID 关联 `public/scenes/<file>.webp`。
- * 后续补充画面时，只需把 `.webp` 图片放入 `public/scenes/`，再在这里加一行即可：
+ * 场景插图登记表：按场景 ID 关联 `src/assets/scenes/<file>.webp`。
+ * 后续补充画面时，只需把 `.webp` 图片放入 `src/assets/scenes/`，再在这里加一行即可：
  *   mySceneId: { file: 'mySceneId', alt: '画面内容描述。', focalPoint: 'center 25%' },
  */
 export const sceneArtwork: Record<string, SceneArtwork> = {
