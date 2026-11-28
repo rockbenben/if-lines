@@ -137,7 +137,7 @@ function closeCanvasMap() {
 }
 const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 'flow-enter-branch'>('');
 const fluidSurgeKey = ref(0);
-const choiceHovering = ref(false);
+const fluidBackdrop = ref<InstanceType<typeof FluidBackdrop>>();
 let flowTimer: number | undefined;
 
 const heading = ref<HTMLElement>();
@@ -562,7 +562,7 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch') {
   if (!playing.value || !activeVisualSceneId.value) return;
   if (flowTimer !== undefined) window.clearTimeout(flowTimer);
   fluidSurgeKey.value += 1;
-  choiceHovering.value = false;
+  fluidBackdrop.value?.setHovering(false);
 
   flowMotionClass.value = `flow-enter-${direction}`;
   flowTimer = window.setTimeout(() => {
@@ -1062,9 +1062,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
           aria-labelledby="story-title" @keydown="chooseByKey">
           <FluidBackdrop
+            ref="fluidBackdrop"
             :atmosphere="stageAtmosphere"
             :surge-key="fluidSurgeKey"
-            :hover-active="choiceHovering"
             :subtle="hasSceneArtwork"
           />
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
@@ -1107,8 +1107,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 class="options story-options"
                 data-part="options"
                 aria-label="这一段的走法"
-                @mouseenter="choiceHovering = true"
-                @mouseleave="choiceHovering = false"
+                @mouseenter="fluidBackdrop?.setHovering(true)"
+                @mouseleave="fluidBackdrop?.setHovering(false)"
               >
                 <button v-if="choices.length === 1" class="btn story-next" type="button"
                   v-bind="choiceReveal()" @click="choose(choices[0].pick)">

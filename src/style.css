@@ -1348,14 +1348,43 @@ details[open] > summary .drawer-chevron {
 
 .scene-stage .option-card--choice,
 .scene-stage .option-card--track {
+  position: relative;
   background: rgba(12, 22, 22, 0.62);
   backdrop-filter: blur(16px) saturate(1.15);
   border: 1px solid rgba(176, 228, 220, 0.22);
   border-radius: .82rem;
   color: #f3f7f5;
   padding: .78rem .95rem;
+  box-shadow: none;
+  transition: transform 150ms ease, border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+/* Crossfade preset shadows so hover does not animate their blur radius. */
+.scene-stage :is(.option-card--choice, .option-card--track)::before,
+.scene-stage :is(.option-card--choice, .option-card--track)::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.scene-stage :is(.option-card--choice, .option-card--track)::before {
   box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.42);
-  transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.scene-stage :is(.option-card--choice, .option-card--track)::after {
+  opacity: 0;
+  box-shadow: 0 12px 28px -10px rgba(34, 152, 138, 0.45);
+}
+
+.scene-stage :is(.option-card--choice, .option-card--track):hover::before {
+  opacity: 0;
+}
+
+.scene-stage :is(.option-card--choice, .option-card--track):hover::after {
+  opacity: 1;
 }
 
 .scene-stage .option-card--choice strong,
@@ -1392,7 +1421,6 @@ details[open] > summary .drawer-chevron {
   transform: translateY(-2px);
   background: rgba(20, 42, 41, 0.78);
   border-color: rgba(124, 222, 209, 0.74);
-  box-shadow: 0 12px 28px -10px rgba(34, 152, 138, 0.45);
 }
 
 .scene-stage .option-card--choice:hover .option-arrow,

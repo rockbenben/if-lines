@@ -6,7 +6,6 @@ import type { SceneAtmosphere } from './sceneVisuals.ts';
 const props = defineProps<{
   atmosphere: SceneAtmosphere;
   surgeKey: number;
-  hoverActive: boolean;
   subtle?: boolean;
 }>();
 
@@ -74,6 +73,13 @@ let dpr = 1;
 let time = 0;
 let lastTs = 0;
 let reducedMotion = false;
+let hovering = false;
+
+defineExpose({ setHovering });
+
+function setHovering(active: boolean) {
+  hovering = active;
+}
 
 function resizeCanvas() {
   const canvas = canvasRef.value;
@@ -145,7 +151,7 @@ function renderFrame(dt: number) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const hoverMul = props.hoverActive ? 1.55 : 1.0;
+  const hoverMul = hovering ? 1.55 : 1.0;
   const effectiveSpeed = flowSpeed.value * hoverMul;
   time += dt * effectiveSpeed;
 
