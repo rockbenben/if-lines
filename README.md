@@ -71,6 +71,12 @@ python -X utf8 tests/browser.py
 
 离线体验时打开 `dist/index.html`。静态部署时上传整个 `dist/`，保留 `scenes/` 的相对路径和生成的 `THIRD-PARTY-NOTICES.txt`。
 
+#### EdgeOne Pages
+
+推送到 `main` 并通过 GitHub CI 后，工作流将验证过的 `dist/` 内容发布到 `gh-pages` 分支根目录。
+
+在 EdgeOne Pages 导入 `rockbenben/if-lines`，选择 `gh-pages` 为生产分支。框架预设选「其他」，根目录与输出目录填 `./`，安装命令和构建命令留空。计划使用的 `if.newzone.top` 可在 EdgeOne 控制台的域名管理中绑定，按控制台提示配置 DNS。 [导入仓库](https://pages.edgeone.ai/document/importing-a-git-repository) · [构建配置](https://pages.edgeone.ai/document/build-guide) · [自定义域名](https://pages.edgeone.ai/document/custom-domain)
+
 ### 启用在线相似经历
 
 用环境变量 `ZHIHU_ACCESS_SECRET` 或仓库根目录下的 `.zhihu-access-secret` 配置凭证，然后运行 `npm run build` 和 `npm start`，打开 <http://127.0.0.1:4173/>。从经验目录展开「找和我处境相似的经历」，提交一段处境来试用。

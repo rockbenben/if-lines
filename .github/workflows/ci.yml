@@ -23,7 +23,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# 只读代码：不发包、不写 release、不碰 issue。
+# 验收只读源码，只有发布任务可以更新产物分支。
 permissions:
   contents: read
 
@@ -60,3 +60,42 @@ jobs:
           python -m playwright install --with-deps chrome
       - name: Check scene illustrations offline
         run: python -X utf8 tests/browser.py SceneArtworkTests
+
+      - name: Save verified site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-site
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: Publish to gh-pages
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: verified-site
+          path: dist/
+      - name: Check current main revision
+        id: head
+        run: |
+          main_ref=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ "${main_ref%%$'\t'*}" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Push to gh-pages
+        if: steps.head.outputs.current == 'true'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: dist
+          clean: true
+          commit-message: 'chore: publish static site (${{ github.sha }})'
