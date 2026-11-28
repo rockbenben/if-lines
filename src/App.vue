@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue';
 import {
   ArrowLeft,
   ArrowRight,
@@ -32,6 +32,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import StoryOutcome from './StoryOutcome.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
+import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
@@ -153,6 +154,20 @@ const endingRef = ref<HTMLDetailsElement>();
 const historyRef = ref<HTMLOListElement>();
 const comparisonRef = ref<HTMLDetailsElement>();
 const journalRef = ref<HTMLDetailsElement>();
+const stageDrawerRef = ref<HTMLDialogElement>();
+const recordsDrawerRef = ref<HTMLDialogElement>();
+
+watch(stageDrawerRef, (el, _, onCleanup) => {
+  if (!el?.isConnected) return;
+  if (!el.open) el.showModal();
+  onCleanup(attachDialogLightDismiss(el));
+}, { flush: 'post', immediate: true });
+
+watch(recordsDrawerRef, (el, _, onCleanup) => {
+  if (!el?.isConnected) return;
+  if (!el.open) el.showModal();
+  onCleanup(attachDialogLightDismiss(el));
+}, { flush: 'post', immediate: true });
 
 const systemDark = ref(
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -167,16 +182,44 @@ function applyTheme(preference: 'light' | 'dark' | null) {
   if (typeof document === 'undefined') return;
   if (preference) document.documentElement.dataset.theme = preference;
   else delete document.documentElement.dataset.theme;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) meta.setAttribute('content', preference ?? 'light dark');
 }
+
+function readStoredTheme(): 'light' | 'dark' | null {
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    return savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : null;
+  } catch {
+    return null;
+  }
+}
+
+applyTheme(readStoredTheme());
 
 function toggleTheme() {
   const next = isDark.value ? 'light' : 'dark';
-  applyTheme(next);
-  try {
-    localStorage.setItem(THEME_KEY, next);
-  } catch {
-    // Ignore storage errors in restricted hosts.
+  const systemScheme = systemDark.value ? 'dark' : 'light';
+  if (next === systemScheme) {
+    applyTheme(null);
+    try {
+      localStorage.removeItem(THEME_KEY);
+    } catch {
+      // Ignore storage errors in restricted hosts.
+    }
+  } else {
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Ignore storage errors in restricted hosts.
+    }
   }
+}
+
+function handleStorageChange(event: StorageEvent) {
+  if (event.key !== THEME_KEY) return;
+  applyTheme(event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : null);
 }
 
 const resultCaption = computed(() => {
@@ -511,40 +554,31 @@ function handleHostState(event: Event) {
 }
 restoreState(readSnapshot());
 
+watchEffect(() => {
+  if (typeof document === 'undefined') return;
+  if (home.value) document.title = '人生 IF 线';
+  else if (trackPack.value) document.title = `${trackPack.value.title} · 人生 IF 线`;
+  else if (canvasMapOpen.value) document.title = `流向画布 · ${canvasTitle.value} · 人生 IF 线`;
+  else document.title = `${question.value || '情境'} · 人生 IF 线`;
+});
+
 let mediaQuery: MediaQueryList | undefined;
 function handleMediaChange(event: MediaQueryListEvent) {
   systemDark.value = event.matches;
 }
 
-function handleGlobalEscape(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return;
-  if (playing.value && stageDrawerOpen.value && !canvasMapOpen.value) {
-    event.preventDefault();
-    stageDrawerOpen.value = false;
-  } else if (!playing.value && recordsDrawerOpen.value) {
-    event.preventDefault();
-    recordsDrawerOpen.value = false;
-  }
-}
-
 onMounted(() => {
-  try {
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme === 'light' || savedTheme === 'dark') applyTheme(savedTheme);
-  } catch {
-    // Ignore storage errors in restricted hosts.
-  }
   if (typeof window.matchMedia === 'function') {
     mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     mediaQuery.addEventListener('change', handleMediaChange);
   }
+  window.addEventListener('storage', handleStorageChange);
   window.addEventListener('openai:set_globals', handleHostState);
-  window.addEventListener('keydown', handleGlobalEscape);
   if (inStory.value) heading.value?.focus({ preventScroll: true });
 });
 onUnmounted(() => {
+  window.removeEventListener('storage', handleStorageChange);
   window.removeEventListener('openai:set_globals', handleHostState);
-  window.removeEventListener('keydown', handleGlobalEscape);
   mediaQuery?.removeEventListener('change', handleMediaChange);
   stopOpening();
   clearFlowMotion();
@@ -699,7 +733,8 @@ function choose(pick: number) {
 
 function chooseByKey(event: KeyboardEvent) {
   if (canvasMapOpen.value) return;
-  if (choices.value.length < 2 || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (choices.value.length < 2 || event.repeat || event.isComposing || event.keyCode === 229
+      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (!/^[1-9]$/.test(event.key)) return;
   const index = Number(event.key) - 1;
   const choice = choices.value[index];
@@ -991,7 +1026,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
         <button v-if="records.length" class="btn-icon masthead-records" type="button" data-action="records"
           :aria-label="'手记（' + records.length + ' 条记录）'" :title="'手记（' + records.length + ' 条记录）'"
-          :aria-expanded="recordsDrawerOpen" @click="recordsDrawerOpen = !recordsDrawerOpen">
+          :aria-expanded="recordsDrawerOpen" :aria-controls="recordsDrawerOpen ? 'records-drawer' : undefined"
+          @click="recordsDrawerOpen = !recordsDrawerOpen">
           <NotebookText :size="17" aria-hidden="true" />
           <span class="masthead-records-count" aria-hidden="true">{{ records.length }}</span>
         </button>
@@ -1022,7 +1058,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         </button>
       </div>
       <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-      <div class="options track-options" data-part="options" aria-label="从哪一幕开始">
+      <div class="options track-options" data-part="options" role="group" aria-label="从哪一幕开始">
         <ChoiceCard v-for="[id, label, detail] in trackPack.tracks" :key="id" variant="track" :label="label"
           :badge="trackStages.length > 1 ? entryById.get(id)?.stage : undefined"
           :detail="detail" @click="startRoute(trackPackId, id)" />
@@ -1051,6 +1087,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         />
         <button v-if="!canvasMapOpen" class="flow-ribbon-toggle flow-ribbon-more" type="button" data-action="stage-menu"
           aria-label="更多操作" title="更多操作" :aria-expanded="stageDrawerOpen"
+          :aria-controls="stageDrawerOpen ? 'stage-drawer' : undefined"
           @click="stageDrawerOpen = !stageDrawerOpen">
           <Ellipsis :size="16" aria-hidden="true" />
         </button>
@@ -1066,6 +1103,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             :atmosphere="stageAtmosphere"
             :surge-key="fluidSurgeKey"
             :subtle="hasSceneArtwork"
+            :active="!canvasMapOpen"
           />
           <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
           <div class="stage-scrim" aria-hidden="true" />
@@ -1083,9 +1121,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 <MapPin :size="14" aria-hidden="true" />
                 <span>{{ scene.play.place }}</span>
               </p>
-              <h2 id="story-title" ref="heading" class="story-title"
+              <h1 id="story-title" ref="heading" class="story-title"
                 :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
-                data-part="question" tabindex="-1">{{ question }}</h2>
+                data-part="question" tabindex="-1">{{ question }}</h1>
             </div>
             <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
               <StoryOutcome :text="resultStep.consequence" :reveal="outcomeReveal" @finished="handleOutcomeFinished" />
@@ -1106,6 +1144,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 v-if="choices.length"
                 class="options story-options"
                 data-part="options"
+                role="group"
                 aria-label="这一段的走法"
                 @mouseenter="fluidBackdrop?.setHovering(true)"
                 @mouseleave="fluidBackdrop?.setHovering(false)"
@@ -1211,11 +1250,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
     </section>
 
-    <div v-if="playing && stageDrawerOpen && !canvasMapOpen" class="stage-drawer-backdrop" @click="stageDrawerOpen = false" />
-    <aside v-if="playing && stageDrawerOpen && !canvasMapOpen" class="stage-drawer" data-part="stage-drawer"
-      role="dialog" aria-label="体验工具与出处">
+    <dialog v-if="playing && stageDrawerOpen && !canvasMapOpen" id="stage-drawer" ref="stageDrawerRef"
+      class="stage-drawer" data-part="stage-drawer" aria-labelledby="stage-drawer-title"
+      v-bind="dialogLightDismiss" @close="stageDrawerOpen = false">
       <header class="stage-drawer-header">
-        <h3>回看与设置</h3>
+        <h2 id="stage-drawer-title">回看与设置</h2>
         <div class="stage-drawer-header-actions">
           <button class="btn btn-ghost stage-drawer-dir" type="button" data-action="entries"
             aria-label="经验目录" title="经验目录" @click="browseDirectory(true)">
@@ -1227,7 +1266,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             <Sun v-if="isDark" :size="17" aria-hidden="true" />
             <Moon v-else :size="17" aria-hidden="true" />
           </button>
-          <button class="btn-icon" type="button" aria-label="关闭菜单" @click="stageDrawerOpen = false">
+          <button class="btn-icon" type="button" aria-label="关闭菜单" autofocus @click="stageDrawerRef?.close()">
             <X :size="18" aria-hidden="true" />
           </button>
         </div>
@@ -1245,7 +1284,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           </button>
         </div>
 
-        <div v-if="hasQuickActions" class="quick-bar" aria-label="快捷操作">
+        <div v-if="hasQuickActions" class="quick-bar" role="group" aria-label="快捷操作">
           <button v-if="canStepBack" class="quick-btn" type="button" data-quick="back" @click="back">
             <Undo2 :size="15" aria-hidden="true" />
             <span>退回上一幕</span>
@@ -1397,14 +1436,14 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           </div>
         </details>
       </div>
-    </aside>
+    </dialog>
 
-    <div v-if="!playing && recordsDrawerOpen && records.length" class="stage-drawer-backdrop" @click="recordsDrawerOpen = false" />
-    <aside v-if="!playing && recordsDrawerOpen && records.length" class="stage-drawer" data-part="records-drawer"
-      role="dialog" aria-label="手记">
+    <dialog v-if="!playing && recordsDrawerOpen && records.length" id="records-drawer" ref="recordsDrawerRef"
+      class="stage-drawer" data-part="records-drawer" aria-labelledby="records-drawer-title"
+      v-bind="dialogLightDismiss" @close="recordsDrawerOpen = false">
       <header class="stage-drawer-header">
-        <h3>手记（{{ records.length }} 条记录）</h3>
-        <button class="btn-icon" type="button" aria-label="关闭手记" @click="recordsDrawerOpen = false">
+        <h2 id="records-drawer-title">手记（{{ records.length }} 条记录）</h2>
+        <button class="btn-icon" type="button" aria-label="关闭手记" autofocus @click="recordsDrawerRef?.close()">
           <X :size="18" aria-hidden="true" />
         </button>
       </header>
@@ -1413,7 +1452,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <RecordList :records="records" />
         </div>
       </div>
-    </aside>
+    </dialog>
 
     <Directory :hidden="!home" @pack="openPack" @scene="startRoute(null, $event)" />
   </main>

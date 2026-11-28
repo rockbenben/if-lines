@@ -45,6 +45,8 @@ watch(() => props.sceneId, () => {
       :alt="artwork.alt"
       width="1080"
       height="720"
+      :fetchpriority="mode === 'stage' ? 'high' : undefined"
+      :loading="mode === 'thumb' ? 'lazy' : undefined"
       decoding="async"
       @load="loaded = true"
       @error="failed = true"

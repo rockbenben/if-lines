@@ -3,11 +3,14 @@ import { onMounted, onUnmounted, ref, watch } from 'vue';
 import gsap from 'gsap';
 import type { SceneAtmosphere } from './sceneVisuals.ts';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   atmosphere: SceneAtmosphere;
   surgeKey: number;
   subtle?: boolean;
-}>();
+  active?: boolean;
+}>(), {
+  active: true,
+});
 
 const canvasRef = ref<HTMLCanvasElement>();
 
@@ -67,6 +70,8 @@ const motes: Mote[] = Array.from({ length: 24 }, (_, i) => ({
 
 let rafId = 0;
 let resizeObserver: ResizeObserver | undefined;
+let intersectionObserver: IntersectionObserver | undefined;
+let reducedMotionQuery: MediaQueryList | undefined;
 let width = 0;
 let height = 0;
 let dpr = 1;
@@ -74,6 +79,8 @@ let time = 0;
 let lastTs = 0;
 let reducedMotion = false;
 let hovering = false;
+let isDocumentVisible = typeof document === 'undefined' ? true : !document.hidden;
+let isIntersecting = true;
 
 defineExpose({ setHovering });
 
@@ -206,17 +213,42 @@ function renderFrame(dt: number) {
   }
 }
 
+function syncLoop() {
+  const shouldRun = props.active && isDocumentVisible && isIntersecting && !reducedMotion;
+  if (shouldRun && !rafId) {
+    lastTs = 0;
+    rafId = window.requestAnimationFrame(loop);
+  } else if (!shouldRun && rafId) {
+    window.cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+}
+
 function loop(ts: number) {
+  if (!props.active || !isDocumentVisible || !isIntersecting || reducedMotion) {
+    rafId = 0;
+    return;
+  }
   if (!lastTs) lastTs = ts;
   const dt = Math.min((ts - lastTs) / 1000, 0.05);
   lastTs = ts;
-  if (!document.hidden) renderFrame(dt);
+  renderFrame(dt);
   rafId = window.requestAnimationFrame(loop);
 }
 
 function handleVisibility() {
+  isDocumentVisible = !document.hidden;
   lastTs = 0;
+  syncLoop();
 }
+
+function handleReducedMotion(event: MediaQueryListEvent) {
+  reducedMotion = event.matches;
+  if (reducedMotion) renderFrame(0);
+  syncLoop();
+}
+
+watch(() => props.active, () => syncLoop());
 
 watch(
   () => props.atmosphere.fluidColors,
@@ -251,24 +283,41 @@ watch(
 );
 
 onMounted(() => {
-  reducedMotion = typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (typeof window.matchMedia === 'function') {
+    reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotion = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener('change', handleReducedMotion);
+  }
   resizeCanvas();
   if (typeof ResizeObserver !== 'undefined' && canvasRef.value) {
     resizeObserver = new ResizeObserver(resizeCanvas);
     resizeObserver.observe(canvasRef.value);
   }
+  if (typeof IntersectionObserver !== 'undefined' && canvasRef.value) {
+    intersectionObserver = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
+      if (!entry) return;
+      isIntersecting = entry.isIntersecting;
+      syncLoop();
+    }, { rootMargin: '200px' });
+    intersectionObserver.observe(canvasRef.value);
+  }
   document.addEventListener('visibilitychange', handleVisibility);
   if (reducedMotion) {
     renderFrame(0);
   } else {
-    rafId = window.requestAnimationFrame(loop);
+    syncLoop();
   }
 });
 
 onUnmounted(() => {
-  if (rafId) window.cancelAnimationFrame(rafId);
+  if (rafId) {
+    window.cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
   resizeObserver?.disconnect();
+  intersectionObserver?.disconnect();
+  reducedMotionQuery?.removeEventListener('change', handleReducedMotion);
   document.removeEventListener('visibilitychange', handleVisibility);
   gsap.killTweensOf(flowSpeed);
   for (const key of Object.keys(livePalette) as (keyof typeof livePalette)[]) {

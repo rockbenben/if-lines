@@ -1818,6 +1818,7 @@ class TrialTests(unittest.TestCase):
         self.open_tools()
         expect(self.part("ending")).to_contain_text("天津赛区普及组拿到第一")
         expect(self.part("ending")).not_to_contain_text("外婆")
+        self.close_stage_menu()
         expect(self.part("continuation").get_by_role("button")).to_contain_text("升学时走哪条路")
         self.advance()
         expect(self.part("question")).to_contain_text("升学时走哪条路")
@@ -2621,6 +2622,58 @@ class TrialTests(unittest.TestCase):
         overview.click()
         expect(flow_map.locator(".flow-node--record").last).to_be_in_viewport(ratio=0.99)
         self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), snapshot)
+
+    def test_modern_web_platform_features(self):
+        self.page.emulate_media(color_scheme="light", reduced_motion="reduce")
+        self.page.goto(PAGE)
+        self.assertEqual(self.page.title(), "人生 IF 线")
+        color_meta = self.page.locator('meta[name="color-scheme"]')
+        expect(color_meta).to_have_attribute("content", "light dark")
+
+        expect(self.page.locator('search[data-part="search"]')).to_be_visible()
+        expect(self.page.get_by_role("searchbox", name="搜索经验包和抉择")).to_be_visible()
+
+        theme_btn = self.page.get_by_role("button", name="切到深色界面")
+        theme_btn.click()
+        expect(color_meta).to_have_attribute("content", "dark")
+        self.assertEqual(self.page.evaluate("localStorage.getItem('ling-zou-yi-cheng:theme')"), "dark")
+
+        self.page.get_by_role("button", name="切到浅色界面").click()
+        expect(color_meta).to_have_attribute("content", "light dark")
+        self.assertIsNone(self.page.evaluate("localStorage.getItem('ling-zou-yi-cheng:theme')"))
+
+        self.page.locator('[data-pack="campus"]').click()
+        self.assertIn("家里想送你到学校", self.page.title())
+        stage_img = self.part("scene-image").get_by_role("img")
+        expect(stage_img).to_have_attribute("fetchpriority", "high")
+        self.assertIsNone(stage_img.get_attribute("loading"))
+
+        stage_menu = self.action("stage-menu")
+        stage_menu.click()
+        drawer = self.part("stage-drawer")
+        expect(drawer).to_be_visible()
+        self.assertTrue(drawer.evaluate("el => el.tagName === 'DIALOG' && el.open"))
+        self.page.keyboard.press("Escape")
+        expect(drawer).to_have_count(0)
+        expect(stage_menu).to_be_focused()
+
+        stage_menu.click()
+        expect(drawer).to_be_visible()
+        self.page.mouse.click(20, 20)
+        expect(drawer).to_have_count(0)
+
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        self.assertTrue(self.page.title().startswith("流向画布 ·"))
+        flow_map = self.page.locator('[data-canvas="map"]')
+        thumb_img = flow_map.locator(".flow-node--current .scene-image--thumb img")
+        expect(thumb_img).to_have_attribute("loading", "lazy")
+        self.assertIsNone(thumb_img.get_attribute("fetchpriority"))
+
+        self.review_canvas_node(flow_map.locator(".flow-node--current"))
+        review = self.part("scene-review")
+        expect(review).to_be_visible()
+        self.page.mouse.click(10, 10)
+        expect(review).not_to_be_visible()
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import FlowReplayStory from './FlowReplayStory.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, scenes } from './data.ts';
+import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
 import { entryById } from './directory.ts';
 import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
@@ -417,7 +418,7 @@ const routeGraph = computed(() => {
   }
 
   const savedTrail = new Map<string, CanvasNode>();
-  for (const { id: savedId, progress: saved } of [...props.savedRoutes].sort((a, b) => a.id - b.id)) {
+  for (const { id: savedId, progress: saved } of props.savedRoutes.toSorted((a, b) => a.id - b.id)) {
     const savedRoute = locate(saved.path);
     const savedSteps = [...saved.completed.flatMap(segment => locate(segment.path).steps), ...savedRoute.steps];
     const ending = savedRoute.steps.at(-1);
@@ -790,7 +791,7 @@ const expandedPreviewNodes = computed(() => {
   const current = currentNode.value;
   if (!current) return [];
   const otherNodes = nodes.filter(node => node.sceneId !== current.sceneId);
-  const sorted = [...(otherNodes.length ? otherNodes : nodes)].sort((a, b) =>
+  const sorted = (otherNodes.length ? otherNodes : nodes).toSorted((a, b) =>
     Number(Boolean(b.relationship)) - Number(Boolean(a.relationship)) || Math.abs(a.x - current.x) - Math.abs(b.x - current.x));
   return sorted.slice(0, nearbyFork.value ? 1 : 2);
 });
@@ -1277,8 +1278,17 @@ function handleEscape(event: KeyboardEvent) {
   }
 }
 
-function clearReview() {
-  if (!reviewDialog.value?.open) reviewing.value = undefined;
+let detachReviewLightDismiss: (() => void) | undefined;
+
+async function clearReview() {
+  const dialog = reviewDialog.value;
+  if (!dialog || dialog.open) return;
+  const animations = dialog.getAnimations({ subtree: true });
+  if (animations.length) {
+    await Promise.allSettled(animations.map(a => a.finished));
+    if (dialog.open) return;
+  }
+  reviewing.value = undefined;
 }
 
 onMounted(() => {
@@ -1286,12 +1296,14 @@ onMounted(() => {
     focusCard(undefined, true);
     viewportRef.value?.focus({ preventScroll: true });
   });
+  if (reviewDialog.value) detachReviewLightDismiss = attachDialogLightDismiss(reviewDialog.value);
   window.addEventListener('keydown', handleEscape);
 });
 
 onUnmounted(() => {
   pauseReplay();
   gsap.killTweensOf(camera);
+  detachReviewLightDismiss?.();
   window.removeEventListener('keydown', handleEscape);
 });
 
@@ -1319,6 +1331,7 @@ watch(
     <div
       ref="viewportRef"
       class="flow-map-viewport"
+      role="region"
       tabindex="0"
       aria-label="路线画布，可用方向键移动，加减键缩放"
       aria-describedby="flow-map-guide"
@@ -1571,7 +1584,7 @@ watch(
       </div>
     </div>
     <dialog ref="reviewDialog" class="flow-review" data-part="scene-review"
-      aria-labelledby="flow-review-title" @close="clearReview">
+      v-bind="dialogLightDismiss" aria-labelledby="flow-review-title" @close="clearReview">
       <template v-if="review">
         <header class="flow-review-header">
           <h2 id="flow-review-title">{{ review.title }}</h2>

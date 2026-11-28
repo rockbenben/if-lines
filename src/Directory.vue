@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Search, Shuffle, X } from '@lucide/vue';
+import { Search as SearchIcon, Shuffle, X } from '@lucide/vue';
 import ChoiceCard from './ChoiceCard.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
 const emit = defineEmits<{ pack: [id: string]; scene: [id: string] }>();
 
-const search = ref('');
+const searchText = ref('');
 const selectedPackStage = ref('');
 const input = ref<HTMLInputElement>();
-const query = computed(() => search.value.trim());
+const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
 const featuredIds = ['campus', 'childcare', 'college'];
@@ -44,12 +44,12 @@ const packGroups = computed(() => {
 });
 
 function clearSearch() {
-  search.value = '';
+  searchText.value = '';
   input.value?.focus();
 }
 
 function searchKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && !event.isComposing && search.value) {
+  if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229 && searchText.value) {
     event.preventDefault();
     clearSearch();
   }
@@ -75,22 +75,25 @@ function packDetail(id: string) {
 <template>
   <div data-part="home" class="directory">
     <section class="directory-hero">
-      <form class="entry-search" data-part="search" role="search" @submit.prevent="submitSearch">
-        <div class="search-field">
-          <Search class="search-icon" :size="17" aria-hidden="true" />
-          <input ref="input" v-model="search" type="search" aria-label="搜索经验包和抉择"
-            placeholder="搜带娃、转专业等关键词" enterkeyhint="search" autocomplete="off" @keydown="searchKeydown">
-          <button class="btn-icon search-random" type="button" data-action="random"
-            aria-label="随机挑一个经验包" title="随机挑一个经验包" :hidden="!!query"
-            @click="emit('pack', packIds[Math.floor(Math.random() * packIds.length)])">
-            <Shuffle :size="16" aria-hidden="true" />
-          </button>
-          <button class="btn-icon" type="button" data-action="clear-search" aria-label="清除搜索"
-            :hidden="!query" @click="clearSearch">
-            <X :size="16" aria-hidden="true" />
-          </button>
-        </div>
-      </form>
+      <search class="entry-search-landmark" data-part="search">
+        <form class="entry-search" @submit.prevent="submitSearch">
+          <label for="directory-search" class="visually-hidden">搜索经验包和抉择</label>
+          <div class="search-field">
+            <SearchIcon class="search-icon" :size="17" aria-hidden="true" />
+            <input id="directory-search" ref="input" v-model="searchText" type="search"
+              placeholder="搜带娃、转专业等关键词" enterkeyhint="search" autocomplete="off" @keydown="searchKeydown">
+            <button class="btn-icon search-random" type="button" data-action="random"
+              aria-label="随机挑一个经验包" title="随机挑一个经验包" :hidden="!!query"
+              @click="emit('pack', packIds[Math.floor(Math.random() * packIds.length)])">
+              <Shuffle :size="16" aria-hidden="true" />
+            </button>
+            <button class="btn-icon" type="button" data-action="clear-search" aria-label="清除搜索"
+              :hidden="!query" @click="clearSearch">
+              <X :size="16" aria-hidden="true" />
+            </button>
+          </div>
+        </form>
+      </search>
       <p class="text-muted search-status" data-part="search-status" role="status" :hidden="!query">
         {{ matchingPacks.length || matches.length
           ? '找到 ' + matchingPacks.length + ' 个经验包，' + matches.length + ' 个抉择'

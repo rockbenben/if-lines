@@ -47,7 +47,7 @@ watch(
 </script>
 
 <template>
-  <div class="flow-ribbon" aria-label="经历流向条">
+  <nav class="flow-ribbon" aria-label="经历流向">
     <div ref="trailRef" class="flow-ribbon-trail" role="group" aria-label="当前路线">
       <template v-for="(node, index) in trailNodes" :key="node.key">
         <button
@@ -98,5 +98,5 @@ watch(
         <span>{{ mapOpen ? '返回情境' : '流向画布' }}</span>
       </button>
     </div>
-  </div>
+  </nav>
 </template>

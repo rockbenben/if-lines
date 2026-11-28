@@ -55,7 +55,7 @@ watch(() => props.running, running => {
       </div>
       <h2>{{ title }}</h2>
     </header>
-    <div ref="copy" class="replay-story-copy" tabindex="0">
+    <div ref="copy" class="replay-story-copy" role="region" aria-label="回播正文" tabindex="0">
       <section ref="contextBlock" class="replay-story-block" data-part="replay-context">
         <h3><Aperture :size="15" aria-hidden="true" />情境</h3>
         <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
