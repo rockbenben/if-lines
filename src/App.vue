@@ -1046,7 +1046,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
 
     <section v-if="home" class="home-heading">
       <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-      <p class="text-muted">走进真实经历，做一个选择，看看后来发生了什么。</p>
+      <p class="text-muted">不用亲身踩坑，也能从别人的真实选择里学到人生经验。</p>
     </section>
 
     <section v-else-if="trackPack" class="track-picker">
