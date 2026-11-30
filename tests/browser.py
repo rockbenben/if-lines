@@ -9,7 +9,7 @@ import json
 import re
 import subprocess
 import unittest
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from scene_artwork import SceneArtworkTests, built_scene_images
@@ -185,6 +185,27 @@ class TrialTests(unittest.TestCase):
         self.action("switch-route").click()
         expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
 
+    def test_directory_url_survives_reload_without_losing_story_progress(self):
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE + "?from=offline-test")
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(0)
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+        saved = self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY)
+
+        self.action("entries").click()
+        expect(self.part("directory-hero")).to_be_visible()
+        self.assertEqual(parse_qs(urlsplit(self.page.url).query), {"from": ["offline-test"], "view": ["directory"]})
+        self.page.reload()
+        expect(self.part("directory-hero")).to_be_visible()
+        self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), saved)
+
+        self.action("return-to-story").click()
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+        self.assertEqual(parse_qs(urlsplit(self.page.url).query), {"from": ["offline-test"]})
+        self.page.reload()
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+
     def test_starting_another_route_keeps_first_unfinished_progress_after_reload(self):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
@@ -326,7 +347,9 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(options.bounding_box(), options_before_load)
         self.action("entries").click()
         self.assertIn(f"{base}scenes/{self.scene_images['majorTalk'].name}", images)
-        self.action("clear-search").click()
+        self.assertEqual(parse_qs(urlsplit(self.page.url).query).get("view"), ["directory"])
+        self.page.reload()
+        expect(self.part("directory-hero")).to_be_visible()
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
         self.choose(0)

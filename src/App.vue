@@ -40,6 +40,7 @@ import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, 
 
 const brandIcon = import.meta.env.BASE_URL + 'favicon.ico';
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
+const DIRECTORY_VIEW = 'directory';
 
 const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
@@ -49,7 +50,14 @@ const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
 const start = computed(() => state.path[0]?.jump);
 const inStory = computed(() => Boolean(state.path.length));
-const browsingDirectory = ref(false);
+const browsingDirectory = ref(new URLSearchParams(window.location.search).get('view') === DIRECTORY_VIEW);
+watch(browsingDirectory, open => {
+  const url = new URL(window.location.href);
+  if ((url.searchParams.get('view') === DIRECTORY_VIEW) === open) return;
+  if (open) url.searchParams.set('view', DIRECTORY_VIEW);
+  else url.searchParams.delete('view');
+  window.history.replaceState(window.history.state, '', url);
+});
 const previewPackId = ref<string | null>(null);
 const trackPackId = computed(() => previewPackId.value ?? (!inStory.value ? state.pack : null));
 const trackPack = computed(() => trackPackId.value ? experiencePacks[trackPackId.value] : null);
@@ -496,7 +504,7 @@ onMounted(() => {
   }
   window.addEventListener('storage', handleStorageChange);
   window.addEventListener('openai:set_globals', handleHostState);
-  if (inStory.value) heading.value?.focus({ preventScroll: true });
+  if (playing.value) heading.value?.focus({ preventScroll: true });
 });
 onUnmounted(() => {
   window.removeEventListener('storage', handleStorageChange);
