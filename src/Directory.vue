@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, Search as SearchIcon, Shuffle, X } from '@lucide
 import ChoiceCard from './ChoiceCard.vue';
 import SceneImage from './SceneImage.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
-import { exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
+import { entryById, exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
 defineProps<{ active: boolean }>();
 const emit = defineEmits<{ pack: [id: string]; scene: [id: string]; opening: [pack: string, scene: string] }>();
@@ -16,11 +16,21 @@ const library = ref<HTMLElement>();
 const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
-const featured = [
-  { pack: 'campus', id: 'firstCampusTrip', label: '第一次离家', color: 'amber' },
-  { pack: 'childcare', id: 'quitForChild', label: '在家照顾孩子', color: 'rose' },
-  { pack: 'college', id: 'collegeChange', label: '重选自己的路', color: 'jade' },
-] as const;
+function sampleOpenings() {
+  let candidates = packIds.flatMap(pack => experiencePacks[pack].tracks.map(([id]) => ({
+    id, pack, stage: entryById.get(id)!.stage,
+  })));
+  const sample = [];
+  for (const color of ['amber', 'rose', 'jade']) {
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!picked) break;
+    sample.push({ ...picked, color });
+    candidates = candidates.filter(item => item.stage !== picked.stage && item.pack !== picked.pack);
+  }
+  return sample;
+}
+
+const featured = sampleOpenings();
 const featuredIndex = ref(0);
 const preview = computed(() => featured[featuredIndex.value]);
 const previewScene = computed(() => scenes[preview.value.id]);
@@ -115,7 +125,7 @@ function packDetail(id: string) {
           <button v-for="(frame, index) in featured" :key="frame.id" class="directory-frame" type="button"
             :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="featuredIndex = index">
             <SceneImage :scene-id="frame.id" mode="thumb" eager aria-hidden="true" />
-            <span>{{ frame.label }}</span>
+            <span>{{ frame.stage }}</span>
           </button>
         </div>
       </div>

@@ -400,7 +400,6 @@ body:has(#commute-if.is-playing) {
 
 #commute-if .brand-icon {
   flex: 0 0 auto;
-  color: var(--accent);
 }
 
 #commute-if h1 {

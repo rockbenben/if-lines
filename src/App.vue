@@ -3,7 +3,6 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, watch
 import {
   ArrowLeft,
   ArrowRight,
-  BookMarked,
   BookOpen,
   ChevronDown,
   Ellipsis,
@@ -39,6 +38,7 @@ import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
 
+const brandIcon = import.meta.env.BASE_URL + 'favicon.ico';
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
 
 const state = reactive<Playthrough>({
@@ -945,7 +945,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
   <main id="commute-if" :class="{ 'is-playing': playing, 'is-directory': home }">
     <header v-if="!playing" class="masthead">
       <div class="brand">
-        <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
+        <img class="brand-icon" :src="brandIcon" width="24" height="24" alt="" />
         <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">

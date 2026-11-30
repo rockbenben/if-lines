@@ -270,7 +270,7 @@ class TrialTests(unittest.TestCase):
 
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()
-        delayed_image = self.scene_images["major"].name
+        delayed_image = self.scene_images["majorTalk"].name
 
         class StaticHandler(SimpleHTTPRequestHandler):
             def do_GET(self):
@@ -298,21 +298,21 @@ class TrialTests(unittest.TestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.emulate_media(reduced_motion="reduce")
         images = []
-        self.page.on("request", lambda request: images.append(request.url) if request.resource_type == "image" else None)
+        self.page.on("request", lambda request: images.append(request.url) if "/scenes/" in request.url else None)
         missing_image = self.scene_images["campusRideFromStation"].name
         self.page.route(f"**/scenes/{missing_image}", lambda route: route.abort())
         base = f"http://127.0.0.1:{port}/trial/"
         self.page.goto(base)
-        featured_images = {
-            f"{base}scenes/{self.scene_images[scene].name}"
-            for scene in ["firstCampusTrip", "quitForChild", "collegeChange"]
-        }
+        featured_scenes = self.part("directory-hero").locator("[data-preview]").evaluate_all(
+            "buttons => buttons.map(button => button.dataset.preview)")
+        self.assertEqual(len(featured_scenes), 3)
+        featured_images = {f"{base}scenes/{self.scene_images[scene].name}" for scene in featured_scenes}
         self.assertEqual(set(images), featured_images)
         expect(self.part("similar-experiences")).to_have_count(0)
         self.page.get_by_role("searchbox").fill("不存在的目录词")
         expect(self.part("search-status")).to_contain_text("目录里没有找到")
         expect(self.part("similar-experiences")).to_have_count(0)
-        self.open_entry("大学与深造", "major")
+        self.open_entry("大学与深造", "majorTalk")
         picture = self.part("scene-image").get_by_role("img")
         bounds = picture.bounding_box()
         self.assertGreater(bounds["height"], 0)
@@ -321,10 +321,10 @@ class TrialTests(unittest.TestCase):
         options = self.part("options")
         options_before_load = options.bounding_box()
         release_image.set()
-        self.expect_scene_image("major")
+        self.expect_scene_image("majorTalk")
         self.assertEqual(options.bounding_box(), options_before_load)
         self.action("entries").click()
-        self.assertEqual(set(images), featured_images | {f"{base}scenes/{self.scene_images['major'].name}"})
+        self.assertEqual(set(images), featured_images | {f"{base}scenes/{self.scene_images['majorTalk'].name}"})
         self.action("clear-search").click()
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
@@ -342,7 +342,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("continuation").get_by_role("button")).to_have_count(1)
         route_images = {
             f"{base}scenes/{self.scene_images[scene].name}"
-            for scene in ("major", "campusRideFromStation", "askCampusDirections-brothers")
+            for scene in ("majorTalk", "firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
         }
         self.assertEqual(set(images), featured_images | route_images)
 
@@ -1393,26 +1393,45 @@ class TrialTests(unittest.TestCase):
         self.page.set_viewport_size({"width": 320, "height": 700})
         self.page.emulate_media(reduced_motion="reduce")
         self.page.context.set_offline(True)
+        self.page.add_init_script("Math.random = () => window.name === 'another-draw' ? 0.85 : 0.12")
         self.page.goto(PAGE)
         hero = self.part("directory-hero")
+        thumbnails = hero.locator("[data-preview]")
+        expect(thumbnails).to_have_count(3)
+        opening_ids = "buttons => buttons.map(button => button.dataset.preview)"
+        first_draw = thumbnails.evaluate_all(opening_ids)
+        self.page.evaluate("window.name = 'another-draw'")
+        self.page.reload()
+        expect(thumbnails).to_have_count(3)
+        second_draw = thumbnails.evaluate_all(opening_ids)
+        self.assertNotEqual(first_draw, second_draw)
+        self.assertEqual(len(set(second_draw)), 3)
+        self.assertEqual(len(set(thumbnails.all_inner_texts())), 3)
+        icon = self.page.locator(".masthead .brand-icon")
+        self.page.wait_for_function("icon => icon.complete && icon.naturalWidth > 0", arg=icon.element_handle())
+        self.assertEqual(
+            icon.evaluate("icon => icon.src"),
+            self.page.locator('link[rel="icon"]').evaluate("icon => icon.href"),
+        )
         expect(hero.get_by_role("heading", level=2)).to_have_text("走进别人的生活")
-        expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles["firstCampusTrip"])
+        expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles[second_draw[0]])
         cover = hero.locator(".directory-shot img")
-        preview = hero.get_by_role("button", name="在家照顾孩子")
+        preview = thumbnails.nth(1)
+        selected = second_draw[1]
         preview.focus()
         self.page.keyboard.press("Enter")
         expect(preview).to_have_attribute("aria-pressed", "true")
-        expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles["quitForChild"])
+        expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles[selected])
         expect(cover).to_have_count(1)
-        expect(cover).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['quitForChild'].name}"))
+        expect(cover).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images[selected].name}"))
         self.page.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=cover.element_handle())
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         hero.get_by_role("button", name="浏览全部经历").click()
         expect(self.page.get_by_role("heading", name="浏览真实经历")).to_be_focused()
         self.action("enter-featured").click()
-        expect(self.part("question")).to_have_text(self.scene_titles["quitForChild"])
+        expect(self.part("question")).to_have_text(self.scene_titles[selected])
         expect(hero).to_have_count(0)
-        self.expect_scene_image("quitForChild")
+        self.expect_scene_image(selected)
 
     def test_search_uses_one_focus_ring_for_each_control(self):
         self.page.goto(PAGE)
