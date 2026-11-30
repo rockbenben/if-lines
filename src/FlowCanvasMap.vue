@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useId, watch } from 'vue';
 import gsap from 'gsap/gsap-core';
 import { ArrowRight, Check, ChevronDown, Crosshair, Ellipsis, Eye, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from '@lucide/vue';
 import FlowEdgeAccent from './FlowEdgeAccent.vue';
@@ -107,6 +107,10 @@ const PAD_Y = 72;
 
 const viewportRef = ref<HTMLElement>();
 const dockRef = ref<HTMLElement>();
+const morePanel = ref<HTMLElement>();
+const moreButton = ref<HTMLButtonElement>();
+const morePanelId = useId();
+const nativePopover = 'popover' in HTMLElement.prototype && 'popoverTargetElement' in HTMLButtonElement.prototype;
 const replayPanel = ref<HTMLElement>();
 const reviewDialog = ref<HTMLDialogElement>();
 const reviewing = ref<CanvasNode>();
@@ -838,7 +842,10 @@ function topClearance(rect: DOMRect) {
 }
 
 function availableHeight(rect: DOMRect) {
-  return (dockRef.value?.getBoundingClientRect().top ?? rect.bottom) - rect.top;
+  const dockTop = dockRef.value?.getBoundingClientRect().top ?? rect.bottom;
+  if (!isMorePanelOpen()) return dockTop - rect.top;
+  positionMorePanel();
+  return Math.min(dockTop, morePanel.value?.getBoundingClientRect().top ?? dockTop) - rect.top;
 }
 
 function availableWidth(rect: DOMRect) {
@@ -1270,12 +1277,66 @@ function replayVisit(index: number) {
   });
 }
 
-function handleEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape' && !reviewDialog.value?.open) {
-    event.preventDefault();
-    if (playbackIndex.value !== undefined) exitReplay();
-    else emit('close');
+function positionMorePanel() {
+  const panel = morePanel.value;
+  const dock = dockRef.value;
+  const viewport = viewportRef.value;
+  if (!panel || !dock || !viewport) return;
+  panel.style.setProperty('--more-top', viewport.getBoundingClientRect().top + 'px');
+  panel.style.setProperty('--more-bottom', window.innerHeight - dock.getBoundingClientRect().top + 'px');
+}
+
+watch(morePanel, (panel, _, onCleanup) => {
+  if (!panel) {
+    moreControlsOpen.value = false;
+    return;
   }
+  positionMorePanel();
+  if (typeof ResizeObserver === 'undefined') {
+    window.addEventListener('resize', positionMorePanel);
+    onCleanup(() => window.removeEventListener('resize', positionMorePanel));
+    return;
+  }
+  const observer = new ResizeObserver(positionMorePanel);
+  if (dockRef.value) observer.observe(dockRef.value);
+  if (viewportRef.value) observer.observe(viewportRef.value);
+  onCleanup(() => observer.disconnect());
+}, { flush: 'post' });
+
+function isMorePanelOpen() {
+  return nativePopover ? morePanel.value?.matches(':popover-open') ?? false : moreControlsOpen.value;
+}
+
+function toggleMoreFallback() {
+  if (nativePopover) return;
+  positionMorePanel();
+  moreControlsOpen.value = !moreControlsOpen.value;
+}
+
+function dismissMoreFallback(event: MouseEvent) {
+  if (!moreControlsOpen.value || !(event.target instanceof Node)) return;
+  if (!morePanel.value?.contains(event.target) && !moreButton.value?.contains(event.target)) {
+    moreControlsOpen.value = false;
+  }
+}
+
+function handleEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || reviewDialog.value?.open) return;
+  if (event.repeat) {
+    event.preventDefault();
+    return;
+  }
+  if (isMorePanelOpen()) {
+    if (!nativePopover) {
+      event.preventDefault();
+      moreControlsOpen.value = false;
+      moreButton.value?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  event.preventDefault();
+  if (playbackIndex.value !== undefined) exitReplay();
+  else emit('close');
 }
 
 let detachReviewLightDismiss: (() => void) | undefined;
@@ -1297,6 +1358,7 @@ onMounted(() => {
     viewportRef.value?.focus({ preventScroll: true });
   });
   if (reviewDialog.value) detachReviewLightDismiss = attachDialogLightDismiss(reviewDialog.value);
+  if (!nativePopover) document.addEventListener('click', dismissMoreFallback, true);
   window.addEventListener('keydown', handleEscape);
 });
 
@@ -1304,6 +1366,7 @@ onUnmounted(() => {
   pauseReplay();
   gsap.killTweensOf(camera);
   detachReviewLightDismiss?.();
+  if (!nativePopover) document.removeEventListener('click', dismissMoreFallback, true);
   window.removeEventListener('keydown', handleEscape);
 });
 
@@ -1535,7 +1598,26 @@ watch(
           <button v-if="retainedSection" type="button" class="flow-map-btn" @click="showHistory(true)">查看经历记录</button>
         </nav>
         <template v-else>
-          <div v-if="moreControlsOpen" class="flow-map-hud flow-map-toolbar flow-map-more-panel">
+          <div class="flow-map-hud flow-map-primary-bar" role="toolbar" aria-label="画布操作">
+            <template v-if="visits.length">
+              <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
+              <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">经历记录 · {{ visits.length }} 幕</button>
+              <button v-if="showingHistory || replayVisits.length" ref="replayToggle" type="button" class="flow-map-btn"
+                @click="startReplay(showingHistory)">{{ replayButtonLabel }}</button>
+            </template>
+            <button type="button" class="flow-map-btn" title="查看整张画布" @click="showOverview">
+              <Focus :size="14" aria-hidden="true" />
+              <span>全图</span>
+            </button>
+            <button ref="moreButton" type="button" class="flow-map-btn flow-map-more-btn" data-canvas-action="more-controls"
+              aria-label="更多画布操作" title="更多画布操作" :aria-expanded="moreControlsOpen" :aria-controls="morePanelId"
+              :popovertarget="nativePopover ? morePanelId : undefined" @click="toggleMoreFallback">
+              <Ellipsis :size="15" aria-hidden="true" />
+            </button>
+          </div>
+          <div :id="morePanelId" ref="morePanel" class="flow-map-hud flow-map-toolbar flow-map-more-panel"
+            :popover="nativePopover ? 'auto' : undefined" :hidden="!nativePopover && !moreControlsOpen"
+            @beforetoggle="positionMorePanel" @toggle="moreControlsOpen = isMorePanelOpen()">
             <p id="flow-map-guide" class="flow-map-hint">拖动移动 · 点卡片进入 · 点「回看」看结果</p>
             <button v-if="foldableSection" type="button" class="flow-map-btn flow-map-section-shortcut"
               :aria-expanded="Boolean(foldableSection.graph)" @click="toggleHistorySection(foldableSection)">
@@ -1562,23 +1644,6 @@ watch(
                 <span>{{ allExpanded ? '收起全部' : '展开全部' }}</span>
               </button>
             </div>
-          </div>
-          <div class="flow-map-hud flow-map-primary-bar" role="toolbar" aria-label="画布操作">
-            <template v-if="visits.length">
-              <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
-              <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">经历记录 · {{ visits.length }} 幕</button>
-              <button v-if="showingHistory || replayVisits.length" ref="replayToggle" type="button" class="flow-map-btn"
-                @click="startReplay(showingHistory)">{{ replayButtonLabel }}</button>
-            </template>
-            <button type="button" class="flow-map-btn" title="查看整张画布" @click="showOverview">
-              <Focus :size="14" aria-hidden="true" />
-              <span>全图</span>
-            </button>
-            <button type="button" class="flow-map-btn flow-map-more-btn" data-canvas-action="more-controls"
-              aria-label="更多画布操作" title="更多画布操作" :aria-expanded="moreControlsOpen"
-              @click="moreControlsOpen = !moreControlsOpen">
-              <Ellipsis :size="15" aria-hidden="true" />
-            </button>
           </div>
         </template>
       </div>

@@ -3057,8 +3057,22 @@ dialog.stage-drawer[open]::backdrop {
 }
 
 .flow-map-more-panel {
-  max-width: min(100%, 34rem);
+  --more-gap: .35rem;
+  position: fixed;
+  inset: auto max(.75rem, env(safe-area-inset-right, 0px))
+    calc(var(--more-bottom) + var(--more-gap)) max(.75rem, env(safe-area-inset-left, 0px));
+  z-index: 1;
+  margin: 0 auto;
+  max-inline-size: min(34rem, calc(100% - max(.75rem, env(safe-area-inset-left, 0px)) - max(.75rem, env(safe-area-inset-right, 0px))));
+  max-block-size: max(0px, calc(100% - var(--more-top) - var(--more-bottom) - 2 * var(--more-gap)));
   padding: .42rem .7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.flow-map-more-panel[popover]:not(:popover-open) {
+  display: none;
 }
 
 .flow-map-history-controls {

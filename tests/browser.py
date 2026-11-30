@@ -85,8 +85,10 @@ class TrialTests(unittest.TestCase):
 
     def open_canvas_more(self, flow_map):
         btn = flow_map.locator('[data-canvas-action="more-controls"]')
-        if btn.count() and btn.get_attribute("aria-expanded") == "false":
+        panel = flow_map.locator(".flow-map-more-panel")
+        if btn.count() and not panel.is_visible():
             btn.click()
+            expect(panel).to_be_visible()
 
     def open_tools(self):
         self.open_stage_menu()
@@ -2192,6 +2194,73 @@ class TrialTests(unittest.TestCase):
                 self.assertGreater(drawer_body.evaluate("body => body.scrollTop"), 0)
                 self.close_stage_menu()
 
+    def test_canvas_more_controls_dismiss_and_keep_keyboard_focus_on_short_screens(self):
+        for native in (True, False):
+            with self.subTest(native=native):
+                page = self.browser.new_page(
+                    viewport={"width": 667, "height": 320}, has_touch=True, reduced_motion="reduce"
+                )
+                self.addCleanup(page.close)
+                if not native:
+                    page.add_init_script("delete HTMLElement.prototype.popover")
+                page.goto(PAGE, wait_until="domcontentloaded")
+                page.locator('[data-pack="campus"]').press("Enter")
+                for _ in range(2):
+                    page.locator('[data-part="options"]').get_by_role("button").first.press("Enter")
+                page.locator('[data-canvas-action="toggle-map"]').press("Enter")
+                flow_map = page.locator('[data-canvas="map"]')
+                canvas = flow_map.locator(".flow-map-viewport")
+                dock = flow_map.locator(".flow-map-dock")
+                trigger = flow_map.get_by_role("button", name="更多画布操作")
+                panel = flow_map.locator(".flow-map-more-panel")
+                expect(panel).to_be_hidden()
+                trigger.press("Enter")
+                expect(trigger).to_have_attribute("aria-expanded", "true")
+                expect(panel).to_be_visible()
+                self.assertEqual(panel.evaluate("panel => panel.getAttribute('popover')"), "auto" if native else None)
+                if native:
+                    expect(flow_map.locator(".flow-map-more-panel:popover-open")).to_be_visible()
+
+                for width, height in ((667, 320), (320, 480), (667, 280)):
+                    page.set_viewport_size({"width": width, "height": height})
+                    page.wait_for_function("""() => {
+                        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+                        const panel = bounds('.flow-map-more-panel');
+                        const canvas = bounds('.flow-map-viewport');
+                        const dock = bounds('.flow-map-dock');
+                        return panel.width > 0 && panel.height > 0 && panel.left >= canvas.left
+                            && panel.right <= canvas.right && panel.top >= canvas.top
+                            && panel.bottom <= dock.top && dock.bottom <= canvas.bottom;
+                    }""", timeout=5000)
+
+                expect(trigger).to_be_focused()
+                page.keyboard.press("Tab")
+                focused = panel.locator("button:focus")
+                expect(focused).to_have_count(1)
+                expect(focused).to_be_in_viewport()
+                page.keyboard.press("Escape")
+                expect(panel).to_be_hidden()
+                expect(trigger).to_have_attribute("aria-expanded", "false")
+                expect(trigger).to_be_focused()
+                expect(flow_map).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(flow_map).to_be_hidden()
+                expect(page.locator("#story-title")).to_be_focused()
+
+                page.locator('[data-canvas-action="toggle-map"]').press("Enter")
+                trigger.press("Enter")
+                expect(panel).to_be_visible()
+                canvas_box = canvas.bounding_box()
+                page.touchscreen.tap(canvas_box["x"] + 4, canvas_box["y"] + 4)
+                expect(panel).to_be_hidden()
+                expect(trigger).to_have_attribute("aria-expanded", "false")
+                expect(flow_map).to_be_visible()
+                trigger.press("Enter")
+                expect(panel).to_be_visible()
+                flow_map.get_by_role("button", name="全图", exact=True).click()
+                expect(panel).to_be_hidden()
+                expect(flow_map).to_be_visible()
+
     def test_flow_canvas_map_displays_branches_and_switches_route(self):
         self.page.emulate_media(reduced_motion="reduce")
         self.page.goto(PAGE)
@@ -2818,6 +2887,7 @@ class TrialTests(unittest.TestCase):
         collapse_all = flow_map.get_by_role("button", name="收起全部", exact=True)
         overview = flow_map.get_by_role("button", name="全图", exact=True)
         overview.click()
+        self.open_canvas_more(flow_map)
         expand_all.click()
         expect(collapse_all).to_have_attribute("aria-expanded", "true")
         expect(current).to_be_in_viewport(ratio=0.99)
@@ -2835,6 +2905,7 @@ class TrialTests(unittest.TestCase):
         expect(zoom).to_have_text("100%")
         overview.click()
         expect(flow_map.locator(".flow-node--retained").last).to_be_in_viewport(ratio=0.99)
+        self.open_canvas_more(flow_map)
         collapse_all.click()
         expect(expand_all).to_have_attribute("aria-expanded", "false")
         expect(flow_map.locator(".flow-node--retained")).to_have_count(0)
@@ -2842,6 +2913,7 @@ class TrialTests(unittest.TestCase):
         expect(current).to_be_in_viewport(ratio=0.99)
         expect(zoom).to_have_text("100%")
         flow_map.get_by_role("button", name="经历记录 · 6 幕", exact=True).click()
+        self.open_canvas_more(flow_map)
         flow_map.get_by_role("button", name="收起经历记录 · 6 幕", exact=True).click()
         expect(flow_map.locator(".flow-node--record")).to_have_count(0)
         expect(current).to_be_in_viewport(ratio=0.99)
