@@ -1042,7 +1042,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
               <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
-              <button v-if="!state.closed" class="btn btn-ghost story-result-source" type="button"
+              <button v-if="!state.closed" class="btn story-result-source" type="button"
                 data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
                 <BookOpen :size="15" aria-hidden="true" />
                 <span>查看这一步的出处</span>
@@ -1059,7 +1059,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             </div>
             <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
               <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
-              <button v-if="!state.closed" class="btn btn-ghost story-result-source" type="button"
+              <button v-if="!state.closed" class="btn story-result-source" type="button"
                 data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
                 <BookOpen :size="15" aria-hidden="true" />
                 <span>查看这一步的出处</span>

@@ -1034,6 +1034,8 @@ details[open] > summary .drawer-chevron {
 }
 
 .scene-stage {
+  --scene-art-height: 100dvh;
+  --scene-ground: #0b1414;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1042,6 +1044,7 @@ details[open] > summary .drawer-chevron {
   width: 100%;
   padding-top: clamp(13rem, 38dvh, 25rem);
   color: #f3f7f5;
+  background: var(--scene-ground);
 }
 
 .scene-stage--illustrated {
@@ -1059,14 +1062,15 @@ details[open] > summary .drawer-chevron {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgba(6, 12, 12, 0.34) 0%,
-    rgba(6, 12, 12, 0.02) 20%,
-    rgba(6, 12, 12, 0.08) 44%,
-    rgba(6, 12, 12, 0.7) 72%,
-    rgba(6, 12, 12, 0.93) 100%
-  );
+  background:
+    linear-gradient(
+      rgba(6, 12, 12, 0.38),
+      rgba(6, 12, 12, 0.05) 22%,
+      rgba(6, 12, 12, 0.16) 45%,
+      rgba(6, 12, 12, 0.68) 73%,
+      var(--scene-ground)
+    ) top / 100% var(--scene-art-height) no-repeat,
+    linear-gradient(transparent var(--scene-art-height), var(--scene-ground) var(--scene-art-height));
 }
 
 .story-copy {
@@ -1091,7 +1095,7 @@ details[open] > summary .drawer-chevron {
 
 #commute-if .scene-stage .story-title {
   margin-block: 0 .6rem;
-  font: 700 clamp(1.3rem, 1.05rem + 1.2vw, 1.82rem)/1.34 var(--font-serif);
+  font: 700 clamp(1.42rem, 1.05rem + 1.2vw, 1.95rem)/1.32 var(--font-serif);
   color: #f6faf8;
   letter-spacing: -0.01em;
   text-shadow: 0 2px 14px rgba(4, 10, 10, 0.58);
@@ -1159,9 +1163,22 @@ details[open] > summary .drawer-chevron {
   font-size: .88rem;
 }
 
-.story-result-source {
-  margin-block-start: .5rem;
+.story-result .story-result-source {
+  margin-block-start: .15rem;
+  margin-inline-start: -.35rem;
+  padding-inline: .35rem;
+  border-color: transparent;
+  background: transparent;
+  color: #e7c9a4;
   font-size: .82rem;
+}
+
+.story-result .story-result-source:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: #fff2e0;
+  text-decoration: underline;
+  text-underline-offset: .2em;
 }
 
 .story-options {
@@ -1571,44 +1588,22 @@ dialog.stage-drawer[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chapter-cut {
-    animation: chapter-in 240ms ease-out;
-  }
-  @keyframes chapter-in {
-    from { opacity: .72; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
+  :is(.flow-enter-forward, .flow-enter-backward, .flow-enter-branch, .chapter-cut) .scene-image--stage {
+    --scene-enter-scale: 1.02;
+    animation: scene-enter 380ms cubic-bezier(.22, 1, .36, 1) both;
   }
 
-  .flow-enter-forward .scene-image--stage {
-    animation: flow-stage-enter-forward 620ms cubic-bezier(.22, 1, .36, 1);
-  }
   .flow-enter-backward .scene-image--stage {
-    animation: flow-stage-enter-backward 560ms cubic-bezier(.22, 1, .36, 1);
-  }
-  .flow-enter-branch .scene-image--stage {
-    animation: flow-stage-enter-branch 640ms cubic-bezier(.22, 1, .36, 1);
-  }
-  .flow-enter-forward .story-copy,
-  .flow-enter-backward .story-copy,
-  .flow-enter-branch .story-copy {
-    animation: flow-hud-fade 280ms ease-out;
+    --scene-enter-scale: .99;
   }
 
-  @keyframes flow-stage-enter-forward {
-    0% { opacity: .4; transform: scale(1.03); }
-    100% { opacity: 1; transform: scale(1); }
+  :is(.flow-enter-branch, .chapter-cut) .scene-image--stage {
+    --scene-enter-scale: 1.03;
   }
-  @keyframes flow-stage-enter-backward {
-    0% { opacity: .4; transform: scale(1.025); }
-    100% { opacity: 1; transform: scale(1); }
-  }
-  @keyframes flow-stage-enter-branch {
-    0% { opacity: .35; transform: scale(1.035); }
-    100% { opacity: 1; transform: scale(1); }
-  }
-  @keyframes flow-hud-fade {
-    0% { opacity: .35; }
-    100% { opacity: 1; }
+
+  @keyframes scene-enter {
+    from { opacity: .82; transform: scale(var(--scene-enter-scale)); }
+    to { opacity: 1; transform: scale(1); }
   }
 }
 
@@ -3280,6 +3275,10 @@ dialog.flow-review[open]::backdrop {
     align-items: flex-start;
   }
 
+  .flow-top-bar:has(.flow-ribbon-resume) + .flow-viewport {
+    --scene-ribbon-space: 4.75rem;
+  }
+
   .flow-ribbon:has(.flow-ribbon-resume) {
     flex-wrap: wrap;
     row-gap: .3rem;
@@ -3298,6 +3297,8 @@ dialog.flow-review[open]::backdrop {
   }
 
   .scene-stage--illustrated {
+    --scene-art-height: clamp(16rem, 53dvh, 30rem);
+    --scene-caption-top: max(3.25rem, calc(env(safe-area-inset-top, 0px) + var(--scene-ribbon-space, 2.75rem)));
     padding-top: clamp(11.5rem, 34dvh, 17.5rem);
   }
 

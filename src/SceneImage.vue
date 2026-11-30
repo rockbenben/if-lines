@@ -68,7 +68,7 @@ watch(imageUrl, () => {
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: var(--scene-art-height, 100%);
   border-radius: 0;
 }
 
@@ -134,5 +134,12 @@ watch(imageUrl, () => {
   line-height: 1.3;
   letter-spacing: .04em;
   pointer-events: none;
+}
+
+@media (max-width: 40rem) {
+  .scene-image-caption {
+    top: var(--scene-caption-top, 3rem);
+    bottom: auto;
+  }
 }
 </style>

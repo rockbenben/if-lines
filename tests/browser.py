@@ -231,11 +231,19 @@ class TrialTests(unittest.TestCase):
         expect(self.part("context").locator("p").first).to_be_visible()
         expect(self.part("options").get_by_role("button")).to_have_count(3)
         expect(self.page.get_by_role("button", name="直接看选项", exact=True)).to_have_count(0)
+        artwork = self.part("scene-image")
+        initial_frame_height = artwork.evaluate("figure => figure.offsetHeight")
+        self.assertGreater(initial_frame_height, 0)
+        self.assertLess(initial_frame_height, 844)
 
         self.page.keyboard.press("1")
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
         outcome = "爸爸最终只送你到市区的高铁站。接下来这段，你可以自己走了。"
         expect(self.part("feedback-text")).to_have_text(outcome)
+        expect(self.page.locator(".story-copy")).to_have_css("opacity", "1")
+        expect(self.page.locator(".story-copy")).to_have_css("animation-name", "none")
+        expect(artwork).to_have_css("animation-name", "scene-enter")
+        self.assertEqual(artwork.evaluate("figure => figure.offsetHeight"), initial_frame_height)
         expect(self.page.get_by_role("button", name="显示全部", exact=True)).to_have_count(0)
         expect(self.part("options").get_by_role("button").first).to_be_visible()
 

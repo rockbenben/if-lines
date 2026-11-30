@@ -68,6 +68,7 @@ jobs:
             TrialTests.test_search_finds_and_opens_the_displayed_story_title \
             TrialTests.test_search_finds_conditions_and_shows_why_they_match \
             TrialTests.test_offline_campus_route_comparison_and_reload \
+            TrialTests.test_opening_and_outcome_are_complete_without_waiting \
             TrialTests.test_second_and_third_continuations_keep_the_later_campus_jobs_story \
             TrialTests.test_starting_another_route_keeps_first_unfinished_progress_after_reload \
             TrialTests.test_numeric_shortcut_works_after_closing_the_stage_menu \
