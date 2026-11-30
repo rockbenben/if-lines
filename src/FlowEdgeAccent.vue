@@ -1,32 +1,44 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import gsap from 'gsap';
-import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
-
-const props = defineProps<{ path: string }>();
+defineProps<{ path: string }>();
 const trail = ref<SVGPathElement>();
 const head = ref<SVGCircleElement>();
 const echo = ref<SVGCircleElement>();
-let motion: gsap.core.Timeline | undefined;
+let frame = 0;
 
-gsap.registerPlugin(MotionPathPlugin);
+function easeOut(elapsed: number, duration: number, power = 2) {
+  const progress = Math.min(1, Math.max(0, elapsed / duration));
+  return 1 - (1 - progress) ** power;
+}
 
 onMounted(() => {
-  if (!trail.value || !head.value || !echo.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const path = props.path;
-  motion = gsap.timeline();
-  motion.fromTo(trail.value, { strokeDashoffset: 1, opacity: .8 },
-    { strokeDashoffset: 0, duration: .68, ease: 'power2.out' });
-  motion.to(trail.value, { opacity: 0, duration: .38 }, .72);
-  motion.to(head.value, { opacity: 1, duration: .08 }, 0)
-    .to(head.value, { motionPath: { path }, duration: .68, ease: 'power2.out' }, 0)
-    .to(head.value, { opacity: 0, duration: .18 }, .57);
-  motion.to(echo.value, { opacity: .9, duration: .08 }, .08)
-    .to(echo.value, { motionPath: { path }, duration: .73, ease: 'power2.out' }, .08)
-    .to(echo.value, { opacity: 0, duration: .19 }, .65);
+  const line = trail.value;
+  const lead = head.value;
+  const follower = echo.value;
+  if (!line || !lead || !follower || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const length = line.getTotalLength();
+  const started = performance.now();
+
+  const moveMarker = (marker: SVGCircleElement, elapsed: number, duration: number, fadeAt: number, fadeDuration: number, peak: number) => {
+    const point = line.getPointAtLength(length * easeOut(elapsed, duration, 3));
+    marker.setAttribute('cx', String(point.x));
+    marker.setAttribute('cy', String(point.y));
+    marker.style.opacity = String(peak * easeOut(elapsed, 80) * (1 - easeOut(elapsed - fadeAt, fadeDuration)));
+  };
+
+  const draw = (now: number) => {
+    const elapsed = now - started;
+    line.style.strokeDashoffset = String(1 - easeOut(elapsed, 680, 3));
+    line.style.opacity = String(.8 * (1 - easeOut(elapsed - 720, 380)));
+    moveMarker(lead, elapsed, 680, 570, 180, 1);
+    moveMarker(follower, elapsed - 80, 730, 570, 190, .9);
+    if (elapsed < 1100) frame = requestAnimationFrame(draw);
+  };
+
+  frame = requestAnimationFrame(draw);
 });
 
-onUnmounted(() => motion?.kill());
+onUnmounted(() => cancelAnimationFrame(frame));
 </script>
 
 <template>

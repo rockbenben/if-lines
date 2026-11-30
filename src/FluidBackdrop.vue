@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
-import gsap from 'gsap';
+import gsap from 'gsap/gsap-core';
 import type { SceneAtmosphere } from './sceneVisuals.ts';
 
 const props = withDefaults(defineProps<{

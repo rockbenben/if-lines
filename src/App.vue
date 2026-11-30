@@ -1042,6 +1042,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
               <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
+              <button v-if="!state.closed" class="btn btn-ghost story-result-source" type="button"
+                data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
+                <BookOpen :size="15" aria-hidden="true" />
+                <span>查看这一步的出处</span>
+              </button>
             </aside>
             <div class="story-heading">
               <p v-if="scene?.play && !state.closed" class="story-place">
@@ -1054,6 +1059,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             </div>
             <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
               <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
+              <button v-if="!state.closed" class="btn btn-ghost story-result-source" type="button"
+                data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
+                <BookOpen :size="15" aria-hidden="true" />
+                <span>查看这一步的出处</span>
+              </button>
             </aside>
             <div class="story-body">
               <div v-if="context && !state.closed" class="story-narration" data-part="context">
@@ -1097,11 +1107,6 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                       <ArrowRight :size="16" aria-hidden="true" />
                     </button>
                   </div>
-                  <button v-if="showKanshan" class="btn btn-ghost" type="button" data-action="kanshan-evidence"
-                    @click="openStepEvidence">
-                    <BookOpen :size="15" aria-hidden="true" />
-                    <span>回看这一步的出处</span>
-                  </button>
                 </div>
               </div>
               <section v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience"

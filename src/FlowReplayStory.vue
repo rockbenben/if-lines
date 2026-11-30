@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Aperture, CornerDownRight, Sparkles } from '@lucide/vue';
-import gsap from 'gsap';
+import gsap from 'gsap/gsap-core';
 
 const props = defineProps<{
   title: string;
@@ -17,7 +17,7 @@ const copy = ref<HTMLElement>();
 const contextBlock = ref<HTMLElement>();
 const actionBlock = ref<HTMLElement>();
 const outcomeBlock = ref<HTMLElement>();
-let scrollMotion: gsap.core.Timeline | undefined;
+let scrollMotion: ReturnType<typeof gsap.timeline> | undefined;
 
 async function revealBlock() {
   scrollMotion?.kill();

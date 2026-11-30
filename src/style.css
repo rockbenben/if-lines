@@ -1159,6 +1159,11 @@ details[open] > summary .drawer-chevron {
   font-size: .88rem;
 }
 
+.story-result-source {
+  margin-block-start: .5rem;
+  font-size: .82rem;
+}
+
 .story-options {
   max-width: none;
   width: 100%;

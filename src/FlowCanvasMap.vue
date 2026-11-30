@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import gsap from 'gsap';
+import gsap from 'gsap/gsap-core';
 import { ArrowRight, Check, ChevronDown, Crosshair, Ellipsis, Eye, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from '@lucide/vue';
 import FlowEdgeAccent from './FlowEdgeAccent.vue';
 import FlowReplayStory from './FlowReplayStory.vue';
