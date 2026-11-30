@@ -43,13 +43,12 @@ const rotating = ref(false);
 const heroVisible = ref(false);
 const pageVisible = ref(true);
 const pointerInside = ref(false);
-const focusInside = ref(false);
 const rotationRunning = computed(() => props.active && featured.length > 1 && rotating.value
-  && heroVisible.value && pageVisible.value && !pointerInside.value && !focusInside.value);
+  && heroVisible.value && pageVisible.value && !pointerInside.value);
 let motionPreference: MediaQueryList | undefined;
 
-function syncMotionPreference() {
-  rotating.value = !motionPreference?.matches;
+function pauseForReducedMotion(event: MediaQueryListEvent) {
+  if (event.matches) rotating.value = false;
 }
 
 function syncPageVisibility() {
@@ -58,21 +57,20 @@ function syncPageVisibility() {
 
 onMounted(() => {
   motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  syncMotionPreference();
+  rotating.value = !motionPreference.matches;
   syncPageVisibility();
-  motionPreference.addEventListener('change', syncMotionPreference);
+  motionPreference.addEventListener('change', pauseForReducedMotion);
   document.addEventListener('visibilitychange', syncPageVisibility);
 });
 
 onUnmounted(() => {
-  motionPreference?.removeEventListener('change', syncMotionPreference);
+  motionPreference?.removeEventListener('change', pauseForReducedMotion);
   document.removeEventListener('visibilitychange', syncPageVisibility);
 });
 
 watch(hero, (element, _, onCleanup) => {
   heroVisible.value = false;
   pointerInside.value = false;
-  focusInside.value = false;
   if (!element) return;
   if (typeof IntersectionObserver === 'undefined') {
     heroVisible.value = true;
@@ -94,15 +92,10 @@ watchEffect(onCleanup => {
   onCleanup(() => window.clearTimeout(timer));
 });
 
-function toggleRotation() {
-  rotating.value = !rotating.value;
-  if (rotating.value) focusInside.value = false;
-}
-
-function trackHeroFocus(event: FocusEvent) {
-  const target = event.type === 'focusin' ? event.target : event.relatedTarget;
-  focusInside.value = target instanceof HTMLButtonElement && target.matches(':focus-visible')
-    && Boolean(hero.value?.contains(target));
+function pauseOnKeyboardEntry(event: FocusEvent) {
+  if (!(event.target instanceof HTMLElement) || !event.target.matches(':focus-visible')) return;
+  if (event.relatedTarget instanceof Node && hero.value?.contains(event.relatedTarget)) return;
+  rotating.value = false;
 }
 const packOpenings: Record<string, string> = {
   campus: '准室友和你坐同一班车，家里却想把你送到学校。',
@@ -196,8 +189,10 @@ function packDetail(id: string) {
   <div data-part="home" class="directory">
     <section v-if="active" ref="hero" class="directory-hero" :data-tone="preview.color"
       aria-labelledby="directory-title" data-part="directory-hero"
+      :class="{ 'is-rotating': rotationRunning }"
       :style="{ '--preview-duration': rotationDelay + 'ms' }"
-      @focusin="trackHeroFocus" @focusout="trackHeroFocus">
+      @pointerenter="pointerInside = $event.pointerType !== 'touch'" @pointerleave="pointerInside = false"
+      @focusin="pauseOnKeyboardEntry">
       <div class="directory-shot">
         <Transition name="directory-shot">
           <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" />
@@ -217,7 +212,6 @@ function packDetail(id: string) {
           </div>
           <div class="directory-hero-actions">
             <button class="btn directory-enter" type="button" data-action="enter-featured"
-              @pointerenter="pointerInside = $event.pointerType === 'mouse'" @pointerleave="pointerInside = false"
               @click="emit('opening', preview.pack, preview.id, $event.currentTarget as HTMLElement)">
               走进这一幕 <ArrowRight :size="18" aria-hidden="true" />
             </button>
@@ -240,7 +234,7 @@ function packDetail(id: string) {
         <button type="button" @click="browseLibrary">浏览全部经历 <ArrowDown :size="13" aria-hidden="true" /></button>
         <div class="directory-hero-tools">
           <button v-if="featured.length > 1" type="button" data-action="toggle-preview-rotation"
-            @click="toggleRotation">
+            @click="rotating = !rotating">
             <Pause v-if="rotating" :size="14" aria-hidden="true" />
             <Play v-else :size="14" aria-hidden="true" />
             {{ rotating ? '暂停轮播' : '播放轮播' }}

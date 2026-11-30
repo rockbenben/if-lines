@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useId, watch } from 'vue';
 import gsap from 'gsap/gsap-core';
-import { ArrowRight, Check, ChevronDown, Crosshair, Ellipsis, Eye, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from '@lucide/vue';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, Crosshair, Ellipsis, Eye, Flag, Focus, GitBranch, GitCompareArrows, SkipForward, X, ZoomIn, ZoomOut } from '@lucide/vue';
 import FlowEdgeAccent from './FlowEdgeAccent.vue';
 import FlowReplayStory from './FlowReplayStory.vue';
 import SceneImage from './SceneImage.vue';
@@ -104,6 +104,13 @@ const COL_GAP = 64;
 const ROW_GAP = 32;
 const PAD_X = 72;
 const PAD_Y = 72;
+const PAN_STEP = 96;
+const panDirections = {
+  ArrowUp: { icon: ArrowUp, label: '向上平移画布', x: 0, y: PAN_STEP },
+  ArrowLeft: { icon: ArrowLeft, label: '向左平移画布', x: PAN_STEP, y: 0 },
+  ArrowDown: { icon: ArrowDown, label: '向下平移画布', x: 0, y: -PAN_STEP },
+  ArrowRight: { icon: ArrowRight, label: '向右平移画布', x: -PAN_STEP, y: 0 },
+};
 
 const viewportRef = ref<HTMLElement>();
 const dockRef = ref<HTMLElement>();
@@ -1025,7 +1032,7 @@ function adjustZoom(delta: number) {
 }
 
 function handleWheel(event: WheelEvent) {
-  if (!event.deltaY && !event.deltaX) return;
+  if (event.ctrlKey || event.metaKey || (!event.deltaY && !event.deltaX)) return;
   event.preventDefault();
   if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
     panCanvas(-event.deltaX, 0);
@@ -1044,11 +1051,8 @@ function panCanvas(x: number, y: number) {
 
 function handleMapKeys(event: KeyboardEvent) {
   if (event.target !== viewportRef.value || event.altKey || event.ctrlKey || event.metaKey) return;
-  const directions: Record<string, [number, number]> = {
-    ArrowLeft: [96, 0], ArrowRight: [-96, 0], ArrowUp: [0, 96], ArrowDown: [0, -96],
-  };
-  const direction = directions[event.key];
-  if (direction) panCanvas(...direction);
+  const direction = panDirections[event.key as keyof typeof panDirections];
+  if (direction) panCanvas(direction.x, direction.y);
   else if (event.key === '+' || event.key === '=') adjustZoom(.15);
   else if (event.key === '-') adjustZoom(-.15);
   else if (event.key === 'Home') locateStart();
@@ -1618,7 +1622,7 @@ watch(
           <div :id="morePanelId" ref="morePanel" class="flow-map-hud flow-map-toolbar flow-map-more-panel"
             :popover="nativePopover ? 'auto' : undefined" :hidden="!nativePopover && !moreControlsOpen"
             @beforetoggle="positionMorePanel" @toggle="moreControlsOpen = isMorePanelOpen()">
-            <p id="flow-map-guide" class="flow-map-hint">拖动移动 · 点卡片进入 · 点「回看」看结果</p>
+            <p id="flow-map-guide" class="flow-map-hint">拖动或点方向按钮平移 · 点卡片进入 · 点「回看」看结果</p>
             <button v-if="foldableSection" type="button" class="flow-map-btn flow-map-section-shortcut"
               :aria-expanded="Boolean(foldableSection.graph)" @click="toggleHistorySection(foldableSection)">
               {{ foldableSection.graph ? '收起' : '展开' }}{{ foldableSection.key === 'retained' ? '已点亮的情境' : '经历记录' }} · {{ foldableSection.count }} 幕
@@ -1642,6 +1646,12 @@ watch(
               <button v-if="hasFoldableContent" type="button" class="flow-map-btn" :aria-expanded="allExpanded" @click="toggleAll">
                 <ChevronDown :size="14" aria-hidden="true" />
                 <span>{{ allExpanded ? '收起全部' : '展开全部' }}</span>
+              </button>
+            </div>
+            <div class="flow-map-controls flow-map-pan" role="group" aria-label="平移画布">
+              <button v-for="direction in panDirections" :key="direction.label" type="button" class="flow-map-btn"
+                :aria-label="direction.label" :title="direction.label" @click="panCanvas(direction.x, direction.y)">
+                <component :is="direction.icon" :size="16" aria-hidden="true" />
               </button>
             </div>
           </div>

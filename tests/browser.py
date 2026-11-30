@@ -1547,47 +1547,82 @@ class TrialTests(unittest.TestCase):
         expect(hero).to_have_count(0)
         self.expect_scene_image(selected)
 
-    def test_directory_rotates_covers_and_loads_story_cards_on_approach(self):
+    def test_directory_rotation_pauses_for_hover_and_keyboard_entry(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.emulate_media(reduced_motion="no-preference")
         self.page.clock.install()
         self.page.goto(PAGE)
         hero = self.part("directory-hero")
+        frame_bounds = hero.locator(".directory-frame").first.bounding_box()
+        frame_x = frame_bounds["x"] + frame_bounds["width"] / 2
+        frame_y = frame_bounds["y"] + frame_bounds["height"] / 2
+        self.page.mouse.move(frame_x, frame_y)
+        self.page.mouse.move(0, 0)
         preview = hero.locator(".directory-preview")
         selected = hero.locator('[data-preview][aria-pressed="true"]')
-        hero.get_by_role("heading", level=2).focus()
-        hero.locator(".directory-frame").first.hover()
+        light = hero.locator(".directory-light")
+        toggle = self.action("toggle-preview-rotation")
+
+        def light_state():
+            return light.evaluate("el => getComputedStyle(el, '::after').animationPlayState")
+
         expect(preview).to_have_attribute("aria-live", "off")
         expect(selected.locator(".directory-frame-progress")).to_have_count(1)
         initial = selected.get_attribute("data-preview")
         hero_height = hero.evaluate("element => element.offsetHeight")
+        self.page.mouse.move(frame_x, frame_y)
+        expect(preview).to_have_attribute("aria-live", "polite")
+        self.assertEqual(light_state(), "paused")
+        self.page.clock.fast_forward(6_100)
+        expect(selected).to_have_attribute("data-preview", initial)
+
+        self.page.mouse.move(0, 0)
+        expect(preview).to_have_attribute("aria-live", "off")
+        self.assertEqual(light_state(), "running")
         self.page.clock.fast_forward(6_100)
         self.assertNotEqual(initial, selected.get_attribute("data-preview"))
         self.assertEqual(hero.evaluate("element => element.offsetHeight"), hero_height)
-        toggle = self.action("toggle-preview-rotation")
-        toggle.click()
+
+        library_heading = self.page.locator("#directory-library-title")
+        library_heading.focus()
+        self.page.keyboard.press("Shift+Tab")
+        expect(toggle).to_be_focused()
         expect(toggle).to_have_text("播放轮播")
+        self.assertEqual(light_state(), "paused")
         paused = selected.get_attribute("data-preview")
         self.page.clock.fast_forward(6_100)
         expect(selected).to_have_attribute("data-preview", paused)
-        toggle.click()
-        self.page.mouse.move(0, 0)
+
+        library_heading.focus()
+        expect(preview).to_have_attribute("aria-live", "polite")
+        self.page.clock.fast_forward(6_100)
+        expect(selected).to_have_attribute("data-preview", paused)
+        toggle.press("Enter")
         expect(preview).to_have_attribute("aria-live", "off")
+        self.assertEqual(light_state(), "running")
         self.page.clock.fast_forward(6_100)
         self.assertNotEqual(paused, selected.get_attribute("data-preview"))
-        hero.locator(".directory-frame").first.click()
-        expect(selected).to_have_attribute("data-preview", initial)
-        self.page.clock.fast_forward(6_100)
-        self.assertNotEqual(initial, selected.get_attribute("data-preview"))
 
+        toggle.press("Space")
+        expect(toggle).to_have_text("播放轮播")
+        self.assertEqual(light_state(), "paused")
+        self.page.mouse.move(0, 0)
+        paused = selected.get_attribute("data-preview")
+        self.page.clock.fast_forward(6_100)
+        expect(selected).to_have_attribute("data-preview", paused)
+
+    def test_directory_loads_story_card_artwork_on_approach(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(PAGE)
         card = self.part("packages").locator('[data-pack="campus"]')
         expect(card.locator("img")).to_have_count(0)
-        card.scroll_into_view_if_needed()
+        card.evaluate("element => element.scrollIntoView({ block: 'center' })")
         image = card.locator("img")
         expect(image).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['campusRideFromStation'].name}"))
         self.page.wait_for_function("image => image.complete && image.naturalWidth > 0", arg=image.element_handle())
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        card.click()
+        card.press("Enter")
         expect(self.part("question")).to_have_text(self.scene_titles["firstCampusTrip"])
 
     def test_pack_cards_use_cover_artwork_without_changing_the_opening(self):
@@ -2231,7 +2266,7 @@ class TrialTests(unittest.TestCase):
                         return panel.width > 0 && panel.height > 0 && panel.left >= canvas.left
                             && panel.right <= canvas.right && panel.top >= canvas.top
                             && panel.bottom <= dock.top && dock.bottom <= canvas.bottom;
-                    }""", timeout=5000)
+                    }""", polling=50, timeout=5000)
 
                 expect(trigger).to_be_focused()
                 page.keyboard.press("Tab")
@@ -2260,6 +2295,44 @@ class TrialTests(unittest.TestCase):
                 flow_map.get_by_role("button", name="全图", exact=True).click()
                 expect(panel).to_be_hidden()
                 expect(flow_map).to_be_visible()
+
+    def test_canvas_preserves_page_zoom_and_pans_with_direction_buttons(self):
+        page = self.browser.new_page(
+            viewport={"width": 390, "height": 480}, has_touch=True, is_mobile=True, reduced_motion="reduce"
+        )
+        self.addCleanup(page.close)
+        page.goto(PAGE, wait_until="domcontentloaded")
+        page.locator('[data-pack="campus"]').press("Enter")
+        page.locator('[data-canvas-action="toggle-map"]').press("Enter")
+        canvas = page.locator(".flow-map-viewport")
+        board = page.locator(".flow-map-board")
+        expect(canvas).to_have_css("touch-action", "pinch-zoom")
+
+        def transform():
+            return board.evaluate("""el => {
+                const matrix = new DOMMatrix(getComputedStyle(el).transform);
+                return [matrix.e, matrix.f, matrix.a];
+            }""")
+
+        before = transform()
+        for modifier in ("ctrlKey", "metaKey"):
+            self.assertTrue(canvas.evaluate("""(el, modifier) => el.dispatchEvent(new WheelEvent('wheel', {
+                deltaY: 100, [modifier]: true, bubbles: true, cancelable: true,
+            }))""", modifier))
+            self.assertEqual(transform(), before)
+        self.assertFalse(canvas.evaluate("""el => el.dispatchEvent(new WheelEvent('wheel', {
+            deltaY: 100, bubbles: true, cancelable: true,
+        }))"""))
+        self.assertLess(transform()[2], before[2])
+
+        page.get_by_role("button", name="更多画布操作").tap()
+        pan = page.get_by_role("group", name="平移画布")
+        for direction, dx, dy in (("上", 0, 96), ("左", 96, 0), ("下", 0, -96), ("右", -96, 0)):
+            before_x, before_y, zoom = transform()
+            pan.get_by_role("button", name=f"向{direction}平移画布").tap()
+            after_x, after_y, after_zoom = transform()
+            self.assertEqual((after_x - before_x, after_y - before_y, after_zoom), (dx, dy, zoom))
+            expect(pan).to_be_visible()
 
     def test_flow_canvas_map_displays_branches_and_switches_route(self):
         self.page.emulate_media(reduced_motion="reduce")
@@ -2612,7 +2685,7 @@ class TrialTests(unittest.TestCase):
         viewport = flow_map.locator(".flow-map-viewport")
         expect(viewport).to_be_focused()
         self.open_canvas_more(flow_map)
-        expect(flow_map.locator("#flow-map-guide")).to_have_text("拖动移动 · 点卡片进入 · 点「回看」看结果")
+        expect(flow_map.locator("#flow-map-guide")).to_have_text("拖动或点方向按钮平移 · 点卡片进入 · 点「回看」看结果")
         expect(self.part("tools")).not_to_be_visible()
         board = flow_map.locator(".flow-map-board")
         before = board.evaluate("element => element.style.transform")

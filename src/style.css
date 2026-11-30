@@ -823,6 +823,11 @@ body:has(#commute-if.is-directory) {
 
   .directory-light::after {
     animation: directory-light-drift 9s ease-in-out infinite alternate;
+    animation-play-state: paused;
+  }
+
+  .directory-hero.is-rotating .directory-light::after {
+    animation-play-state: running;
   }
 
   .directory-frame img {
@@ -2554,7 +2559,8 @@ dialog.stage-drawer[open]::backdrop {
   height: 100%;
   overflow: clip;
   cursor: grab;
-  touch-action: none;
+  touch-action: manipulation;
+  touch-action: pinch-zoom;
   background-color: var(--canvas-bg);
   background-image:
     radial-gradient(circle at 50% 42%, var(--canvas-glow) 0%, transparent 62%),
@@ -2850,6 +2856,7 @@ dialog.stage-drawer[open]::backdrop {
   overflow: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .flow-map-route-tray-toggle {
@@ -3069,10 +3076,17 @@ dialog.stage-drawer[open]::backdrop {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .flow-map-more-panel[popover]:not(:popover-open) {
   display: none;
+}
+
+.flow-map-pan .flow-map-btn {
+  justify-content: center;
+  min-inline-size: 40px;
+  min-block-size: 36px;
 }
 
 .flow-map-history-controls {
@@ -3163,6 +3177,7 @@ dialog.stage-drawer[open]::backdrop {
   overflow: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   padding: .65rem clamp(.85rem, 2.1vw, 1.25rem) .85rem;
   scrollbar-color: var(--ink-muted) transparent;
 }
@@ -4224,6 +4239,7 @@ dialog.flow-review[open]::backdrop {
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     pointer-events: auto;
   }
 
