@@ -1478,6 +1478,7 @@ class TrialTests(unittest.TestCase):
             self.page.locator('link[rel="icon"]').evaluate("icon => icon.href"),
         )
         expect(hero.get_by_role("heading", level=2)).to_have_text("走进别人的生活")
+        expect(self.page.get_by_role("searchbox")).to_be_in_viewport(ratio=0.95)
         expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles[second_draw[0]])
         cover = hero.locator(".directory-shot img")
         expect(cover).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images[second_draw[0]].name}"))
@@ -2166,6 +2167,10 @@ class TrialTests(unittest.TestCase):
         expect(original_button).to_be_visible()
         self.action("entries").click()
         expect(original_button).to_be_in_viewport(ratio=0.99)
+        resume_bounds = original_button.bounding_box()
+        return_bounds = self.action("return-to-story").bounding_box()
+        self.assertAlmostEqual(resume_bounds["y"], return_bounds["y"], delta=1)
+        self.assertLessEqual(resume_bounds["x"] + resume_bounds["width"], return_bounds["x"])
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         self.action("return-to-story").click()
         original_button.click()

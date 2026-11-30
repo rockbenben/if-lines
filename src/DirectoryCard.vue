@@ -171,6 +171,25 @@ onUnmounted(() => observer?.disconnect());
   object-position: var(--scene-focal, center);
 }
 
+@media (min-width: 22.5rem) and (max-width: 40rem) {
+  .directory-story-card--cover:not(:only-child) {
+    min-height: 0;
+    border-radius: .75rem;
+  }
+
+  .directory-story-card--cover:not(:only-child) .directory-card-copy {
+    padding: .6rem .65rem .7rem;
+  }
+
+  .directory-story-card--cover:not(:only-child) strong {
+    font-size: .96rem;
+  }
+
+  .directory-story-card--cover:not(:only-child) .directory-card-arrow {
+    display: none;
+  }
+}
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .directory-story-card:hover {
     transform: translateY(-3px);

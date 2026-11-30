@@ -990,8 +990,6 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
-        <button v-if="lastSavedRoute" class="btn btn-ghost masthead-resume" type="button"
-          :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
         <button v-if="records.length" class="btn-icon masthead-records" type="button" data-action="records"
           :aria-label="'手记（' + records.length + ' 条记录）'" :title="'手记（' + records.length + ' 条记录）'"
           :aria-expanded="recordsDrawerOpen" :aria-controls="recordsDrawerOpen ? 'records-drawer' : undefined"
@@ -999,16 +997,19 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <NotebookText :size="17" aria-hidden="true" />
           <span class="masthead-records-count" aria-hidden="true">{{ records.length }}</span>
         </button>
-        <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
+        <button class="btn-icon masthead-theme" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
           :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
           <Sun v-if="isDark" :size="17" aria-hidden="true" />
           <Moon v-else :size="17" aria-hidden="true" />
         </button>
+        <button v-if="lastSavedRoute" class="btn btn-ghost masthead-resume" type="button"
+          :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
         <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)" class="btn btn-primary" type="button"
-          data-action="return-to-story" @click="browseDirectory(false)">
+          data-action="return-to-story" :aria-label="home ? '继续上次的情境' : '返回情境'" @click="browseDirectory(false)">
           <ArrowRight v-if="home" :size="15" aria-hidden="true" />
           <ArrowLeft v-else :size="15" aria-hidden="true" />
-          <span>{{ home ? '继续上次的情境' : '返回情境' }}</span>
+          <span class="masthead-return-label">{{ home ? '继续上次的情境' : '返回情境' }}</span>
+          <span v-if="home" class="masthead-return-short" aria-hidden="true">继续上次</span>
         </button>
       </div>
     </header>
