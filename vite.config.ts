@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import sharp from 'sharp';
 import { configuredExperienceApi } from './server/similar-experiences/api.mjs';
-import { artworkSizes, artworkSrcset, compactArtworkQuality, compactArtworkUrl, compactArtworkWidth } from './src/artworkSources.ts';
+import { artworkSizes, artworkWidth, compactArtworkQuality, compactArtworkSuffix, compactArtworkUrl, compactArtworkWidth } from './src/artworkSources.ts';
 import { openingCandidates } from './src/directory.ts';
 import { getSceneArtwork } from './src/sceneVisuals.ts';
 
@@ -14,13 +14,11 @@ export default defineConfig({
     modulePreload: false,
     cssCodeSplit: false,
     rolldownOptions: {
-      output: {
-        format: 'iife',
-        entryFileNames: 'assets/[name]-[hash:16].js',
-        assetFileNames: (asset) => asset.originalFileNames.some((name) => name.startsWith('src/assets/scenes/'))
-          ? 'scenes/[name]-[hash:16][extname]'
-          : 'assets/[name]-[hash:16][extname]',
-      },
+      output: [
+        // The same HTML launches this classic bundle only from file://.
+        { format: 'iife', entryFileNames: 'assets/offline-[hash:16].js', assetFileNames },
+        { format: 'es', entryFileNames: 'assets/[name]-[hash:16].js', chunkFileNames: 'assets/[name]-[hash:16].js', assetFileNames },
+      ],
     },
   },
   plugins: [
@@ -42,22 +40,21 @@ export default defineConfig({
       },
     },
     {
-      name: 'offline-entry',
+      name: 'static-entry',
       apply: 'build',
-      transformIndexHtml: {
-        order: 'post',
-        handler(html) {
-          // Allow the external script and stylesheet to load from file://.
-          return html
-            .replace('<script type="module" crossorigin src=', '<script defer src=')
-            .replace('<link rel="stylesheet" crossorigin href=', '<link rel="stylesheet" href=');
-        },
-      },
       generateBundle: {
         order: 'post',
-        async handler(_, bundle) {
+        async handler(options, bundle) {
           const entry = bundle['index.html'];
           if (entry?.type !== 'asset' || typeof entry.source !== 'string') return;
+          const app = Object.values(bundle).find(chunk => chunk.type === 'chunk' && chunk.isEntry);
+          if (!app || app.type !== 'chunk') return;
+          if (options.format === 'iife') {
+            offlineEntry = app.fileName;
+            delete bundle['index.html'];
+            return;
+          }
+          if (!offlineEntry) throw new Error('Missing classic script for the offline entry.');
 
           const sceneImages = Object.values(bundle).filter(asset => asset.type === 'asset')
             .filter(asset => asset.fileName.startsWith('scenes/') && asset.fileName.endsWith('.webp'));
@@ -74,29 +71,38 @@ export default defineConfig({
           const covers = openingCandidates.map(({ id }) => {
             const artwork = getSceneArtwork(id);
             const file = artwork && images.get(`src/assets/scenes/${artwork.file}.webp`);
-            return file ? artworkSrcset('./' + file) : undefined;
+            return file?.slice('scenes/'.length, -'.webp'.length);
           });
           const bootstrap = this.emitFile({
             type: 'asset',
-            name: 'directory-cover.js',
+            name: 'startup.js',
             source: `(() => {
-  if (new URLSearchParams(location.search).get('view') === 'story') return;
-  const covers = ${JSON.stringify(covers)};
-  const index = Math.floor(Math.random() * covers.length);
-  document.documentElement.dataset.directoryOpening = String(index);
-  if (!covers[index]) return;
-  const link = document.createElement('link');
-  if (!('imageSrcset' in link)) return;
-  link.rel = 'preload';
-  link.as = 'image';
-  link.type = 'image/webp';
-  link.setAttribute('fetchpriority', 'high');
-  link.imageSizes = ${JSON.stringify(artworkSizes)};
-  link.imageSrcset = covers[index];
-  document.head.append(link);
+  if (new URLSearchParams(location.search).get('view') !== 'story') {
+    const covers = ${JSON.stringify(covers)};
+    const index = Math.floor(Math.random() * covers.length);
+    document.documentElement.dataset.directoryOpening = String(index);
+    const link = document.createElement('link');
+    if (covers[index] && 'imageSrcset' in link) {
+      const cover = './scenes/' + covers[index];
+      link.rel = 'preload';
+      link.as = 'image';
+      link.type = 'image/webp';
+      link.setAttribute('fetchpriority', 'high');
+      link.imageSizes = ${JSON.stringify(artworkSizes)};
+      link.imageSrcset = cover + '${compactArtworkSuffix} ${compactArtworkWidth}w, ' + cover + '.webp ${artworkWidth}w';
+      document.head.append(link);
+    }
+  }
+  const script = document.createElement('script');
+  const offline = location.protocol === 'file:';
+  if (!offline) script.type = 'module';
+  script.src = offline ? './${offlineEntry}' : './${app.fileName}';
+  document.head.append(script);
 })();`,
           });
-          entry.source = entry.source.replace('<script defer src=', `<script src="./${this.getFileName(bootstrap)}"></script>\n    <script defer src=`);
+          entry.source = entry.source
+            .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, `<script src="./${this.getFileName(bootstrap)}"></script>`)
+            .replace('<link rel="stylesheet" crossorigin href=', '<link rel="stylesheet" href=');
         },
       },
     },
@@ -122,3 +128,11 @@ export default defineConfig({
     },
   },
 });
+
+let offlineEntry: string | undefined;
+
+function assetFileNames(asset: { originalFileNames: string[] }) {
+  return asset.originalFileNames.some(name => name.startsWith('src/assets/scenes/'))
+    ? 'scenes/[name]-[hash:16][extname]'
+    : 'assets/[name]-[hash:16][extname]';
+}

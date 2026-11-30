@@ -71,11 +71,14 @@ class SceneArtworkTests(unittest.TestCase):
     def test_static_entry_references_versioned_assets(self):
         html = (DIST / "index.html").read_text(encoding="utf-8")
         self.assertNotRegex(html, r"<style\b|<script\b(?![^>]*\bsrc=)")
-        for stem, extension in (("style", "css"), ("directory-cover", "js"), ("index", "js")):
+        for stem, extension in (("style", "css"), ("startup", "js"), ("index", "js"), ("offline", "js")):
             asset, = (DIST / "assets").glob(f"{stem}-*.{extension}")
             self.assertRegex(asset.name, rf"-[A-Za-z0-9_-]{{16}}\.{extension}$")
-            self.assertIn(f'"./assets/{asset.name}"', html)
-        self.assertRegex(html, r'<script src="\./assets/directory-cover-[^"]+"></script>\s+<script defer src=')
+            if stem in ("style", "startup"):
+                self.assertIn(f'"./assets/{asset.name}"', html)
+            else:
+                self.assertNotIn(asset.name, html)
+        self.assertEqual(len(re.findall(r'<script\b', html)), 1)
 
         cache = json.loads((DIST / "edgeone.json").read_text(encoding="utf-8"))
         cache_control = {

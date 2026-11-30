@@ -377,8 +377,8 @@ class TrialTests(unittest.TestCase):
     def play_mobile_campus_route(self, port, release_image):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.emulate_media(reduced_motion="reduce")
-        images = []
-        self.page.on("request", lambda request: images.append(request.url) if "/scenes/" in request.url else None)
+        requests = []
+        self.page.on("request", lambda request: requests.append(request.url))
         missing_image = self.scene_images["campusRideFromStation"].name
         for filename in (missing_image, compact_scene_filename(missing_image)):
             self.page.route(f"**/scenes/{filename}", lambda route: route.abort())
@@ -388,12 +388,14 @@ class TrialTests(unittest.TestCase):
         self.page.goto(base)
         featured_scenes = self.part("directory-hero").locator("[data-preview]").evaluate_all(
             "buttons => buttons.map(button => button.dataset.preview)")
+        self.assertTrue(any("/assets/index-" in url for url in requests), requests)
+        self.assertFalse(any("/assets/offline-" in url or "/assets/FlowCanvasMap-" in url for url in requests), requests)
         self.assertEqual(len(featured_scenes), 3)
         featured_images = {
             f"{base}scenes/{compact_scene_filename(self.scene_images[scene].name)}" for scene in featured_scenes
         }
         expect(self.part("packages").locator("[data-pack]").last.locator("img")).to_have_count(0)
-        self.assertTrue(featured_images.issubset(images), images)
+        self.assertTrue(featured_images.issubset(requests), requests)
         expect(self.part("similar-experiences")).to_have_count(0)
         self.page.get_by_role("searchbox").fill("不存在的目录词")
         expect(self.part("search-status")).to_contain_text("目录里没有找到")
@@ -404,18 +406,25 @@ class TrialTests(unittest.TestCase):
         self.assertGreater(bounds["height"], 0)
         self.assertLessEqual(bounds["x"] + bounds["width"], 390)
         self.assertFalse(picture.evaluate("img => img.complete"))
+        self.assertFalse(any("/assets/FluidBackdrop-" in url for url in requests), requests)
         options = self.part("options")
         options_before_load = options.bounding_box()
         release_image.set()
         self.expect_scene_image("majorTalk")
+        expect(self.page.locator("canvas.fluid-canvas")).to_be_visible()
         self.assertEqual(options.bounding_box(), options_before_load)
         self.action("entries").click()
-        self.assertIn(f"{base}scenes/{compact_scene_filename(self.scene_images['majorTalk'].name)}", images)
+        self.assertIn(f"{base}scenes/{compact_scene_filename(self.scene_images['majorTalk'].name)}", requests)
         self.assertNotIn("view", parse_qs(urlsplit(self.page.url).query))
         self.page.reload()
         expect(self.part("directory-hero")).to_be_visible()
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
+        self.page.locator('[data-canvas-action="toggle-map"]').click()
+        expect(self.page.locator('[data-canvas="map"]')).to_be_visible()
+        self.assertTrue(any("/assets/FlowCanvasMap-" in url for url in requests), requests)
+        self.page.keyboard.press("Escape")
+        expect(self.page.locator('[data-canvas="stage"]')).to_be_visible()
         self.choose(0)
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
         expect(self.part("scene-image")).to_have_count(0)
@@ -434,7 +443,7 @@ class TrialTests(unittest.TestCase):
             f"{base}scenes/{compact_scene_filename(self.scene_images[scene].name)}"
             for scene in ("majorTalk", "firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
         }
-        self.assertTrue(route_images.issubset(images), images)
+        self.assertTrue(route_images.issubset(requests), requests)
 
     def test_campus_ending_archives_without_opening_another_students_life(self):
         self.page.goto(PAGE)
@@ -1512,10 +1521,14 @@ class TrialTests(unittest.TestCase):
         self.page.emulate_media(reduced_motion="reduce")
         self.page.context.set_offline(True)
         self.page.add_init_script("Math.random = () => window.name === 'another-draw' ? 0.85 : 0.12")
+        scripts = []
+        self.page.on("request", lambda request: scripts.append(request.url) if request.resource_type == "script" else None)
         self.page.goto(PAGE)
         hero = self.part("directory-hero")
         thumbnails = hero.locator("[data-preview]")
         expect(thumbnails).to_have_count(3)
+        self.assertTrue(any("/assets/offline-" in url for url in scripts), scripts)
+        self.assertFalse(any("/assets/index-" in url or not url.startswith("file:") for url in scripts), scripts)
         expect(self.action("toggle-preview-rotation")).to_have_text("播放轮播")
         opening_ids = "buttons => buttons.map(button => button.dataset.preview)"
         first_draw = thumbnails.evaluate_all(opening_ids)

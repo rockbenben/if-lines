@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   mode: 'stage',
 });
+const emit = defineEmits<{ settled: [] }>();
 
 const artwork = computed(() => {
   const scene = getSceneArtwork(props.sceneId, props.ending);
@@ -41,8 +42,17 @@ watch(imageUrl, () => {
 
 function handleImageError(event: Event) {
   const image = event.currentTarget as HTMLImageElement;
-  if (imageSources.value && image.currentSrc && image.currentSrc !== image.src) compactFailed.value = true;
-  else failed.value = true;
+  if (imageSources.value && image.currentSrc && image.currentSrc !== image.src) {
+    compactFailed.value = true;
+  } else {
+    failed.value = true;
+    emit('settled');
+  }
+}
+
+function handleImageLoad() {
+  loaded.value = true;
+  emit('settled');
 }
 </script>
 
@@ -67,7 +77,7 @@ function handleImageError(event: Event) {
       :fetchpriority="mode !== 'thumb' ? 'high' : undefined"
       :loading="mode === 'thumb' && !eager ? 'lazy' : undefined"
       decoding="async"
-      @load="loaded = true"
+      @load="handleImageLoad"
       @error="handleImageError"
     >
     <figcaption v-if="mode === 'stage'" class="scene-image-caption">情境插图</figcaption>

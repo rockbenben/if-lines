@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue';
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,9 +27,7 @@ import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
 import DirectoryCard from './DirectoryCard.vue';
 import ExperiencePack from './ExperiencePack.vue';
-import FlowCanvasMap from './FlowCanvasMap.vue';
 import FlowRibbon from './FlowRibbon.vue';
-import FluidBackdrop from './FluidBackdrop.vue';
 import RecordList, { type SavedRecord } from './RecordList.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
@@ -40,6 +38,9 @@ import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choi
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
+
+const FlowCanvasMap = defineAsyncComponent(() => import('./FlowCanvasMap.vue'));
+const FluidBackdrop = defineAsyncComponent(() => import('./FluidBackdrop.vue'));
 
 const brandIcon = import.meta.env.BASE_URL + 'favicon.ico';
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
@@ -148,6 +149,7 @@ function closeCanvasMap() {
 const flowMotionClass = ref<'' | 'flow-enter-forward' | 'flow-enter-backward' | 'flow-enter-branch'>('');
 const fluidSurgeKey = ref(0);
 const fluidBackdrop = ref<InstanceType<typeof FluidBackdrop>>();
+const firstArtworkSettled = ref(false);
 let flowTimer: number | undefined;
 
 const heading = ref<HTMLElement>();
@@ -506,6 +508,11 @@ function handleHostState(event: Event) {
   if (widgetHost()) restoreState(snapshotFromEvent(event));
 }
 restoreState(readSnapshot());
+
+const directoryVisited = ref(home.value);
+watch(home, active => {
+  if (active) directoryVisited.value = true;
+});
 
 watch(playing, showStory => {
   const url = new URL(window.location.href);
@@ -1050,7 +1057,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
     </header>
 
-    <Directory ref="directory" :active="home" :hidden="!home" @pack="openPack" @scene="openDirectoryScene"
+    <Directory v-if="home || directoryVisited" ref="directory" :active="home" :hidden="!home" @pack="openPack" @scene="openDirectoryScene"
       @opening="openDirectoryOpening">
       <template #heading>
         <h2 id="directory-title" ref="heading" data-part="question" tabindex="-1">走进别人的<span>生活</span></h2>
@@ -1123,6 +1130,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
           :style="stageStyle" aria-labelledby="story-title">
           <FluidBackdrop
+            v-if="firstArtworkSettled || !hasSceneArtwork"
             ref="fluidBackdrop"
             :atmosphere="stageAtmosphere"
             :surge-key="fluidSurgeKey"
@@ -1130,7 +1138,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             :active="!canvasMapOpen"
           />
           <SceneImage v-if="mediaId && !state.closed" :key="stageArtwork?.file ?? mediaId"
-            :scene-id="mediaId" :ending="atEnd" />
+            :scene-id="mediaId" :ending="atEnd" @settled="firstArtworkSettled = true" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
