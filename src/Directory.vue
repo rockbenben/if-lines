@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, Pause, Play, Search as SearchIcon, Shuffle, X } 
 import DirectoryCard from './DirectoryCard.vue';
 import SceneImage from './SceneImage.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
-import { entryById, exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
+import { entryById, exactEntries, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
 
 const props = defineProps<{ active: boolean }>();
 const emit = defineEmits<{
@@ -21,12 +21,11 @@ const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
 function sampleOpenings() {
-  let candidates = packIds.flatMap(pack => experiencePacks[pack].tracks.map(([id]) => ({
-    id, pack, stage: entryById.get(id)!.stage,
-  })));
-  const sample = [];
+  let candidates = openingCandidates;
+  const first = candidates[Number(document.documentElement.dataset.directoryOpening)];
+  const sample: ((typeof openingCandidates)[number] & { color: string })[] = [];
   for (const color of ['amber', 'rose', 'jade']) {
-    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    const picked = (!sample.length && first) || candidates[Math.floor(Math.random() * candidates.length)];
     if (!picked) break;
     sample.push({ ...picked, color });
     candidates = candidates.filter(item => item.stage !== picked.stage && item.pack !== picked.pack);

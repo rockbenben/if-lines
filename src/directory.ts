@@ -5,6 +5,9 @@ import type { Step } from './types.ts';
 export const entries = entryGroups.flatMap(([stage, ids]) => ids.map(id => ({ id, stage })));
 export const entryById = new Map(entries.map(entry => [entry.id, entry]));
 export const packIds = Object.keys(experiencePacks);
+export const openingCandidates = packIds.flatMap(pack => experiencePacks[pack].tracks.map(([id]) => ({
+  id, pack, stage: entryById.get(id)!.stage,
+})));
 export const packStages = new Map(packIds.map(id => [
   id, [...new Set(experiencePacks[id].tracks.map(([start]) => entryById.get(start)!.stage))],
 ]));
