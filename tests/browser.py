@@ -191,20 +191,31 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-pack="campus"]').click()
         self.choose(0)
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+        story_url = self.page.url
+        self.assertEqual(parse_qs(urlsplit(story_url).query), {"from": ["offline-test"], "view": ["story"]})
         saved = self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY)
 
         self.action("entries").click()
         expect(self.part("directory-hero")).to_be_visible()
-        self.assertEqual(parse_qs(urlsplit(self.page.url).query), {"from": ["offline-test"], "view": ["directory"]})
+        self.assertEqual(parse_qs(urlsplit(self.page.url).query), {"from": ["offline-test"]})
         self.page.reload()
         expect(self.part("directory-hero")).to_be_visible()
         self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), saved)
 
-        self.action("return-to-story").click()
+        self.page.get_by_role("button", name="继续上次的情境", exact=True).click()
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
-        self.assertEqual(parse_qs(urlsplit(self.page.url).query), {"from": ["offline-test"]})
+        self.assertEqual(self.page.url, story_url)
         self.page.reload()
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+
+        self.page.goto(PAGE)
+        expect(self.part("directory-hero")).to_be_visible()
+        self.assertEqual(self.page.url, PAGE)
+        self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), saved)
+
+        self.page.goto(PAGE + "?view=directory")
+        expect(self.part("directory-hero")).to_be_visible()
+        expect(self.page).to_have_url(PAGE)
 
     def test_starting_another_route_keeps_first_unfinished_progress_after_reload(self):
         self.page.context.set_offline(True)
@@ -347,7 +358,7 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(options.bounding_box(), options_before_load)
         self.action("entries").click()
         self.assertIn(f"{base}scenes/{self.scene_images['majorTalk'].name}", images)
-        self.assertEqual(parse_qs(urlsplit(self.page.url).query).get("view"), ["directory"])
+        self.assertNotIn("view", parse_qs(urlsplit(self.page.url).query))
         self.page.reload()
         expect(self.part("directory-hero")).to_be_visible()
         self.page.locator('[data-pack="campus"]').click()
@@ -438,6 +449,8 @@ class TrialTests(unittest.TestCase):
         self.action("entries").click()
         self.page.locator('[data-pack="commute"]').click()
         self.page.reload()
+        expect(self.part("directory-hero")).to_be_visible()
+        self.action("return-to-story").click()
         expect(self.part("question")).to_have_text(current_question)
 
         self.action("entries").click()
@@ -1341,6 +1354,7 @@ class TrialTests(unittest.TestCase):
             }
         }))""", STORAGE_KEY)
         self.page.reload()
+        self.action("return-to-story").click()
         self.expect_scene_image("campusRideFromStation")
         expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
         self.open_tools()
@@ -1360,7 +1374,7 @@ class TrialTests(unittest.TestCase):
                 completed: [{ pack: 'college', path: [{ jump: 'askAboutDiscontinuedCourse' }, { pick: 0 }] }]
             }
         }))""", STORAGE_KEY)
-        self.page.reload()
+        self.page.goto(PAGE + "?view=story")
         expect(self.part("feedback-text")).to_contain_text("老师已经退休")
         expect(self.part("continuation")).to_have_count(0)
         self.action("close-ending").click()
@@ -1374,7 +1388,7 @@ class TrialTests(unittest.TestCase):
                 path: [{ jump: 'family' }, { pick: 0 }, { pick: 0 }, { pick: 0 }]
             }
         }))""", STORAGE_KEY)
-        self.page.reload()
+        self.page.goto(PAGE + "?view=story")
         expect(self.part("feedback-text")).to_contain_text("每月再排一次一家人的自驾游")
         expect(self.part("continuation")).to_have_count(0)
         self.action("close-ending").click()
@@ -1394,9 +1408,10 @@ class TrialTests(unittest.TestCase):
                 path: [{ jump: 'firstCampusTrip' }, { pick: 0 }]
             }
         }))""", STORAGE_KEY)
-        self.page.reload()
+        self.page.goto(PAGE + "?view=story")
         expect(self.page.locator('[data-pack="campus"]')).to_be_visible()
         expect(self.part("question")).to_have_text("走进别人的生活")
+        expect(self.page).to_have_url(PAGE)
 
     def test_full_host_restores_main_and_comparison(self):
         self.page.add_init_script("""

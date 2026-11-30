@@ -40,7 +40,7 @@ import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, 
 
 const brandIcon = import.meta.env.BASE_URL + 'favicon.ico';
 const THEME_KEY = 'ling-zou-yi-cheng:theme';
-const DIRECTORY_VIEW = 'directory';
+const STORY_VIEW = 'story';
 
 const state = reactive<Playthrough>({
   path: [], pack: null, closed: false, stage: 0, alternateRoute: null, previousPacks: [], completed: [], archivedPaths: [],
@@ -50,14 +50,7 @@ const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
 const start = computed(() => state.path[0]?.jump);
 const inStory = computed(() => Boolean(state.path.length));
-const browsingDirectory = ref(new URLSearchParams(window.location.search).get('view') === DIRECTORY_VIEW);
-watch(browsingDirectory, open => {
-  const url = new URL(window.location.href);
-  if ((url.searchParams.get('view') === DIRECTORY_VIEW) === open) return;
-  if (open) url.searchParams.set('view', DIRECTORY_VIEW);
-  else url.searchParams.delete('view');
-  window.history.replaceState(window.history.state, '', url);
-});
+const browsingDirectory = ref(new URLSearchParams(window.location.search).get('view') !== STORY_VIEW);
 const previewPackId = ref<string | null>(null);
 const trackPackId = computed(() => previewPackId.value ?? (!inStory.value ? state.pack : null));
 const trackPack = computed(() => trackPackId.value ? experiencePacks[trackPackId.value] : null);
@@ -483,6 +476,19 @@ function handleHostState(event: Event) {
   if (widgetHost()) restoreState(snapshotFromEvent(event));
 }
 restoreState(readSnapshot());
+
+watch(playing, showStory => {
+  const url = new URL(window.location.href);
+  const view = url.searchParams.get('view');
+  if (showStory) {
+    if (view === STORY_VIEW) return;
+    url.searchParams.set('view', STORY_VIEW);
+  } else {
+    if (view !== STORY_VIEW && view !== 'directory') return;
+    url.searchParams.delete('view');
+  }
+  window.history.replaceState(window.history.state, '', url);
+}, { immediate: true });
 
 watchEffect(() => {
   if (typeof document === 'undefined') return;
@@ -973,8 +979,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         </button>
         <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)" class="btn btn-primary" type="button"
           data-action="return-to-story" @click="browseDirectory(false)">
-          <ArrowLeft :size="15" aria-hidden="true" />
-          <span>返回情境</span>
+          <ArrowRight v-if="home" :size="15" aria-hidden="true" />
+          <ArrowLeft v-else :size="15" aria-hidden="true" />
+          <span>{{ home ? '继续上次的情境' : '返回情境' }}</span>
         </button>
       </div>
     </header>
