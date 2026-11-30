@@ -8,6 +8,7 @@ const imageUrls = import.meta.glob<string>('./assets/scenes/*.webp', {
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { artworkSizes, artworkSrcset } from './artworkSources.ts';
 import { getSceneArtwork } from './sceneVisuals.ts';
 
 const props = withDefaults(defineProps<{
@@ -27,12 +28,22 @@ const artwork = computed(() => {
 });
 const imageUrl = computed(() => artwork.value && imageUrls[`./assets/scenes/${artwork.value.file}.webp`]);
 const failed = ref(false);
+const compactFailed = ref(false);
 const loaded = ref(false);
+const imageSources = computed(() => import.meta.env.PROD && imageUrl.value && !compactFailed.value
+  ? artworkSrcset(imageUrl.value) : undefined);
 
 watch(imageUrl, () => {
   failed.value = false;
+  compactFailed.value = false;
   loaded.value = false;
 });
+
+function handleImageError(event: Event) {
+  const image = event.currentTarget as HTMLImageElement;
+  if (imageSources.value && image.currentSrc && image.currentSrc !== image.src) compactFailed.value = true;
+  else failed.value = true;
+}
 </script>
 
 <template>
@@ -47,6 +58,8 @@ watch(imageUrl, () => {
     :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
   >
     <img
+      :sizes="imageSources ? artworkSizes : undefined"
+      :srcset="imageSources"
       :src="imageUrl"
       :alt="artwork.alt"
       width="1080"
@@ -55,7 +68,7 @@ watch(imageUrl, () => {
       :loading="mode === 'thumb' && !eager ? 'lazy' : undefined"
       decoding="async"
       @load="loaded = true"
-      @error="failed = true"
+      @error="handleImageError"
     >
     <figcaption v-if="mode === 'stage'" class="scene-image-caption">情境插图</figcaption>
   </figure>

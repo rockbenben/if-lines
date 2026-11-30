@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import sharp from 'sharp';
 import { configuredExperienceApi } from './server/similar-experiences/api.mjs';
+import { artworkSizes, artworkSrcset, compactArtworkQuality, compactArtworkUrl, compactArtworkWidth } from './src/artworkSources.ts';
 import { openingCandidates } from './src/directory.ts';
 import { getSceneArtwork } from './src/sceneVisuals.ts';
 
@@ -53,17 +55,26 @@ export default defineConfig({
       },
       generateBundle: {
         order: 'post',
-        handler(_, bundle) {
+        async handler(_, bundle) {
           const entry = bundle['index.html'];
           if (entry?.type !== 'asset' || typeof entry.source !== 'string') return;
 
-          const images = new Map(Object.values(bundle).flatMap(asset => asset.type === 'asset'
-            ? asset.originalFileNames.map(name => [name, asset.fileName] as const)
-            : []));
+          const sceneImages = Object.values(bundle).filter(asset => asset.type === 'asset')
+            .filter(asset => asset.fileName.startsWith('scenes/') && asset.fileName.endsWith('.webp'));
+          for (let start = 0; start < sceneImages.length; start += 8) {
+            await Promise.all(sceneImages.slice(start, start + 8).map(async asset => {
+              const source = await sharp(Buffer.from(asset.source)).resize({ width: compactArtworkWidth })
+                .webp({ quality: compactArtworkQuality }).toBuffer();
+              this.emitFile({ type: 'asset', fileName: compactArtworkUrl(asset.fileName), source });
+            }));
+          }
+          const images = new Map(sceneImages.flatMap(asset =>
+            asset.originalFileNames.map(name => [name, asset.fileName] as const)));
           // Keep the build-time image URLs in the same order as the directory's candidates.
           const covers = openingCandidates.map(({ id }) => {
             const artwork = getSceneArtwork(id);
-            return artwork ? images.get(`src/assets/scenes/${artwork.file}.webp`) : undefined;
+            const file = artwork && images.get(`src/assets/scenes/${artwork.file}.webp`);
+            return file ? artworkSrcset('./' + file) : undefined;
           });
           const bootstrap = this.emitFile({
             type: 'asset',
@@ -75,11 +86,13 @@ export default defineConfig({
   document.documentElement.dataset.directoryOpening = String(index);
   if (!covers[index]) return;
   const link = document.createElement('link');
+  if (!('imageSrcset' in link)) return;
   link.rel = 'preload';
   link.as = 'image';
   link.type = 'image/webp';
   link.setAttribute('fetchpriority', 'high');
-  link.href = './' + covers[index];
+  link.imageSizes = ${JSON.stringify(artworkSizes)};
+  link.imageSrcset = covers[index];
   document.head.append(link);
 })();`,
           });

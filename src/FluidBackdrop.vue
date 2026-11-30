@@ -93,7 +93,9 @@ function resizeCanvas() {
   if (!canvas) return;
   const rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+  const nextDpr = Math.min(window.devicePixelRatio || 1, 1.75);
+  if (rect.width === width && rect.height === height && nextDpr === dpr) return;
+  dpr = nextDpr;
   width = rect.width;
   height = rect.height;
   canvas.width = Math.round(width * dpr);
@@ -303,11 +305,7 @@ onMounted(() => {
     intersectionObserver.observe(canvasRef.value);
   }
   document.addEventListener('visibilitychange', handleVisibility);
-  if (reducedMotion) {
-    renderFrame(0);
-  } else {
-    syncLoop();
-  }
+  syncLoop();
 });
 
 onUnmounted(() => {

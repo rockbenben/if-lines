@@ -1,5 +1,10 @@
+<script lang="ts">
+const pendingArtwork = new WeakMap<Element, () => void>();
+let artworkObserver: IntersectionObserver | undefined;
+</script>
+
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { ArrowUpRight } from '@lucide/vue';
 import SceneImage from './SceneImage.vue';
 
@@ -7,22 +12,28 @@ defineProps<{ sceneId: string; label: string; detail: string; badge?: string; pa
 
 const card = ref<HTMLButtonElement>();
 const showArtwork = ref(false);
-let observer: IntersectionObserver | undefined;
-
 onMounted(() => {
   if (!card.value || typeof IntersectionObserver === 'undefined') {
     showArtwork.value = true;
     return;
   }
-  observer = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    showArtwork.value = true;
-    observer?.disconnect();
+  artworkObserver ??= new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      pendingArtwork.get(entry.target)?.();
+      pendingArtwork.delete(entry.target);
+    }
   }, { rootMargin: '64px 0px' });
-  observer.observe(card.value);
+  pendingArtwork.set(card.value, () => { showArtwork.value = true; });
+  artworkObserver.observe(card.value);
 });
 
-onUnmounted(() => observer?.disconnect());
+onBeforeUnmount(() => {
+  if (!card.value) return;
+  artworkObserver?.unobserve(card.value);
+  pendingArtwork.delete(card.value);
+});
 </script>
 
 <template>

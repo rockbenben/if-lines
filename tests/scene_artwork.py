@@ -16,11 +16,18 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 PAGE = (DIST / "index.html").as_uri()
 VIEWPORTS = (320, 1280)
+COMPACT_SUFFIX = "-w832-q78.webp"
+
+
+def compact_scene_filename(original):
+    return original.removesuffix(".webp") + COMPACT_SUFFIX
 
 
 def built_scene_images():
     images = {}
     for path in (DIST / "scenes").glob("*.webp"):
+        if path.name.endswith(COMPACT_SUFFIX):
+            continue
         name = re.fullmatch(r"(.+)-[A-Za-z0-9_-]{16}\.webp", path.name)
         if not name or name[1] in images:
             raise AssertionError(f"Expected one hashed file for each scene image: {path.name}")
@@ -53,7 +60,10 @@ class SceneArtworkTests(unittest.TestCase):
         digests = set()
         for filename in sorted(filenames):
             source = (source_dir / filename).read_bytes()
-            self.assertEqual(source, self.images[Path(filename).stem].read_bytes(), filename)
+            original = self.images[Path(filename).stem]
+            self.assertEqual(source, original.read_bytes(), filename)
+            compact = original.with_name(compact_scene_filename(original.name))
+            self.assertLess(compact.stat().st_size, len(source), filename)
             digest = hashlib.sha256(source).digest()
             self.assertNotIn(digest, digests, f"{filename} duplicates another scene image")
             digests.add(digest)
@@ -185,6 +195,9 @@ class SceneArtworkTests(unittest.TestCase):
         self.assertTrue(artwork["alt"].strip(), label)
         await expect(image, label).to_have_attribute("alt", artwork["alt"])
         size = await image.evaluate(
-            "async image => { await image.decode(); return [image.naturalWidth, image.naturalHeight]; }"
+            "async image => { await image.decode(); return [image.currentSrc, image.naturalWidth, image.naturalHeight]; }"
         )
-        self.assertEqual(size, [1080, 720], label)
+        expected = compact_scene_filename(filename) if await page.evaluate("innerWidth < 832") else filename
+        self.assertEqual(size[0], urljoin(page.url, f"scenes/{expected}"), label)
+        self.assertGreater(size[2], 0, label)
+        self.assertAlmostEqual(size[1] / size[2], 1.5, places=2, msg=label)

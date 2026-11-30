@@ -12,7 +12,7 @@ import unittest
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from scene_artwork import SceneArtworkTests, built_scene_images
+from scene_artwork import SceneArtworkTests, built_scene_images, compact_scene_filename
 
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -350,7 +350,7 @@ class TrialTests(unittest.TestCase):
 
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()
-        delayed_image = self.scene_images["majorTalk"].name
+        delayed_image = compact_scene_filename(self.scene_images["majorTalk"].name)
 
         class StaticHandler(SimpleHTTPRequestHandler):
             def do_GET(self):
@@ -380,13 +380,18 @@ class TrialTests(unittest.TestCase):
         images = []
         self.page.on("request", lambda request: images.append(request.url) if "/scenes/" in request.url else None)
         missing_image = self.scene_images["campusRideFromStation"].name
-        self.page.route(f"**/scenes/{missing_image}", lambda route: route.abort())
+        for filename in (missing_image, compact_scene_filename(missing_image)):
+            self.page.route(f"**/scenes/{filename}", lambda route: route.abort())
+        fallback_image = self.scene_images["askCampusDirections-brothers"].name
+        self.page.route(f"**/scenes/{compact_scene_filename(fallback_image)}", lambda route: route.abort())
         base = f"http://127.0.0.1:{port}/trial/"
         self.page.goto(base)
         featured_scenes = self.part("directory-hero").locator("[data-preview]").evaluate_all(
             "buttons => buttons.map(button => button.dataset.preview)")
         self.assertEqual(len(featured_scenes), 3)
-        featured_images = {f"{base}scenes/{self.scene_images[scene].name}" for scene in featured_scenes}
+        featured_images = {
+            f"{base}scenes/{compact_scene_filename(self.scene_images[scene].name)}" for scene in featured_scenes
+        }
         expect(self.part("packages").locator("[data-pack]").last.locator("img")).to_have_count(0)
         self.assertTrue(featured_images.issubset(images), images)
         expect(self.part("similar-experiences")).to_have_count(0)
@@ -405,7 +410,7 @@ class TrialTests(unittest.TestCase):
         self.expect_scene_image("majorTalk")
         self.assertEqual(options.bounding_box(), options_before_load)
         self.action("entries").click()
-        self.assertIn(f"{base}scenes/{self.scene_images['majorTalk'].name}", images)
+        self.assertIn(f"{base}scenes/{compact_scene_filename(self.scene_images['majorTalk'].name)}", images)
         self.assertNotIn("view", parse_qs(urlsplit(self.page.url).query))
         self.page.reload()
         expect(self.part("directory-hero")).to_be_visible()
@@ -420,11 +425,13 @@ class TrialTests(unittest.TestCase):
         expect(self.part("step-links").get_by_role("link").first).to_be_visible()
         self.revise_campus_route()
         self.expect_scene_image("askCampusDirections-brothers")
+        self.assertEqual(self.part("scene-image").get_by_role("img").evaluate("img => img.currentSrc"),
+                         f"{base}scenes/{fallback_image}")
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("学长给你们指出了回宿舍的路")
         expect(self.part("continuation").get_by_role("button")).to_have_count(1)
         route_images = {
-            f"{base}scenes/{self.scene_images[scene].name}"
+            f"{base}scenes/{compact_scene_filename(self.scene_images[scene].name)}"
             for scene in ("majorTalk", "firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
         }
         self.assertTrue(route_images.issubset(images), images)
@@ -1534,7 +1541,9 @@ class TrialTests(unittest.TestCase):
         self.page.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=cover.element_handle())
         preload = self.page.locator('link[rel="preload"][as="image"]')
         expect(preload).to_have_count(1)
-        expect(preload).to_have_js_property("href", first_cover)
+        expected_compact = f"./scenes/{compact_scene_filename(self.scene_images[second_draw[0]].name)}"
+        expect(preload).to_have_attribute("imagesrcset", re.compile(re.escape(expected_compact) + r" 832w, "))
+        self.assertEqual(cover.evaluate("img => img.currentSrc"), urljoin(PAGE, expected_compact))
         expect(preload).to_have_attribute("fetchpriority", "high")
         preview = thumbnails.nth(1)
         selected = second_draw[1]
