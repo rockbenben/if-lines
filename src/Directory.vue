@@ -16,21 +16,27 @@ const library = ref<HTMLElement>();
 const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
-function sampleOpenings() {
-  let candidates = packIds.flatMap(pack => experiencePacks[pack].tracks.map(([id]) => ({
-    id, pack, stage: entryById.get(id)!.stage,
-  })));
-  const sample = [];
-  for (const color of ['amber', 'rose', 'jade']) {
-    const picked = candidates[Math.floor(Math.random() * candidates.length)];
-    if (!picked) break;
-    sample.push({ ...picked, color });
-    candidates = candidates.filter(item => item.stage !== picked.stage && item.pack !== picked.pack);
-  }
-  return sample;
+function opening(pack: string, id: string, color: string) {
+  return { pack, id, color, stage: entryById.get(id)!.stage };
 }
 
-const featured = sampleOpenings();
+function draw<T>(items: T[]) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+// Pair the overhead suitcase cover with an outdoor wide shot and an indoor scene.
+const outdoor = draw([
+  opening('pickup', 'waitAtSchoolGate', 'jade'),
+  opening('commute', 'rail', 'jade'),
+  opening('outing', 'mountain', 'jade'),
+]);
+const indoor = draw([
+  opening('holiday', 'holiday', 'rose'),
+  opening('learning', 'borrowPC', 'rose'),
+  opening('retirement', 'chooseSinging', 'rose'),
+].filter(frame => frame.stage !== outdoor.stage));
+const featured = [opening('campus', 'firstCampusTrip', 'blue'), outdoor, indoor];
+const rotationDelay = 6000;
 const featuredIndex = ref(0);
 const preview = computed(() => featured[featuredIndex.value]);
 const hero = ref<HTMLElement>();
@@ -82,10 +88,11 @@ watch(hero, (element, _, onCleanup) => {
 
 watchEffect(onCleanup => {
   if (!rotationRunning.value) return;
-  const timer = window.setInterval(() => {
-    featuredIndex.value = (featuredIndex.value + 1) % featured.length;
-  }, 8000);
-  onCleanup(() => window.clearInterval(timer));
+  const next = (featuredIndex.value + 1) % featured.length;
+  const timer = window.setTimeout(() => {
+    featuredIndex.value = next;
+  }, rotationDelay);
+  onCleanup(() => window.clearTimeout(timer));
 });
 
 function toggleRotation() {
@@ -93,14 +100,10 @@ function toggleRotation() {
   if (rotating.value) focusInside.value = false;
 }
 
-function selectPreview(index: number) {
-  featuredIndex.value = index;
-  rotating.value = false;
-}
-
 function trackHeroFocus(event: FocusEvent) {
   const target = event.type === 'focusin' ? event.target : event.relatedTarget;
-  focusInside.value = target instanceof HTMLButtonElement && Boolean(hero.value?.contains(target));
+  focusInside.value = target instanceof HTMLButtonElement && target.matches(':focus-visible')
+    && Boolean(hero.value?.contains(target));
 }
 const packOpenings: Record<string, string> = {
   campus: '准室友和你坐同一班车，家里却想把你送到学校。',
@@ -164,11 +167,11 @@ function packDetail(id: string) {
   <div data-part="home" class="directory">
     <section v-if="active" ref="hero" class="directory-hero" :data-tone="preview.color"
       aria-labelledby="directory-title" data-part="directory-hero"
-      @pointerenter="pointerInside = $event.pointerType === 'mouse'" @pointerleave="pointerInside = false"
+      :style="{ '--preview-duration': rotationDelay + 'ms' }"
       @focusin="trackHeroFocus" @focusout="trackHeroFocus">
       <div class="directory-shot">
         <Transition name="directory-shot">
-          <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" />
+          <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" directory-cover />
         </Transition>
       </div>
       <div class="directory-light" aria-hidden="true"></div>
@@ -185,6 +188,7 @@ function packDetail(id: string) {
           </div>
           <div class="directory-hero-actions">
             <button class="btn directory-enter" type="button" data-action="enter-featured"
+              @pointerenter="pointerInside = $event.pointerType === 'mouse'" @pointerleave="pointerInside = false"
               @click="emit('opening', preview.pack, preview.id)">
               走进这一幕 <ArrowRight :size="18" aria-hidden="true" />
             </button>
@@ -196,9 +200,10 @@ function packDetail(id: string) {
         </div>
         <div class="directory-filmstrip" role="group" aria-label="预览真实经历">
           <button v-for="(frame, index) in featured" :key="frame.id" class="directory-frame" type="button"
-            :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="selectPreview(index)">
-            <SceneImage :scene-id="frame.id" mode="thumb" eager aria-hidden="true" />
+            :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="featuredIndex = index">
+            <SceneImage :scene-id="frame.id" mode="thumb" directory-cover eager aria-hidden="true" />
             <span>{{ frame.stage }}</span>
+            <i v-if="rotationRunning && featuredIndex === index" class="directory-frame-progress" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -259,7 +264,7 @@ function packDetail(id: string) {
         </header>
         <div v-if="group.ids.length" class="pack-list">
           <DirectoryCard v-for="id in group.ids" :key="id" :data-pack="id"
-            :scene-id="experiencePacks[id].tracks[0][0]" :label="experiencePacks[id].title" :detail="packDetail(id)"
+            :scene-id="experiencePacks[id].tracks[0][0]" :label="experiencePacks[id].title" :detail="packDetail(id)" directory-cover
             @click="emit('pack', id)" />
         </div>
       </section>
@@ -269,7 +274,7 @@ function packDetail(id: string) {
       <ul data-part="search-results">
         <li v-for="entry in matches" :key="entry.id">
           <DirectoryCard :data-entry="entry.id" :scene-id="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
-            :detail="entry.condition ?? entry.stage" @click="emit('scene', entry.id)" />
+            :detail="entry.condition ?? entry.stage" directory-cover @click="emit('scene', entry.id)" />
         </li>
       </ul>
     </nav>

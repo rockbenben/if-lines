@@ -16,11 +16,15 @@ const props = withDefaults(defineProps<{
   accented?: boolean;
   eager?: boolean;
   ending?: boolean;
+  directoryCover?: boolean;
 }>(), {
   mode: 'stage',
 });
 
-const artwork = computed(() => getSceneArtwork(props.sceneId, props.ending));
+const artwork = computed(() => {
+  const scene = getSceneArtwork(props.sceneId, props.ending);
+  return (props.directoryCover && scene?.cover) || scene;
+});
 const imageUrl = computed(() => artwork.value && imageUrls[`./assets/scenes/${artwork.value.file}.webp`]);
 const failed = ref(false);
 const loaded = ref(false);

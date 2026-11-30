@@ -2,7 +2,8 @@ export interface SceneArtwork {
   file: string;
   alt: string;
   focalPoint?: string;
-  ending?: Omit<SceneArtwork, 'ending'>;
+  ending?: Omit<SceneArtwork, 'ending' | 'cover'>;
+  cover?: Omit<SceneArtwork, 'ending' | 'cover'>;
 }
 
 /**
@@ -15,6 +16,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'firstCampusTrip',
     alt: '家人和新生在门口看手机，旁边放着准备带走的行李。',
     focalPoint: 'center 22%',
+    cover: {
+      file: 'firstCampusTrip-cover',
+      alt: '俯拍深蓝色地砖上的橙色行李箱，阳光从门口斜照进来。',
+      focalPoint: '60% 12%',
+    },
   },
   campusRideFromStation: {
     file: 'campusRideFromStation',

@@ -43,7 +43,7 @@ class SceneArtworkTests(unittest.TestCase):
         scene_ids = {case["id"] for case in self.cases}
         self.assertEqual(len(scene_ids), len(self.cases), "Duplicate directory scene")
         self.assertSetEqual(scene_ids, set(self.artwork))
-        variants = [art["ending"] for art in self.artwork.values() if "ending" in art]
+        variants = [art[key] for art in self.artwork.values() for key in ("cover", "ending") if key in art]
         filenames = {f'{art["file"]}.webp' for art in [*self.artwork.values(), *variants]}
         self.assertEqual(len(filenames), len(scene_ids) + len(variants), "Scenes share an image filename")
 

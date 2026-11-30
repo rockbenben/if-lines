@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { ArrowUpRight } from '@lucide/vue';
 import SceneImage from './SceneImage.vue';
 
-defineProps<{ sceneId: string; label: string; detail: string; badge?: string }>();
+defineProps<{ sceneId: string; label: string; detail: string; badge?: string; directoryCover?: boolean }>();
 
 const card = ref<HTMLButtonElement>();
 const showArtwork = ref(false);
@@ -26,8 +26,10 @@ onUnmounted(() => observer?.disconnect());
 </script>
 
 <template>
-  <button ref="card" class="directory-story-card" type="button">
-    <SceneImage v-if="showArtwork" :scene-id="sceneId" mode="thumb" aria-hidden="true" />
+  <button ref="card" class="directory-story-card" :class="{ 'directory-story-card--cover': directoryCover }" type="button">
+    <span class="directory-card-art" aria-hidden="true">
+      <SceneImage v-if="showArtwork" :scene-id="sceneId" mode="thumb" :directory-cover="directoryCover" />
+    </span>
     <span v-if="badge" class="directory-card-badge">{{ badge }}</span>
     <span class="directory-card-copy">
       <strong>{{ label }}</strong>
@@ -72,6 +74,33 @@ onUnmounted(() => observer?.disconnect());
     rgba(7, 16, 15, 0.08) 88%
   );
   pointer-events: none;
+}
+
+.directory-card-art {
+  position: absolute;
+  inset: 0;
+}
+
+.directory-story-card--cover {
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  padding: 0;
+  background: #172521;
+}
+
+.directory-story-card--cover::after {
+  display: none;
+}
+
+.directory-story-card--cover .directory-card-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  background: radial-gradient(ellipse at 75% 0%, #435e52, #172521 72%);
+}
+
+.directory-story-card--cover .directory-card-copy {
+  padding: .82rem 3.15rem 1rem 1rem;
 }
 
 .directory-card-badge {
