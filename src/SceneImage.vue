@@ -132,9 +132,9 @@ watch(imageUrl, () => {
   margin: 0;
   padding: .2rem .58rem;
   border-radius: 999px;
-  background: rgba(10, 18, 17, 0.46);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 15, 15, 0.42);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(242, 246, 244, 0.72);
   font-size: .7rem;
   line-height: 1.3;

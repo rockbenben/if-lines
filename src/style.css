@@ -418,6 +418,12 @@ body:has(#commute-if.is-playing) {
 
 #commute-if .masthead-resume {
   max-inline-size: 100%;
+  border-radius: 999px;
+}
+
+#commute-if .masthead-actions .btn-primary {
+  border-radius: 999px;
+  padding-inline: 1rem;
 }
 
 #commute-if .masthead-resume span {
@@ -516,7 +522,7 @@ body:has(#commute-if.is-directory) {
   border-radius: clamp(1rem, 3vw, 2.1rem);
   background: var(--portal-shadow);
   color: #fff9ec;
-  box-shadow: 0 28px 70px -38px #12362c, 0 7px 18px -12px #080f10;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.14), 0 28px 70px -38px #12362c, 0 7px 18px -12px #080f10;
 }
 
 .directory-hero[data-tone="rose"] {
@@ -680,13 +686,14 @@ body:has(#commute-if.is-directory) {
   min-height: clamp(4.4rem, 10vw, 7.5rem);
   overflow: clip;
   padding: .65rem .55rem;
-  border: 1px solid #ffffff63;
+  border: 1px solid #ffffff55;
   border-radius: .75rem;
   background: #162722;
   color: #fffaf0;
   font: 650 clamp(.75rem, 1.2vw, .95rem)/1.25 var(--font-sans);
   text-align: start;
   cursor: pointer;
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .directory-frame::after {
@@ -760,6 +767,7 @@ body:has(#commute-if.is-directory) {
   border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
   border-radius: 1rem;
   background: linear-gradient(120deg, var(--surface), color-mix(in srgb, var(--surface-warm) 56%, var(--surface)));
+  box-shadow: var(--shadow-sm);
 }
 
 .directory-library-heading {
@@ -1017,6 +1025,7 @@ details[open] > summary .drawer-chevron {
   border: 1px solid var(--border);
   border-radius: .85rem;
   background: color-mix(in srgb, var(--surface) 82%, var(--accent-soft));
+  backdrop-filter: blur(8px);
 }
 
 .filter-pill {
@@ -1225,8 +1234,56 @@ details[open] > summary .drawer-chevron {
 
 /* Track picker */
 .track-picker {
-  max-width: 60rem;
+  max-width: 72rem;
   margin-inline: auto;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.track-picker-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  min-height: clamp(13rem, 30svh, 19rem);
+  padding: clamp(1.1rem, 3.2vw, 2rem);
+  overflow: clip;
+  border: 1px solid #38514a;
+  border-radius: clamp(1rem, 2.5vw, 1.5rem);
+  background: #0a1715;
+  color: #fffaf0;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.14), 0 22px 54px -32px #0a1b17;
+}
+
+.track-picker-hero-shot,
+.track-picker-hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.track-picker-hero-shot {
+  z-index: -2;
+}
+
+.track-picker-hero-shot .scene-image--cover img {
+  object-position: var(--scene-focal, center 25%);
+  transition: opacity 280ms ease;
+}
+
+.track-picker-hero-scrim {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 85% 15%, rgba(255, 213, 152, 0.16), transparent 55%),
+    linear-gradient(90deg, rgba(7, 17, 16, 0.9) 0%, rgba(7, 17, 16, 0.68) 45%, rgba(7, 17, 16, 0.25) 100%),
+    linear-gradient(0deg, rgba(7, 17, 16, 0.94) 0%, rgba(7, 17, 16, 0.42) 55%, rgba(7, 17, 16, 0.28) 100%);
+}
+
+.track-picker-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: .65rem;
 }
 
 .track-picker-top {
@@ -1235,11 +1292,55 @@ details[open] > summary .drawer-chevron {
   align-items: center;
   justify-content: space-between;
   gap: .5rem 1rem;
-  margin-bottom: .5rem;
+  margin-bottom: .15rem;
 }
 
 .track-picker-top .eyebrow-tag {
   margin-bottom: 0;
+}
+
+.track-picker-hero .eyebrow-tag {
+  background: rgba(12, 26, 24, 0.62);
+  border: 1px solid rgba(255, 213, 152, 0.3);
+  color: #ffd598;
+  backdrop-filter: blur(8px);
+}
+
+.track-picker-hero .btn-link {
+  padding: .3rem .75rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(8, 17, 16, 0.56);
+  backdrop-filter: blur(8px);
+  color: #f1ede4;
+}
+
+.track-picker-hero .btn-link:hover {
+  border-color: #ffd598;
+  color: #fffaf0;
+  background: rgba(18, 36, 33, 0.8);
+}
+
+#commute-if .track-picker-hero h2 {
+  margin: 0;
+  color: #fffaf0;
+  font: 700 clamp(1.65rem, 1.25rem + 1.8vw, 2.55rem)/1.22 var(--font-serif);
+  text-shadow: 0 4px 24px rgba(4, 10, 10, 0.72);
+}
+
+#commute-if .track-picker-hero h2:focus {
+  outline: none;
+}
+
+.track-picker-hero-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-top: .5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(236, 232, 222, 0.82);
+  font-size: .78rem;
 }
 
 .btn-link {
@@ -1256,7 +1357,7 @@ details[open] > summary .drawer-chevron {
   font-size: .88rem;
   font-weight: 500;
   cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 
 .btn-link:hover {
@@ -1277,7 +1378,9 @@ details[open] > summary .drawer-chevron {
 }
 
 .track-options {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: .85rem;
+  margin-block: 0;
 }
 
 /* Full-Bleed Immersive Story Stage & Flow Canvas Container */
@@ -1306,8 +1409,8 @@ details[open] > summary .drawer-chevron {
   display: flex;
   align-items: center;
   gap: .45rem;
-  padding: max(.65rem, env(safe-area-inset-top, 0px)) max(clamp(.75rem, 2.5vw, 1.75rem), env(safe-area-inset-right, 0px)) .65rem max(clamp(.75rem, 2.5vw, 1.75rem), env(safe-area-inset-left, 0px));
-  background: linear-gradient(to bottom, rgba(6, 12, 12, 0.56), transparent);
+  padding: max(.65rem, env(safe-area-inset-top, 0px)) max(clamp(.75rem, 2.5vw, 1.75rem), env(safe-area-inset-right, 0px)) .85rem max(clamp(.75rem, 2.5vw, 1.75rem), env(safe-area-inset-left, 0px));
+  background: linear-gradient(to bottom, rgba(5, 10, 10, 0.68), rgba(5, 10, 10, 0.24) 60%, transparent);
   pointer-events: none;
 }
 
@@ -1362,7 +1465,7 @@ details[open] > summary .drawer-chevron {
 
 .scene-stage {
   --scene-art-height: 100dvh;
-  --scene-ground: #0b1414;
+  --scene-ground: color-mix(in srgb, var(--stage-ground, #0b1414) 84%, #050909);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1376,12 +1479,13 @@ details[open] > summary .drawer-chevron {
 
 .scene-stage--illustrated {
   min-height: 100dvh;
-  padding-top: clamp(14rem, 42dvh, 26rem);
+  padding-top: clamp(15rem, 44dvh, 27rem);
 }
 
 .scene-stage--closed {
   min-height: 100dvh;
-  padding-top: 7.5rem;
+  justify-content: center;
+  padding-top: 5.5rem;
 }
 
 .stage-scrim {
@@ -1390,11 +1494,13 @@ details[open] > summary .drawer-chevron {
   z-index: 2;
   pointer-events: none;
   background:
+    radial-gradient(ellipse 85% 65% at 50% 35%, transparent 52%, rgba(4, 9, 9, 0.44) 100%) top / 100% var(--scene-art-height) no-repeat,
+    radial-gradient(ellipse 70% 40% at 22% 72%, color-mix(in srgb, var(--stage-orb, #1a534e) 18%, transparent), transparent 72%) top / 100% var(--scene-art-height) no-repeat,
     linear-gradient(
-      rgba(6, 12, 12, 0.38),
-      rgba(6, 12, 12, 0.05) 22%,
-      rgba(6, 12, 12, 0.16) 45%,
-      rgba(6, 12, 12, 0.68) 73%,
+      rgba(5, 10, 10, 0.42),
+      rgba(5, 10, 10, 0.06) 20%,
+      rgba(5, 10, 10, 0.14) 42%,
+      color-mix(in srgb, var(--scene-ground) 72%, transparent) 72%,
       var(--scene-ground)
     ) top / 100% var(--scene-art-height) no-repeat,
     linear-gradient(transparent var(--scene-art-height), var(--scene-ground) var(--scene-art-height));
@@ -1413,11 +1519,22 @@ details[open] > summary .drawer-chevron {
 .story-place {
   display: inline-flex;
   align-items: center;
-  gap: .3rem;
-  margin: 0 0 .35rem;
-  color: rgba(232, 244, 240, 0.84);
-  font-size: .85rem;
-  text-shadow: 0 1px 10px rgba(4, 10, 10, 0.72);
+  gap: .35rem;
+  margin: 0 0 .5rem;
+  padding: .18rem .65rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(8, 16, 16, 0.48);
+  backdrop-filter: blur(10px);
+  color: rgba(235, 245, 242, 0.88);
+  font-size: .8rem;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 8px rgba(4, 10, 10, 0.6);
+}
+
+.story-place svg {
+  flex: none;
+  color: var(--stage-accent, #82dcd0);
 }
 
 #commute-if .scene-stage .story-title {
@@ -1425,7 +1542,7 @@ details[open] > summary .drawer-chevron {
   font: 700 clamp(1.42rem, 1.05rem + 1.2vw, 1.95rem)/1.32 var(--font-serif);
   color: #f6faf8;
   letter-spacing: -0.01em;
-  text-shadow: 0 2px 14px rgba(4, 10, 10, 0.58);
+  text-shadow: 0 2px 18px rgba(4, 10, 10, 0.68);
 }
 
 #commute-if .scene-stage .story-title:focus {
@@ -1458,25 +1575,25 @@ details[open] > summary .drawer-chevron {
 }
 
 .story-prose {
-  max-width: 38em;
-  font: 400 clamp(.98rem, .92rem + .3vw, 1.07rem)/1.78 var(--font-sans);
+  max-width: 40em;
+  font: 400 clamp(.98rem, .92rem + .3vw, 1.07rem)/1.82 var(--font-sans);
   letter-spacing: .012em;
-  color: rgba(242, 247, 245, 0.93);
+  color: rgba(244, 248, 246, 0.94);
   text-shadow: 0 1px 10px rgba(4, 10, 10, 0.48);
   text-wrap: pretty;
 }
 
 .story-result {
-  margin: 0 0 .9rem;
-  padding: .8rem 1rem;
-  background: rgba(18, 25, 24, 0.64);
-  backdrop-filter: blur(18px) saturate(1.15);
-  border: 1px solid rgba(233, 177, 110, 0.3);
-  border-inline-start: 2.5px solid #e9b16e;
+  margin: 0 0 1rem;
+  padding: .9rem 1.1rem;
+  background: linear-gradient(125deg, rgba(28, 24, 19, 0.76), rgba(13, 21, 20, 0.74));
+  backdrop-filter: blur(22px) saturate(1.25);
+  border: 1px solid rgba(233, 177, 110, 0.34);
+  border-inline-start: 3px solid #e9b16e;
   border-radius: var(--radius-md);
-  font: 400 .95rem/1.66 var(--font-sans);
-  color: #f3f7f5;
-  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+  font: 400 .95rem/1.68 var(--font-sans);
+  color: #f4f8f6;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 200, 0.12), 0 14px 32px -14px rgba(0, 0, 0, 0.52);
 }
 
 .story-result--ending {
@@ -1495,9 +1612,11 @@ details[open] > summary .drawer-chevron {
 }
 
 .story-result .story-result-source {
-  margin-block-start: .15rem;
-  margin-inline-start: -.35rem;
-  padding-inline: .35rem;
+  margin-block-start: .25rem;
+  margin-inline-start: -.5rem;
+  padding-inline: .5rem;
+  min-height: 36px;
+  border-radius: 999px;
   border-color: transparent;
   background: transparent;
   color: #e7c9a4;
@@ -1505,8 +1624,8 @@ details[open] > summary .drawer-chevron {
 }
 
 .story-result .story-result-source:hover:not(:disabled) {
-  border-color: transparent;
-  background: transparent;
+  border-color: rgba(233, 177, 110, 0.25);
+  background: rgba(233, 177, 110, 0.12);
   color: #fff2e0;
   text-decoration: underline;
   text-underline-offset: .2em;
@@ -1532,14 +1651,14 @@ details[open] > summary .drawer-chevron {
 .scene-stage .option-card--choice,
 .scene-stage .option-card--track {
   position: relative;
-  background: rgba(12, 22, 22, 0.62);
-  backdrop-filter: blur(16px) saturate(1.15);
-  border: 1px solid rgba(176, 228, 220, 0.22);
-  border-radius: .82rem;
+  background: linear-gradient(155deg, rgba(16, 28, 27, 0.72), rgba(10, 19, 18, 0.64));
+  backdrop-filter: blur(20px) saturate(1.25);
+  border: 1px solid color-mix(in srgb, var(--stage-accent, #b0e4dc) 24%, rgba(255, 255, 255, 0.08));
+  border-radius: .88rem;
   color: #f3f7f5;
-  padding: .78rem .95rem;
-  box-shadow: none;
-  transition: transform 150ms ease, border-color 100ms ease-out, background-color 100ms ease-out;
+  padding: .9rem 1.05rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1), border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 160ms ease-out;
 }
 
 /* Crossfade preset shadows so hover does not animate their blur radius. */
@@ -1559,7 +1678,7 @@ details[open] > summary .drawer-chevron {
 
 .scene-stage :is(.option-card--choice, .option-card--track)::after {
   opacity: 0;
-  box-shadow: 0 12px 28px -10px rgba(34, 152, 138, 0.45);
+  box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--stage-accent, #22988a) 44%, transparent);
 }
 
 .scene-stage :is(.option-card--choice, .option-card--track):hover::before {
@@ -1585,13 +1704,15 @@ details[open] > summary .drawer-chevron {
 .scene-stage .option-card--choice .option-person,
 .scene-stage .option-card--track .option-person {
   font-size: .8rem;
-  color: #82dcd0;
+  color: var(--stage-accent, #82dcd0);
 }
 
 .scene-stage .option-card--choice kbd {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: rgba(235, 245, 242, 0.85);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: rgba(235, 245, 242, 0.88);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .scene-stage .option-card--choice .option-arrow,
@@ -1601,8 +1722,15 @@ details[open] > summary .drawer-chevron {
 
 .scene-stage .option-card--choice:hover,
 .scene-stage .option-card--track:hover {
-  background: rgba(20, 42, 41, 0.78);
-  border-color: rgba(124, 222, 209, 0.74);
+  background: linear-gradient(155deg, rgba(24, 46, 44, 0.84), rgba(14, 29, 28, 0.78));
+  border-color: color-mix(in srgb, var(--stage-accent, #7cded1) 76%, #ffffff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.scene-stage .option-card--choice:hover kbd {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: color-mix(in srgb, var(--stage-accent, #7cded1) 55%, transparent);
+  color: var(--stage-accent, #8ce8dc);
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -1614,7 +1742,7 @@ details[open] > summary .drawer-chevron {
 
 .scene-stage .option-card--choice:hover .option-arrow,
 .scene-stage .option-card--track:hover .option-arrow {
-  color: #8ce8dc;
+  color: var(--stage-accent, #8ce8dc);
 }
 
 .story-actions {
@@ -1652,12 +1780,17 @@ details[open] > summary .drawer-chevron {
   align-items: center;
   gap: clamp(.65rem, 2vw, 1rem);
   max-width: 36rem;
-  margin-block-end: .9rem;
-  padding-inline-start: .65rem;
-  border-inline-start: 1px solid #d7bf98;
+  margin-block-end: .95rem;
+  padding: .75rem 1rem .75rem .85rem;
+  border: 1px solid rgba(215, 191, 152, 0.26);
+  border-inline-start: 3px solid #d7bf98;
+  border-radius: .85rem;
+  background: rgba(22, 26, 25, 0.62);
+  backdrop-filter: blur(14px);
   font-size: .96rem;
   line-height: 1.6;
   text-shadow: 0 1px 8px #0a1010;
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.45);
 }
 
 .story-companion img {
@@ -1695,16 +1828,17 @@ details[open] > summary .drawer-chevron {
 }
 
 .story-next {
-  background: #1d645d;
-  border-color: rgba(142, 228, 216, 0.35);
+  background: linear-gradient(135deg, #21736b, #175751);
+  border-color: color-mix(in srgb, var(--stage-accent, #8ee4d8) 45%, transparent);
   color: #ffffff;
   font-weight: 600;
-  padding-inline: 1.2rem;
+  padding-inline: 1.25rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 24px -10px rgba(10, 42, 39, 0.6);
 }
 
 .story-next:hover {
-  background: #247870;
-  border-color: rgba(142, 228, 216, 0.65);
+  background: linear-gradient(135deg, #28877e, #1d6b63);
+  border-color: color-mix(in srgb, var(--stage-accent, #8ee4d8) 78%, #ffffff);
   color: #ffffff;
 }
 
@@ -1787,8 +1921,8 @@ dialog.stage-drawer::backdrop {
 }
 
 dialog.stage-drawer[open]::backdrop {
-  background: rgba(8, 14, 13, 0.5);
-  backdrop-filter: blur(3px);
+  background: rgba(5, 10, 10, 0.6);
+  backdrop-filter: blur(6px);
 }
 
 @starting-style {
@@ -1892,9 +2026,10 @@ dialog.stage-drawer[open]::backdrop {
   margin-block: 0 1rem;
   padding: clamp(1rem, 3vw, 1.4rem);
   border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--accent);
   border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface-warm) 35%, var(--surface)));
+  box-shadow: var(--shadow-md);
 }
 
 #commute-if .earned-pack p {
@@ -1979,6 +2114,15 @@ dialog.stage-drawer[open]::backdrop {
   display: none;
 }
 
+.flow-workspace:not(.flow-workspace--map) .flow-ribbon {
+  opacity: .88;
+  transition: opacity 180ms ease;
+}
+
+.flow-workspace:not(.flow-workspace--map) .flow-top-bar:is(:hover, :focus-within) .flow-ribbon {
+  opacity: 1;
+}
+
 .flow-workspace:not(.flow-workspace--map) .flow-ribbon-node {
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(10, 18, 18, 0.44);
@@ -1992,9 +2136,9 @@ dialog.stage-drawer[open]::backdrop {
 }
 
 .flow-workspace:not(.flow-workspace--map) .flow-ribbon-node--active {
-  border-color: rgba(124, 222, 209, 0.42);
-  background: rgba(18, 42, 40, 0.65);
-  color: #b7f0e7;
+  border-color: color-mix(in srgb, var(--stage-accent, #7cded1) 46%, transparent);
+  background: rgba(18, 42, 40, 0.68);
+  color: var(--stage-accent, #b7f0e7);
 }
 
 .flow-workspace:not(.flow-workspace--map) .flow-ribbon-node--ended {
@@ -2178,8 +2322,15 @@ dialog.stage-drawer[open]::backdrop {
   .flow-ribbon-stream {
     animation: flow-water-current 2.2s linear infinite;
   }
+  .flow-ribbon-pulse {
+    animation: flow-ribbon-breathe 2.6s ease-in-out infinite;
+  }
   @keyframes flow-water-current {
     to { stroke-dashoffset: -16; }
+  }
+  @keyframes flow-ribbon-breathe {
+    0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent); }
+    50% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 32%, transparent); }
   }
 }
 
@@ -2693,7 +2844,8 @@ dialog.stage-drawer[open]::backdrop {
   border: 1px solid var(--canvas-replay-border);
   border-top: 3px solid var(--accent);
   border-radius: var(--radius-lg);
-  background: var(--canvas-replay-bg);
+  background: color-mix(in srgb, var(--canvas-replay-bg) 94%, transparent);
+  backdrop-filter: blur(12px);
   color: var(--canvas-text);
   box-shadow: var(--shadow-md);
 }
@@ -3679,12 +3831,22 @@ dialog.flow-review[open]::backdrop {
   }
 
   .story-copy,
+  .story-place,
   .story-result,
   .scene-stage .option-card--choice,
   .scene-stage .option-card--track,
-  .story-continuation {
+  .story-continuation,
+  .track-picker-hero {
     background: Canvas;
     color: CanvasText;
+  }
+
+  .track-picker-hero-scrim {
+    display: none;
+  }
+
+  .track-picker-hero-shot {
+    opacity: .18;
   }
 
   .story-companion .story-companion-name {

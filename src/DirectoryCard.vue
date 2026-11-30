@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { ArrowUpRight } from '@lucide/vue';
 import SceneImage from './SceneImage.vue';
 
-defineProps<{ sceneId: string; label: string; detail: string }>();
+defineProps<{ sceneId: string; label: string; detail: string; badge?: string }>();
 
 const card = ref<HTMLButtonElement>();
 const showArtwork = ref(false);
@@ -28,6 +28,7 @@ onUnmounted(() => observer?.disconnect());
 <template>
   <button ref="card" class="directory-story-card" type="button">
     <SceneImage v-if="showArtwork" :scene-id="sceneId" mode="thumb" aria-hidden="true" />
+    <span v-if="badge" class="directory-card-badge">{{ badge }}</span>
     <span class="directory-card-copy">
       <strong>{{ label }}</strong>
       <span v-if="detail" class="directory-card-detail">{{ detail }}</span>
@@ -51,10 +52,11 @@ onUnmounted(() => observer?.disconnect());
   border-radius: 1rem;
   background: radial-gradient(ellipse at 75% 0%, #435e52, #172521 72%);
   color: #fff9ef;
-  box-shadow: 0 12px 26px -21px #192b27;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.14), 0 14px 30px -18px rgba(7, 16, 15, 0.55);
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: transform 200ms cubic-bezier(.22, 1, .36, 1), border-color 180ms ease, box-shadow 200ms ease;
 }
 
 .directory-story-card::after {
@@ -62,8 +64,30 @@ onUnmounted(() => observer?.disconnect());
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: linear-gradient(0deg, #081110 1%, #081110d9 43%, #08111017 85%);
+  background: linear-gradient(
+    0deg,
+    rgba(7, 16, 15, 0.96) 0%,
+    rgba(7, 16, 15, 0.88) 32%,
+    rgba(7, 16, 15, 0.42) 58%,
+    rgba(7, 16, 15, 0.08) 88%
+  );
   pointer-events: none;
+}
+
+.directory-card-badge {
+  position: absolute;
+  z-index: 2;
+  top: .72rem;
+  inset-inline-start: .82rem;
+  padding: .16rem .56rem;
+  border: 1px solid rgba(255, 250, 236, 0.22);
+  border-radius: 999px;
+  background: rgba(8, 17, 16, 0.62);
+  backdrop-filter: blur(8px);
+  color: #f3ece0;
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .03em;
 }
 
 .directory-card-copy {
@@ -76,7 +100,7 @@ onUnmounted(() => observer?.disconnect());
 
 .directory-card-copy strong {
   font: 700 clamp(1.08rem, 1.8vw, 1.35rem)/1.28 var(--font-serif);
-  text-shadow: 0 2px 12px #000;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.88);
 }
 
 .directory-card-detail {
@@ -98,21 +122,34 @@ onUnmounted(() => observer?.disconnect());
   border-radius: 50%;
   background: #101817d9;
   color: #ffe0b0;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 200ms cubic-bezier(.22, 1, .36, 1);
 }
 
 .directory-story-card:hover,
 .directory-story-card:focus-visible {
-  border-color: #c89156;
+  border-color: #d8a264;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.26), 0 18px 34px -16px rgba(7, 16, 15, 0.68);
 }
 
 .directory-story-card:hover .directory-card-arrow,
 .directory-story-card:focus-visible .directory-card-arrow {
   background: #ffdb9f;
+  border-color: #ffdb9f;
   color: #211a10;
 }
 
 .directory-story-card :deep(.scene-image img) {
   object-position: var(--scene-focal, center);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .directory-story-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .directory-story-card:hover .directory-card-arrow {
+    transform: translate(1px, -1px);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -128,6 +165,7 @@ onUnmounted(() => observer?.disconnect());
 @media (forced-colors: active) {
   .directory-story-card::after { display: none; }
   .directory-story-card :deep(.scene-image) { display: none; }
+  .directory-card-badge { background: Canvas; color: CanvasText; border-color: ButtonText; }
   .directory-card-arrow { border-color: ButtonText; }
 }
 </style>

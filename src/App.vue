@@ -23,6 +23,7 @@ import {
 import kanshanWave from './assets/kanshan-wave.webp';
 import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
+import DirectoryCard from './DirectoryCard.vue';
 import ExperiencePack from './ExperiencePack.vue';
 import FlowCanvasMap from './FlowCanvasMap.vue';
 import FlowRibbon from './FlowRibbon.vue';
@@ -55,6 +56,9 @@ const previewPackId = ref<string | null>(null);
 const trackPackId = computed(() => previewPackId.value ?? (!inStory.value ? state.pack : null));
 const trackPack = computed(() => trackPackId.value ? experiencePacks[trackPackId.value] : null);
 const trackStages = computed(() => trackPackId.value ? packStages.get(trackPackId.value)! : []);
+const hoveredTrackId = ref<string | null>(null);
+watch(trackPackId, () => { hoveredTrackId.value = null; });
+const trackHeroSceneId = computed(() => hoveredTrackId.value ?? trackPack.value?.tracks[0]?.[0] ?? '');
 const home = computed(() => browsingDirectory.value || (!trackPack.value && !inStory.value));
 const playing = computed(() => !home.value && !trackPack.value && inStory.value);
 const last = computed(() => route.value.steps.at(-1));
@@ -90,6 +94,13 @@ const mediaId = computed(() => visibleSceneId.value ?? last.value?.id);
 const activeVisualSceneId = computed(() => mediaId.value ?? start.value ?? '');
 const activeStage = computed(() => activeVisualSceneId.value ? entryById.get(activeVisualSceneId.value)?.stage : undefined);
 const stageAtmosphere = computed(() => sceneAtmosphere(activeVisualSceneId.value, activeStage.value));
+const stageStyle = computed(() => ({
+  ...stageAtmosphere.value.style,
+  '--stage-ground': stageAtmosphere.value.fluidColors.bgBottom,
+  '--stage-accent': stageAtmosphere.value.fluidColors.accent,
+  '--stage-orb': stageAtmosphere.value.fluidColors.orbA,
+  '--stage-wave': stageAtmosphere.value.fluidColors.waveB,
+}));
 const stageArtwork = computed(() => getSceneArtwork(mediaId.value, atEnd.value));
 const hasSceneArtwork = computed(() => Boolean(!state.closed && stageArtwork.value));
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
@@ -993,18 +1004,30 @@ function revealToolSection(section: 'try-alt' | 'journey') {
     </Directory>
 
     <section v-if="trackPack && !home" class="track-picker">
-      <div class="track-picker-top">
-        <p v-if="trackStages.length === 1" class="eyebrow-tag">{{ trackStages[0] }}</p>
-        <button class="btn-link" type="button" @click="browseDirectory(true)">
-          <ArrowLeft :size="14" aria-hidden="true" />
-          <span>返回经验目录</span>
-        </button>
-      </div>
-      <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
+      <header class="track-picker-hero">
+        <div class="track-picker-hero-shot">
+          <SceneImage v-if="trackHeroSceneId" :key="trackHeroSceneId" :scene-id="trackHeroSceneId" mode="cover" />
+        </div>
+        <div class="track-picker-hero-scrim" aria-hidden="true" />
+        <div class="track-picker-hero-inner">
+          <div class="track-picker-top">
+            <p v-if="trackStages.length === 1" class="eyebrow-tag">{{ trackStages[0] }}</p>
+            <button class="btn-link" type="button" @click="browseDirectory(true)">
+              <ArrowLeft :size="14" aria-hidden="true" />
+              <span>返回经验目录</span>
+            </button>
+          </div>
+          <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
+          <div class="track-picker-hero-meta">
+            <span>{{ trackPack.tracks.length }} 个真实开局 · 选一幕走进</span>
+            <span>情境插图</span>
+          </div>
+        </div>
+      </header>
       <div class="options track-options" data-part="options" role="group" aria-label="从哪一幕开始">
-        <ChoiceCard v-for="[id, label, detail] in trackPack.tracks" :key="id" variant="track" :label="label"
-          :badge="trackStages.length > 1 ? entryById.get(id)?.stage : undefined"
-          :detail="detail" @click="startRoute(trackPackId, id)" />
+        <DirectoryCard v-for="[id, label, detail] in trackPack.tracks" :key="id" :scene-id="id" :label="label"
+          :detail="detail" :badge="trackStages.length > 1 ? entryById.get(id)?.stage : undefined"
+          @mouseenter="hoveredTrackId = id" @focus="hoveredTrackId = id" @click="startRoute(trackPackId, id)" />
       </div>
     </section>
 
@@ -1041,7 +1064,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
 
         <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
           :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
-          aria-labelledby="story-title">
+          :style="stageStyle" aria-labelledby="story-title">
           <FluidBackdrop
             ref="fluidBackdrop"
             :atmosphere="stageAtmosphere"
