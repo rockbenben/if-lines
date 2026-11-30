@@ -307,7 +307,8 @@ class TrialTests(unittest.TestCase):
             "buttons => buttons.map(button => button.dataset.preview)")
         self.assertEqual(len(featured_scenes), 3)
         featured_images = {f"{base}scenes/{self.scene_images[scene].name}" for scene in featured_scenes}
-        self.assertEqual(set(images), featured_images)
+        expect(self.part("packages").locator("[data-pack]").last.locator("img")).to_have_count(0)
+        self.assertTrue(featured_images.issubset(images), images)
         expect(self.part("similar-experiences")).to_have_count(0)
         self.page.get_by_role("searchbox").fill("不存在的目录词")
         expect(self.part("search-status")).to_contain_text("目录里没有找到")
@@ -324,7 +325,7 @@ class TrialTests(unittest.TestCase):
         self.expect_scene_image("majorTalk")
         self.assertEqual(options.bounding_box(), options_before_load)
         self.action("entries").click()
-        self.assertEqual(set(images), featured_images | {f"{base}scenes/{self.scene_images['majorTalk'].name}"})
+        self.assertIn(f"{base}scenes/{self.scene_images['majorTalk'].name}", images)
         self.action("clear-search").click()
         self.page.locator('[data-pack="campus"]').click()
         self.expect_scene_image("firstCampusTrip")
@@ -344,7 +345,7 @@ class TrialTests(unittest.TestCase):
             f"{base}scenes/{self.scene_images[scene].name}"
             for scene in ("majorTalk", "firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
         }
-        self.assertEqual(set(images), featured_images | route_images)
+        self.assertTrue(route_images.issubset(images), images)
 
     def test_campus_ending_archives_without_opening_another_students_life(self):
         self.page.goto(PAGE)
@@ -1420,6 +1421,7 @@ class TrialTests(unittest.TestCase):
         hero = self.part("directory-hero")
         thumbnails = hero.locator("[data-preview]")
         expect(thumbnails).to_have_count(3)
+        expect(self.action("toggle-preview-rotation")).to_have_text("播放轮播")
         opening_ids = "buttons => buttons.map(button => button.dataset.preview)"
         first_draw = thumbnails.evaluate_all(opening_ids)
         self.page.evaluate("window.name = 'another-draw'")
@@ -1454,6 +1456,43 @@ class TrialTests(unittest.TestCase):
         expect(self.part("question")).to_have_text(self.scene_titles[selected])
         expect(hero).to_have_count(0)
         self.expect_scene_image(selected)
+
+    def test_directory_rotates_covers_and_loads_story_cards_on_approach(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.emulate_media(reduced_motion="no-preference")
+        self.page.clock.install()
+        self.page.goto(PAGE)
+        hero = self.part("directory-hero")
+        preview = hero.locator(".directory-preview")
+        selected = hero.locator('[data-preview][aria-pressed="true"]')
+        hero.get_by_role("heading", level=2).focus()
+        expect(preview).to_have_attribute("aria-live", "off")
+        initial = selected.get_attribute("data-preview")
+        hero_height = hero.evaluate("element => element.offsetHeight")
+        self.page.clock.fast_forward(8_100)
+        self.assertNotEqual(initial, selected.get_attribute("data-preview"))
+        self.assertEqual(hero.evaluate("element => element.offsetHeight"), hero_height)
+        toggle = self.action("toggle-preview-rotation")
+        toggle.click()
+        expect(toggle).to_have_text("播放轮播")
+        paused = selected.get_attribute("data-preview")
+        self.page.clock.fast_forward(8_100)
+        expect(selected).to_have_attribute("data-preview", paused)
+        toggle.click()
+        self.page.mouse.move(0, 0)
+        expect(preview).to_have_attribute("aria-live", "off")
+        self.page.clock.fast_forward(8_100)
+        self.assertNotEqual(paused, selected.get_attribute("data-preview"))
+
+        card = self.part("packages").locator('[data-pack="campus"]')
+        expect(card.locator("img")).to_have_count(0)
+        card.scroll_into_view_if_needed()
+        image = card.locator("img")
+        expect(image).to_have_count(1)
+        self.page.wait_for_function("image => image.complete && image.naturalWidth > 0", arg=image.element_handle())
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        card.click()
+        expect(self.part("question")).to_have_text(self.scene_titles["firstCampusTrip"])
 
     def test_search_uses_one_focus_ring_for_each_control(self):
         self.page.goto(PAGE)

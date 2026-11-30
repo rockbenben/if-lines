@@ -66,6 +66,7 @@ jobs:
         run: |
           python -X utf8 tests/browser.py \
             TrialTests.test_directory_previews_open_the_selected_scene_offline \
+            TrialTests.test_directory_rotates_covers_and_loads_story_cards_on_approach \
             TrialTests.test_search_finds_and_opens_the_displayed_story_title \
             TrialTests.test_search_finds_conditions_and_shows_why_they_match \
             TrialTests.test_offline_campus_route_comparison_and_reload \

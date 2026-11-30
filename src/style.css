@@ -596,9 +596,19 @@ body:has(#commute-if.is-directory) {
 }
 
 .directory-preview {
+  display: grid;
   max-width: 28rem;
   padding-inline-start: 1rem;
   border-inline-start: 2px solid var(--portal-accent);
+}
+
+.directory-preview-caption {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.directory-preview-caption.is-current {
+  visibility: visible;
 }
 
 #commute-if .directory-preview h3 {
@@ -733,12 +743,33 @@ body:has(#commute-if.is-directory) {
   color: var(--portal-accent);
 }
 
+.directory-hero-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0 .75rem;
+}
+
 .directory-library {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
   align-items: center;
-  gap: .45rem 1.5rem;
-  padding-block-start: .55rem;
+  gap: .6rem 1.5rem;
+  padding: clamp(.85rem, 2.8vw, 1.4rem);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 1rem;
+  background: linear-gradient(120deg, var(--surface), color-mix(in srgb, var(--surface-warm) 56%, var(--surface)));
+}
+
+.directory-library-heading {
+  display: grid;
+  gap: .2rem;
+}
+
+.directory-library-heading span {
+  color: var(--ink-muted);
+  font-size: .74rem;
 }
 
 #commute-if .directory-library h3 {
@@ -982,6 +1013,10 @@ details[open] > summary .drawer-chevron {
   flex-wrap: wrap;
   gap: .38rem;
   max-width: 100%;
+  padding: .35rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+  background: color-mix(in srgb, var(--surface) 82%, var(--accent-soft));
 }
 
 .filter-pill {
@@ -1042,36 +1077,31 @@ details[open] > summary .drawer-chevron {
   align-items: baseline;
   justify-content: space-between;
   gap: .75rem;
-  margin-bottom: .75rem;
-  padding-bottom: .35rem;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: .8rem;
+}
+
+.pack-group-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  align-self: center;
+  background: linear-gradient(90deg, var(--accent), transparent);
 }
 
 .pack-group-head h3 {
+  margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.06rem;
+  font-size: clamp(1.12rem, 2.2vw, 1.48rem);
 }
 
 .pack-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
   gap: .7rem;
 }
 
-.is-directory .pack-group-head {
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
-}
-
-.is-directory .pack-list .option-card--pack {
-  background: linear-gradient(140deg, var(--surface), color-mix(in srgb, var(--surface-warm) 60%, var(--surface)));
-  border-color: color-mix(in srgb, var(--border) 70%, var(--accent));
-  box-shadow: var(--shadow-sm);
-}
-
-.is-directory .pack-list .option-card--pack:hover,
-.is-directory .pack-list .option-card--pack:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-md);
+.pack-list:has(> :only-child) {
+  grid-template-columns: minmax(0, min(100%, 34rem));
 }
 
 /* Option cards */

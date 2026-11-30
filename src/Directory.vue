@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { ArrowDown, ArrowRight, Search as SearchIcon, Shuffle, X } from '@lucide/vue';
-import ChoiceCard from './ChoiceCard.vue';
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
+import { ArrowDown, ArrowRight, Pause, Play, Search as SearchIcon, Shuffle, X } from '@lucide/vue';
+import DirectoryCard from './DirectoryCard.vue';
 import SceneImage from './SceneImage.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entryById, exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
-defineProps<{ active: boolean }>();
+const props = defineProps<{ active: boolean }>();
 const emit = defineEmits<{ pack: [id: string]; scene: [id: string]; opening: [pack: string, scene: string] }>();
 
 const searchText = ref('');
@@ -33,7 +33,75 @@ function sampleOpenings() {
 const featured = sampleOpenings();
 const featuredIndex = ref(0);
 const preview = computed(() => featured[featuredIndex.value]);
-const previewScene = computed(() => scenes[preview.value.id]);
+const hero = ref<HTMLElement>();
+const rotating = ref(false);
+const heroVisible = ref(false);
+const pageVisible = ref(true);
+const pointerInside = ref(false);
+const focusInside = ref(false);
+const rotationRunning = computed(() => props.active && featured.length > 1 && rotating.value
+  && heroVisible.value && pageVisible.value && !pointerInside.value && !focusInside.value);
+let motionPreference: MediaQueryList | undefined;
+
+function syncMotionPreference() {
+  rotating.value = !motionPreference?.matches;
+}
+
+function syncPageVisibility() {
+  pageVisible.value = document.visibilityState === 'visible';
+}
+
+onMounted(() => {
+  motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  syncMotionPreference();
+  syncPageVisibility();
+  motionPreference.addEventListener('change', syncMotionPreference);
+  document.addEventListener('visibilitychange', syncPageVisibility);
+});
+
+onUnmounted(() => {
+  motionPreference?.removeEventListener('change', syncMotionPreference);
+  document.removeEventListener('visibilitychange', syncPageVisibility);
+});
+
+watch(hero, (element, _, onCleanup) => {
+  heroVisible.value = false;
+  pointerInside.value = false;
+  focusInside.value = false;
+  if (!element) return;
+  if (typeof IntersectionObserver === 'undefined') {
+    heroVisible.value = true;
+    return;
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    heroVisible.value = entry.intersectionRatio >= .2;
+  }, { threshold: .2 });
+  observer.observe(element);
+  onCleanup(() => observer.disconnect());
+}, { flush: 'post' });
+
+watchEffect(onCleanup => {
+  if (!rotationRunning.value) return;
+  const timer = window.setInterval(() => {
+    featuredIndex.value = (featuredIndex.value + 1) % featured.length;
+  }, 8000);
+  onCleanup(() => window.clearInterval(timer));
+});
+
+function toggleRotation() {
+  rotating.value = !rotating.value;
+  if (rotating.value) focusInside.value = false;
+}
+
+function selectPreview(index: number) {
+  featuredIndex.value = index;
+  rotating.value = false;
+}
+
+function trackHeroFocus(event: FocusEvent) {
+  const target = event.type === 'focusin' ? event.target : event.relatedTarget;
+  focusInside.value = target instanceof HTMLButtonElement && Boolean(hero.value?.contains(target));
+}
 const packOpenings: Record<string, string> = {
   campus: '准室友和你坐同一班车，家里却想把你送到学校。',
   childcare: '产假结束要返岗。找人接手、请长辈帮忙，还是自己带？',
@@ -94,8 +162,10 @@ function packDetail(id: string) {
 
 <template>
   <div data-part="home" class="directory">
-    <section v-if="active" class="directory-hero" :data-tone="preview.color"
-      aria-labelledby="directory-title" data-part="directory-hero">
+    <section v-if="active" ref="hero" class="directory-hero" :data-tone="preview.color"
+      aria-labelledby="directory-title" data-part="directory-hero"
+      @pointerenter="pointerInside = $event.pointerType === 'mouse'" @pointerleave="pointerInside = false"
+      @focusin="trackHeroFocus" @focusout="trackHeroFocus">
       <div class="directory-shot">
         <Transition name="directory-shot">
           <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" />
@@ -106,9 +176,12 @@ function packDetail(id: string) {
         <div class="directory-intro">
           <p class="directory-intro-kicker">真实亲历 · 由你走一遍</p>
           <slot name="heading" />
-          <div class="directory-preview" aria-live="polite">
-            <h3>{{ previewScene.play?.title ?? previewScene.title }}</h3>
-            <p>{{ previewScene.text.split('\n')[0] }}</p>
+          <div class="directory-preview" :aria-live="rotationRunning ? 'off' : 'polite'">
+            <div v-for="(frame, index) in featured" :key="frame.id" class="directory-preview-caption"
+              :class="{ 'is-current': featuredIndex === index }">
+              <h3>{{ scenes[frame.id].play?.title ?? scenes[frame.id].title }}</h3>
+              <p>{{ scenes[frame.id].text.split('\n')[0] }}</p>
+            </div>
           </div>
           <div class="directory-hero-actions">
             <button class="btn directory-enter" type="button" data-action="enter-featured"
@@ -123,7 +196,7 @@ function packDetail(id: string) {
         </div>
         <div class="directory-filmstrip" role="group" aria-label="预览真实经历">
           <button v-for="(frame, index) in featured" :key="frame.id" class="directory-frame" type="button"
-            :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="featuredIndex = index">
+            :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="selectPreview(index)">
             <SceneImage :scene-id="frame.id" mode="thumb" eager aria-hidden="true" />
             <span>{{ frame.stage }}</span>
           </button>
@@ -131,12 +204,23 @@ function packDetail(id: string) {
       </div>
       <div class="directory-hero-footer">
         <button type="button" @click="browseLibrary">浏览全部经历 <ArrowDown :size="13" aria-hidden="true" /></button>
-        <span>情境插图</span>
+        <div class="directory-hero-tools">
+          <button v-if="featured.length > 1" type="button" data-action="toggle-preview-rotation"
+            @click="toggleRotation">
+            <Pause v-if="rotating" :size="14" aria-hidden="true" />
+            <Play v-else :size="14" aria-hidden="true" />
+            {{ rotating ? '暂停轮播' : '播放轮播' }}
+          </button>
+          <span>情境插图</span>
+        </div>
       </div>
     </section>
 
     <section id="directory-library" class="directory-library" aria-labelledby="directory-library-title">
-      <h3 id="directory-library-title" ref="library" tabindex="-1">浏览真实经历</h3>
+      <div class="directory-library-heading">
+        <h3 id="directory-library-title" ref="library" tabindex="-1">浏览真实经历</h3>
+        <span>封面为情境插图</span>
+      </div>
       <search class="entry-search-landmark" data-part="search">
         <form class="entry-search" @submit.prevent="submitSearch">
           <label for="directory-search" class="visually-hidden">搜索经验包和抉择</label>
@@ -174,8 +258,8 @@ function packDetail(id: string) {
           <h3>{{ group.title }}</h3>
         </header>
         <div v-if="group.ids.length" class="pack-list">
-          <ChoiceCard v-for="id in group.ids" :key="id" variant="pack" :data-pack="id"
-            :label="experiencePacks[id].title" :detail="packDetail(id)"
+          <DirectoryCard v-for="id in group.ids" :key="id" :data-pack="id"
+            :scene-id="experiencePacks[id].tracks[0][0]" :label="experiencePacks[id].title" :detail="packDetail(id)"
             @click="emit('pack', id)" />
         </div>
       </section>
@@ -184,7 +268,7 @@ function packDetail(id: string) {
       <h3 class="directory-result-title">相关情境</h3>
       <ul data-part="search-results">
         <li v-for="entry in matches" :key="entry.id">
-          <ChoiceCard variant="entry" :data-entry="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
+          <DirectoryCard :data-entry="entry.id" :scene-id="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
             :detail="entry.condition ?? entry.stage" @click="emit('scene', entry.id)" />
         </li>
       </ul>
