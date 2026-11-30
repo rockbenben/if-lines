@@ -129,7 +129,7 @@ function packDetail(id: string) {
       <ul data-part="search-results">
         <li v-for="entry in matches" :key="entry.id">
           <ChoiceCard variant="entry" :data-entry="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
-            :detail="entry.stage" @click="emit('scene', entry.id)" />
+            :detail="entry.condition ?? entry.stage" @click="emit('scene', entry.id)" />
         </li>
       </ul>
     </nav>

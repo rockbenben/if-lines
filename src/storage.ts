@@ -1,6 +1,6 @@
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entries } from './directory.ts';
-import { canvasVisitScene, locate, nextScene, restorePath, visitsFromPaths } from './routes.ts';
+import { canvasVisitScene, locate, nextScene, pickFromLegacyIndex, restorePath, visitsFromPaths } from './routes.ts';
 import type { AlternateRoute, CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, SavedRoute } from './types.ts';
 
 const storageKey = 'ling-zou-yi-cheng:playthrough';
@@ -47,15 +47,50 @@ export function widgetHost() {
   return typeof host?.setWidgetState === 'function' ? host : null;
 }
 
+function savePath(path: RoutePath, steps = locate(path).steps): RoutePath {
+  let saved: RoutePath | undefined;
+  for (const { id, pick, position } of steps) {
+    const choiceId = scenes[id].choiceIds?.[pick];
+    if (choiceId === undefined) continue;
+    saved ??= [...path];
+    saved[position] = { pick, choiceId };
+  }
+  return saved ?? path;
+}
+
+function saveExperience<T extends Experience>(experience: T): T {
+  const { path, alternateRoute } = experience;
+  return {
+    ...experience,
+    path: savePath(path),
+    alternateRoute: alternateRoute && { ...alternateRoute, path: savePath(alternateRoute.path) },
+  };
+}
+
 export function save(state: Playthrough) {
   const { path, pack, closed, stage, alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, visits,
     savedRoutes, activeRouteId, lastRouteId } = state;
+  const steps = locate(path).steps;
   const snapshot: Snapshot = {
-    modelContent: { start: path[0]?.jump ?? null, choices: locate(path).steps.map(step => step.label), closed },
-    privateContent: { version: storageVersion, path, pack, closed, stageName: entryGroups[stage][0],
-      alternateRoute, previousPacks, completed, archivedPaths, archivedJourneys, visits, savedRoutes, activeRouteId, lastRouteId,
-      playerChoices: true, collegeTimeIncludesGameReset: true,
-      includesGameEngineSwitch: true },
+    modelContent: { start: path[0]?.jump ?? null, choices: steps.map(step => step.label), closed },
+    privateContent: {
+      version: storageVersion,
+      path: savePath(path, steps),
+      pack, closed, stageName: entryGroups[stage][0],
+      alternateRoute: alternateRoute && { ...alternateRoute, path: savePath(alternateRoute.path) },
+      previousPacks,
+      completed: completed.map(saveExperience),
+      archivedPaths: archivedPaths.map(path => savePath(path)),
+      archivedJourneys: archivedJourneys.map(journey => journey.map(path => savePath(path))),
+      visits: visits.map(({ path, previousPath, chosen }) => ({
+        path: savePath(path), previousPath: previousPath && savePath(previousPath), chosen,
+      })),
+      savedRoutes: savedRoutes.map(({ id, progress }) => ({
+        id, progress: { ...saveExperience(progress), completed: progress.completed.map(saveExperience) },
+      })),
+      activeRouteId, lastRouteId,
+      playerChoices: true, collegeTimeIncludesGameReset: true, includesGameEngineSwitch: true,
+    },
   };
   const serialized = JSON.stringify(snapshot);
   try {
@@ -102,9 +137,15 @@ function restoreSavedPath(
   }
   const path = restorePath(saved, labels);
   const { id, picks } = locate(path);
-  if (legacy && path.length === saved.length && id && picks.length &&
-      (picks.length === 1 || scenes[id].play?.legacyFirstChoice) && !nextScene(id, picks[0])) {
-    path.push({ pick: picks[0] });
+  if (legacy && path.length === saved.length && id && picks.length) {
+    const scene = scenes[id];
+    const implicitPick = picks.length === 1 ? picks[0]
+      : scene.play?.legacyFirstChoice
+        ? (scene.choiceIds ? pickFromLegacyIndex(scene, 0) : picks[0])
+        : undefined;
+    if (implicitPick !== undefined && picks.includes(implicitPick) && !nextScene(id, implicitPick)) {
+      path.push({ pick: implicitPick });
+    }
   }
   return path;
 }

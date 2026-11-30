@@ -21,7 +21,7 @@
 - **对照走法。** 在结果页选同一处境的另一种做法，或在流向画布上回看已经走过的路线。
 - **查出处和续玩。** 在回看中打开这一步对应的原文。刷新后可以续玩，收尾后可以下载本局经历的文本记录。
 
-目录搜索覆盖已收录的经验包和抉择。经历与原文见[亲历与可玩走法](docs/scenes/亲历与可玩走法.md)。
+目录搜索覆盖已收录的经验包、抉择和选项条件。经历与原文见[亲历与可玩走法](docs/scenes/亲历与可玩走法.md)。
 
 ## 下一步 · 查找相似经历
 
@@ -52,7 +52,7 @@ npm run dev
 
 ### 修改自己的版本
 
-1. 改场景时，先用 `npm run --silent research:inventory -- campus` 查场景 ID、行动和出处。把 `campus` 换成要改的经验包 ID，省略则列全库。按 `editFile` 找场景定义，按 `relatedEditFiles` 找条件或衔接等补充文案。行动有 `resultEdit` 时，到标出的场景和选项修改共用结果，`pick` 从 0 开始。经验包编排在 [`src/data.ts`](src/data.ts)。
+1. 改场景时，先用 `npm run --silent research:inventory -- campus` 查场景 ID、行动和出处。把 `campus` 换成要改的经验包 ID，省略则列全库。按 `editFile` 找场景定义，按 `relatedEditFiles` 找条件或衔接等补充文案。行动有 `resultEdit` 时，到标出的场景和选项修改共用结果，`pick` 从 0 开始。经验包编排在 [`src/data.ts`](src/data.ts)。「第一次去外地报到」的选项在 `src/catalog.json` 使用具名字段。修改文案或调整顺序时，保留原有行动的 `id` 和 `legacyPick`，供两种存档恢复使用。
 2. 改界面时，从 [`src/App.vue`](src/App.vue)、[`src/Directory.vue`](src/Directory.vue) 和 [`src/style.css`](src/style.css) 开始。新增配图使用 1080 × 720 的 WebP，放在 `src/assets/scenes/`，按场景 ID 在 [`src/sceneVisuals.ts`](src/sceneVisuals.ts) 登记文件和替代文字。
 3. 用开发服走一遍改动的路线，再执行下方检查。发布用 `npm run build` 重新生成 `dist/`。
 

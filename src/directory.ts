@@ -212,7 +212,11 @@ const searchIndex = entries.map(entry => {
     return display ? [normalizeSearch(label), normalizeSearch(display)] : [normalizeSearch(label)];
   });
   const context = [scene.text, scene.chapterOpening ?? '', entry.stage].map(normalizeSearch);
-  return { ...entry, titles, actions, context };
+  const conditions = scene.choices.flatMap((_, pick) => {
+    const text = choiceDetail(entry.id, pick);
+    return text ? [{ text, normalized: normalizeSearch(text) }] : [];
+  });
+  return { ...entry, titles, actions, context, conditions };
 });
 
 export function exactEntries(query: string) {
@@ -226,20 +230,29 @@ export function findEntries(query: string) {
     .match(/[\p{L}\p{N}]+/gu) ?? [];
   if (!words.length) return [];
   const exactTitle = normalizeSearch(query);
-  return searchIndex.flatMap(entry => {
-    if (entry.titles.includes(exactTitle)) return [{ entry, score: words.length * 8 + 1 }];
+  const terms = words.map(word => ({ word, variants: searchAliases.find(group => group.includes(word)) ?? [] }));
+  return searchIndex.flatMap(({ id, stage, titles, actions, context, conditions }) => {
+    if (titles.includes(exactTitle)) return [{ id, stage, score: words.length * 8 + 1, condition: undefined }];
     let score = 0;
-    for (const word of words) {
-      const variants = searchAliases.find(group => group.includes(word)) ?? [];
-      if (entry.titles.some(title => title.includes(word))) score += 8;
-      else if (entry.actions.some(label => label.includes(word))) score += 5;
-      else if (variants.some(item => entry.titles.some(title => title.includes(item)))) score += 4;
-      else if (entry.context.some(text => text.includes(word))) score += 3;
-      else if (variants.some(item => [...entry.actions, ...entry.context].some(text => text.includes(item)))) score += 1;
-      else return [];
+    let condition: string | undefined;
+    for (const { word, variants } of terms) {
+      if (titles.some(title => title.includes(word))) score += 8;
+      else if (actions.some(label => label.includes(word))) score += 5;
+      else if (variants.some(item => titles.some(title => title.includes(item)))) score += 4;
+      else {
+        const directCondition = conditions.find(({ normalized }) => normalized.includes(word));
+        const aliasCondition = conditions.find(({ normalized }) => variants.some(item => normalized.includes(item)));
+        if (directCondition || context.some(text => text.includes(word))) {
+          score += 3;
+          condition ??= directCondition?.text;
+        } else if (aliasCondition || variants.some(item => [...actions, ...context].some(text => text.includes(item)))) {
+          score += 1;
+          condition ??= aliasCondition?.text;
+        } else return [];
+      }
     }
-    return [{ entry, score }];
-  }).sort((a, b) => b.score - a.score).map(result => result.entry);
+    return [{ id, stage, score, condition }];
+  }).sort((a, b) => b.score - a.score).map(({ id, stage, condition }) => ({ id, stage, condition }));
 }
 
 export function findPacks(query: string, matches: ReturnType<typeof findEntries>) {

@@ -1396,6 +1396,21 @@ class TrialTests(unittest.TestCase):
         search.press("Enter")
         expect(self.part("question")).to_have_text(title)
 
+    def test_search_finds_conditions_and_shows_why_they_match(self):
+        self.page.goto(PAGE)
+        search = self.page.get_by_role("searchbox")
+        for query, scene, condition in [
+            ("浙江民办寄宿", "migrantSchool", "家里能联系浙江民办寄宿学校。"),
+            ("深圳车牌", "twoHomes", "已经摇到了深圳车牌，惠州的房子也能入住。"),
+            ("地铁站 当年学校", "campusRideFromStation", "当年学校在那里安排了志愿者和校车。"),
+        ]:
+            with self.subTest(query=query):
+                search.fill(query)
+                result = self.part("search-results").locator(f'[data-entry="{scene}"]')
+                expect(result).to_contain_text(condition)
+        result.click()
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+
     def test_search_finds_and_opens_the_displayed_story_title(self):
         self.page.goto(PAGE)
         search = self.page.get_by_role("searchbox")

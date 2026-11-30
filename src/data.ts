@@ -1,7 +1,21 @@
 import catalog from './catalog.json' with { type: 'json' };
-import type { Pack, Person, Scene } from './types.ts';
+import type { Choice, Pack, Person, Scene } from './types.ts';
 
-const base = catalog as unknown as { people: Record<string, Person>; scenes: Record<string, Scene> };
+interface NamedChoice {
+  id: string;
+  legacyPick?: number;
+  label: string;
+  next: string | null;
+  result: string;
+  person?: string;
+  condition?: string;
+  actionLabel?: string;
+  passage?: string;
+  afterEnd?: string;
+}
+
+type CatalogScene = Omit<Scene, 'choices'> & { choices: Choice[] | NamedChoice[] };
+const base = catalog as unknown as { people: Record<string, Person>; scenes: Record<string, CatalogScene> };
 const storyTerms = { school: '学校', campus: '校园', student: '新生' };
 
 function storyText(text: string) {
@@ -1490,12 +1504,28 @@ export const scenesInDataFile: Record<string, Scene> = {
   }
 };
 
+function loadCatalogScene({ choices, ...info }: CatalogScene): Scene {
+  const scene: Scene = { ...info, text: storyText(info.text), choices: [] };
+  for (const [pick, choice] of choices.entries()) {
+    if (Array.isArray(choice)) {
+      const [label, next, result, person] = choice;
+      scene.choices.push([label, next, storyText(result), person]);
+      continue;
+    }
+    const { id, legacyPick, label, next, result, person, condition, actionLabel, passage, afterEnd } = choice;
+    scene.choices.push([label, next, storyText(result), person]);
+    (scene.choiceIds ??= [])[pick] = id;
+    if (legacyPick !== undefined) (scene.legacyChoiceIds ??= [])[legacyPick] = id;
+    if (condition) (scene.choiceDetails ??= [])[pick] = condition;
+    if (actionLabel) (scene.actionLabels ??= {})[pick] = actionLabel;
+    if (passage) (scene.passages ??= {})[pick] = passage;
+    if (afterEnd) (scene.afterEnd ??= {})[pick] = afterEnd;
+  }
+  return scene;
+}
+
 export const scenes: Record<string, Scene> = {
-  ...Object.fromEntries(Object.entries(base.scenes).map(([id, scene]) => [id, {
-    ...scene,
-    text: storyText(scene.text),
-    choices: scene.choices.map(([label, next, result, person]) => [label, next, storyText(result), person]),
-  }])),
+  ...Object.fromEntries(Object.entries(base.scenes).map(([id, scene]) => [id, loadCatalogScene(scene)])),
   ...scenesInDataFile,
 };
 
@@ -1948,8 +1978,6 @@ export const choiceConditions: Record<string, string[]> = {
   leaveOrSearch: ['在杭州的第一份工作做了近两年，有几万元积蓄，想去上海找新机会。', '第一份工作做到第八个月，已有一些项目经历，希望求职期间保留这份收入。'],
   commuteKeepOrMove: ['住在昌平的合租房，往返约两个半小时，可以多付七百元换间更小的房。', '在东五环附近合租，望京公司附近房租偏高，到地铁站的接驳方式还能换。'],
   siblingsNeedHelp: ['成都。母亲脑梗后卧床，四兄妹已轮照约两年，当地有长期照护险试点，需要上门评估。', '重庆。三兄妹边工作边按月轮班，母亲有认知障碍，已数次走失。'],
-  firstCampusTrip: ['准室友同车，你已提前查过行李和检票流程。', '妈妈坚持让哥哥送，哥哥能陪同到校。', '家里顾虑当时的出行限制。你不熟悉校园，行李多了不好走。'],
-  campusRideFromStation: ['准室友坐的是同一趟高铁。', '你到的是上海东川路地铁站，当年学校在那里安排了志愿者和校车。'],
   collegeTime: ['你住在混合寝室，室友们的课表常常错开。', '什么时候去教室，已经可以自己决定。'],
   collegeChange: ['大二下已错过本校申请窗口，父亲还没答应退学。', '学校仍有转系窗口，符合条件时可以递申请。', '大二挂了八门，原学籍还有重修机会。'],
   schoolMeal: ['午间能离校回家。', '食堂已经开设专餐窗口。', '有住得近的长辈，学校允许送餐。'],

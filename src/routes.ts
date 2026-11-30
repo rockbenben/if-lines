@@ -36,7 +36,7 @@ export function eligiblePicks(id: string | null, who: string | null, previousId:
 }
 
 export function choiceDetail(id: string, pick: number) {
-  return choiceConditions[id]?.[pick] ?? '';
+  return scenes[id].choiceDetails?.[pick] ?? choiceConditions[id]?.[pick] ?? '';
 }
 
 export function actionLabel(id: string, pick: number) {
@@ -90,17 +90,25 @@ export function locate(route: RoutePath) {
   return { id, steps, picks: eligiblePicks(id, following, previousId), following };
 }
 
-export function restorePath(savedPath: readonly { jump?: unknown; pick?: number }[], labels?: string[]) {
+export function pickFromLegacyIndex(scene: Scene, pick: number) {
+  return scene.choiceIds ? scene.choiceIds.indexOf(scene.legacyChoiceIds?.[pick] ?? '') : pick;
+}
+
+export function restorePath(savedPath: readonly { jump?: unknown; pick?: number; choiceId?: string }[], labels?: string[]) {
   const start = savedPath[0]?.jump;
   if (typeof start !== 'string' || !Object.hasOwn(scenes, start)) return [];
   const route: RoutePath = [{ jump: start }];
   for (let position = 1; position < savedPath.length; position++) {
     const entry = savedPath[position];
-    const pick = entry?.pick;
     const { id, steps, picks } = locate(route);
-    if (!id || entry?.jump !== undefined || pick === undefined || !picks.includes(pick)) break;
+    if (!id || entry?.jump !== undefined || typeof entry?.pick !== 'number') break;
+    const scene = scenes[id];
+    const pick = entry.choiceId === undefined
+      ? pickFromLegacyIndex(scene, entry.pick)
+      : scene.choiceIds?.indexOf(entry.choiceId) ?? -1;
+    if (!picks.includes(pick)) break;
     const savedLabel = labels?.[steps.length];
-    if (savedLabel && scenes[id].choices[pick][0] !== savedLabel) break;
+    if (!scene.choiceIds && savedLabel && scene.choices[pick][0] !== savedLabel) break;
     route.push({ pick });
   }
   return route;

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import catalog from '../src/catalog.json' with { type: 'json' };
 import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
 import { entries, nextExperience, packIdsForExperience, packsForScene, relatedExperience, suggestedExperiences } from '../src/directory.ts';
 import { stepSources } from '../src/experience.ts';
 import { afterEndScene, choiceDetail, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
-import { restore } from '../src/storage.ts';
+import { restore, save } from '../src/storage.ts';
 import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
 import remainingRoutes from './fixtures/remaining-routes.json' with { type: 'json' };
 
@@ -562,4 +563,57 @@ assert.equal(locate(restoredJournal.completed[0].path).steps.length, 7);
 const newStudy = { ...oldStudySave, collegeTimeIncludesGameReset: true, alternateRoute: null,
   path: [...gameOpening, { pick: 0 }] };
 assert.equal(locate(restore({ privateContent: newStudy }).path).id, 'retakeClasses');
+// Named actions and their metadata keep their meaning when the author edits or reorders them.
+{
+  const solo = [{ jump: 'firstCampusTrip' }, { pick: 0 }, { pick: 0 }];
+  const brother = [{ jump: 'firstCampusTrip' }, { pick: 1 }, { pick: 0 }];
+  const alternateRoute = { path: brother, id: 'firstCampusTrip', fork: 0, closed: false };
+  const soloVisit = { path: solo, chosen: true, previousPath: brother };
+  const progress = { path: solo, pack: 'campus', alternateRoute, closed: false, completed: [] };
+  let snapshot;
+  globalThis.window = { openai: { setWidgetState(saved) { snapshot = saved; } } };
+  try {
+    save({
+      ...progress, stage: 0, previousPacks: [], activeRouteId: 0, lastRouteId: 1,
+      archivedPaths: [solo], archivedJourneys: [[brother]], visits: [soloVisit],
+      savedRoutes: [{ id: 1, progress: { ...progress, path: brother, alternateRoute: null } }],
+    });
+  } finally {
+    delete globalThis.window;
+  }
+  assert.deepEqual(restorePath([solo[0], { pick: '0' }]), [solo[0]]);
+  assert.deepEqual(snapshot.privateContent.path, [
+    solo[0], { pick: 0, choiceId: 'explainTrainPlans' }, { pick: 0, choiceId: 'meetRoommate' },
+  ]);
+  const numericSnapshot = JSON.parse(JSON.stringify(snapshot, (key, value) => key === 'choiceId' ? undefined : value));
+  const originalScenes = { firstCampusTrip: scenes.firstCampusTrip, campusRideFromStation: scenes.campusRideFromStation };
+  const rawOpening = catalog.scenes.firstCampusTrip;
+  const rawStation = catalog.scenes.campusRideFromStation;
+  const openingChoices = rawOpening.choices;
+  const stationChoices = rawStation.choices;
+  try {
+    rawOpening.choices = [openingChoices[1], openingChoices[2], { ...openingChoices[0], label: openingChoices[0].label + '。' }];
+    rawStation.choices = [...stationChoices].reverse();
+    const reordered = await import('../src/data.ts?reordered-campus-options');
+    for (const id of Object.keys(originalScenes)) scenes[id] = reordered.scenes[id];
+    const movedSolo = [solo[0], { pick: 2 }, { pick: 1 }];
+    const movedBrother = [brother[0], { pick: 0 }, { pick: 0 }];
+    assert.equal(choiceDetail('firstCampusTrip', 2), openingChoices[0].condition);
+    assert.equal(scenes.campusRideFromStation.passages[1], stationChoices[0].passage);
+    for (const saved of [snapshot, numericSnapshot]) {
+      const restored = restore(saved);
+      assert.deepEqual(restored.path, movedSolo);
+      assert.deepEqual(restored.alternateRoute.path, movedBrother);
+      assert.deepEqual(restored.savedRoutes[0].progress.path, movedBrother);
+      assert.deepEqual(restored.archivedPaths, [movedSolo]);
+      assert.deepEqual(restored.archivedJourneys, [[movedBrother]]);
+      assert.deepEqual(restored.visits, [{ path: movedSolo, previousPath: movedBrother, chosen: true }]);
+    }
+  } finally {
+    rawOpening.choices = openingChoices;
+    rawStation.choices = stationChoices;
+    Object.assign(scenes, originalScenes);
+  }
+}
+
 console.log('Route baseline verified', baseline);

@@ -7,6 +7,9 @@ export interface Scene {
   title: string;
   text: string;
   choices: Choice[];
+  choiceIds?: string[];
+  legacyChoiceIds?: string[];
+  choiceDetails?: string[];
   afterEnd?: Partial<Record<number, string>>;
   nextChapter?: Partial<Record<number, string>>;
   chapterOpening?: string;
@@ -31,7 +34,7 @@ export interface Pack {
   related?: string[];
 }
 
-export type RoutePath = ({ jump: string; pick?: never } | { pick: number; jump?: never })[];
+export type RoutePath = ({ jump: string; pick?: never } | { pick: number; jump?: never; choiceId?: string })[];
 
 export interface CanvasVisit {
   path: RoutePath;
