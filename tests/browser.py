@@ -2123,23 +2123,74 @@ class TrialTests(unittest.TestCase):
         self.expect_scene_image("major")
 
     def test_flow_canvas_accent_traces_the_active_edge(self):
-        self.page.goto(PAGE)
-        self.page.locator('[data-pack="campus"]').click()
+        self.page.emulate_media(reduced_motion="no-preference")
+        self.page.goto(PAGE, wait_until="domcontentloaded")
+        self.page.locator('[data-pack="campus"]').press("Enter")
         self.choose(0)
         self.choose(0)
-        self.page.clock.install()
-        self.page.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+        self.page.mouse.move(0, 0)
         self.page.locator('[data-canvas-action="toggle-map"]').dispatch_event("click")
-        head = self.page.locator(".flow-edge-accent-head").first
-        expect(head).to_have_count(1)
-        self.page.clock.run_for(150)
-        first_point = (head.get_attribute("cx"), head.get_attribute("cy"))
-        self.assertNotIn(None, first_point)
-        self.page.clock.run_for(250)
-        next_point = (head.get_attribute("cx"), head.get_attribute("cy"))
-        self.assertNotEqual(next_point, first_point)
-        self.page.clock.run_for(1_200)
-        expect(head).to_have_css("opacity", "0")
+        accent = self.page.locator(".flow-edge-accent").first
+        expect(accent.locator(".flow-edge-accent-head")).to_have_css("animation-name", re.compile("flow-edge-travel"))
+        early, moving, later, finished = accent.evaluate("""async group => {
+            const [trail, head, echo] = group.children;
+            const animations = group.getAnimations({ subtree: true });
+            animations.forEach(animation => animation.pause());
+            await Promise.all(animations.map(animation => animation.ready));
+            return [40, 150, 400, 1200].map(time => {
+                animations.forEach(animation => animation.currentTime = time);
+                const headStyle = getComputedStyle(head);
+                const echoStyle = getComputedStyle(echo);
+                const progress = parseFloat(headStyle.offsetDistance);
+                const point = trail.getPointAtLength(trail.getTotalLength() * progress / 100)
+                    .matrixTransform(trail.getScreenCTM());
+                const bounds = head.getBoundingClientRect();
+                return {
+                    progress,
+                    echoProgress: parseFloat(echoStyle.offsetDistance),
+                    headOpacity: Number(headStyle.opacity),
+                    echoOpacity: Number(echoStyle.opacity),
+                    trailOpacity: Number(getComputedStyle(trail).opacity),
+                    pathError: Math.hypot(bounds.x + bounds.width / 2 - point.x,
+                        bounds.y + bounds.height / 2 - point.y),
+                };
+            });
+        }""")
+        self.assertGreater(early["headOpacity"], 0)
+        self.assertEqual(early["echoOpacity"], 0)
+        self.assertGreater(moving["echoOpacity"], 0)
+        self.assertGreater(moving["progress"], moving["echoProgress"])
+        self.assertGreater(later["progress"], moving["progress"])
+        self.assertLess(moving["pathError"], 2)
+        self.assertLess(later["pathError"], 2)
+        self.assertGreater(later["trailOpacity"], 0)
+        for part in ("head", "echo", "trail"):
+            self.assertEqual(finished[f"{part}Opacity"], 0)
+
+        self.page.emulate_media(reduced_motion="reduce")
+        expect(accent.locator(".flow-edge-accent-head")).to_have_css("animation-name", "none")
+        self.assertEqual(accent.evaluate("group => group.getAnimations({ subtree: true }).length"), 0)
+
+    def test_history_fork_respects_reduced_motion_and_keeps_focus(self):
+        self.page.goto(PAGE, wait_until="domcontentloaded")
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.locator('[data-pack="campus"]').press("Enter")
+        self.page.set_viewport_size({"width": 390, "height": 480})
+        self.choose(0)
+        self.choose(0)
+        drawer_body = self.part("stage-drawer").locator(".stage-drawer-body")
+        fork = self.part("history").locator("li > details").nth(1)
+        for preference, behavior in (("reduce", "auto"), ("no-preference", "smooth")):
+            with self.subTest(preference=preference):
+                self.page.emulate_media(reduced_motion=preference)
+                self.quick("try-alt").click()
+                expect(drawer_body).to_have_css("scroll-behavior", behavior)
+                expect(fork).to_have_js_property("open", True)
+                summary = fork.locator(":scope > summary")
+                expect(summary).to_be_focused()
+                expect(summary).to_be_in_viewport(ratio=0.9)
+                self.assertGreater(drawer_body.evaluate("body => body.scrollTop"), 0)
+                self.close_stage_menu()
 
     def test_flow_canvas_map_displays_branches_and_switches_route(self):
         self.page.emulate_media(reduced_motion="reduce")

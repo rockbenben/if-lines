@@ -2183,6 +2183,12 @@ dialog.stage-drawer[open]::backdrop {
   padding: .85rem max(1rem, env(safe-area-inset-right, 0px)) max(2rem, env(safe-area-inset-bottom, 0px)) 1rem;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .stage-drawer-body.story-dock {
+    scroll-behavior: smooth;
+  }
+}
+
 .stage-drawer .quick-bar {
   margin-top: 0;
   margin-bottom: .75rem;
@@ -2717,6 +2723,52 @@ dialog.stage-drawer[open]::backdrop {
 .flow-edge-accent-echo {
   fill: var(--accent);
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-edge-accent-trail {
+    animation: flow-edge-draw 680ms cubic-bezier(.3333, 1, .6667, 1) both,
+      flow-edge-trail-fade 380ms ease-out 720ms both;
+  }
+
+  @supports (offset-path: path('M 0 0 L 1 1')) {
+    .flow-edge-accent-head,
+    .flow-edge-accent-echo {
+      offset-path: var(--edge-path);
+      offset-rotate: 0deg;
+    }
+
+    .flow-edge-accent-head {
+      animation: flow-edge-travel 680ms cubic-bezier(.3333, 1, .6667, 1) both,
+        flow-edge-marker-fade 750ms ease-out both;
+    }
+
+    .flow-edge-accent-echo {
+      --marker-opacity: .9;
+      animation: flow-edge-travel 730ms cubic-bezier(.3333, 1, .6667, 1) 80ms both,
+        flow-edge-marker-fade 760ms ease-out 80ms both;
+    }
+  }
+}
+
+@keyframes flow-edge-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes flow-edge-trail-fade {
+  from { opacity: .8; }
+  to { opacity: 0; }
+}
+
+@keyframes flow-edge-travel {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@keyframes flow-edge-marker-fade {
+  0%, 100% { opacity: 0; }
+  11%, 75% { opacity: var(--marker-opacity, 1); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

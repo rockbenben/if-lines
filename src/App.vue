@@ -1004,12 +1004,12 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       if (stepEl instanceof HTMLDetailsElement) {
         stepEl.open = true;
         stepEl.querySelector('summary')?.focus({ preventScroll: true });
-        stepEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        stepEl.scrollIntoView({ block: 'nearest' });
         return;
       }
     }
     historyRef.value?.querySelector('summary')?.focus({ preventScroll: true });
-    historyRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    historyRef.value?.scrollIntoView({ block: 'nearest' });
   });
 }
 </script>
