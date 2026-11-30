@@ -1079,16 +1079,6 @@ details[open] > summary .drawer-chevron {
   padding: 0 max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-right, 0px)) max(clamp(1.8rem, 4.5dvh, 3rem), env(safe-area-inset-bottom, 0px)) max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-left, 0px));
 }
 
-.scene-stage .story-opening-skip {
-  position: absolute;
-  inset-block-end: calc(100% + .45rem);
-  inset-inline-end: clamp(.85rem, 4vw, 2.5rem);
-}
-
-.story-beat--pending {
-  visibility: hidden;
-}
-
 .story-place {
   display: inline-flex;
   align-items: center;
@@ -1167,39 +1157,6 @@ details[open] > summary .drawer-chevron {
   font-weight: 650;
   color: #f4c68e;
   font-size: .88rem;
-}
-
-.story-outcome-copy {
-  display: grid;
-}
-
-.story-outcome-copy::before {
-  content: attr(data-layout-text);
-  content: attr(data-layout-text) / "";
-  visibility: hidden;
-}
-
-.story-outcome-copy::before,
-.story-outcome-copy > p {
-  grid-area: 1 / 1;
-}
-
-.story-result .story-outcome-skip {
-  margin-block-start: .35rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .story-beat--enter {
-    animation: story-outcome-in 240ms ease-out;
-  }
-
-  .story-outcome-segment {
-    animation: story-outcome-in 140ms ease-out;
-  }
-
-  @keyframes story-outcome-in {
-    from { opacity: 0; }
-  }
 }
 
 .story-options {

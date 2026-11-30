@@ -153,7 +153,6 @@ class SceneArtworkTests(unittest.TestCase):
         await page.goto(PAGE, wait_until="domcontentloaded")
         await page.get_by_role("searchbox").fill(case["title"])
         await page.locator(f'[data-entry="{case["id"]}"]:visible').click()
-        await self.skip_story_reveal(page, "直接看选项")
         if pick == 0:
             await self.check_image(page, case["id"], "opening")
 
@@ -162,21 +161,15 @@ class SceneArtworkTests(unittest.TestCase):
         option = options.nth(pick)
         await expect(option).to_contain_text(action["label"])
         await option.click()
-        await self.skip_story_reveal(page, "显示全部")
         await expect(page.locator('[data-part="feedback-text"]')).to_have_text(action["outcome"])
         await self.check_image(page, action["result"], "result", ending=action["ending"])
 
-        await self.skip_story_reveal(page, "直接看选项")
         if action["continuation"]:
             await page.locator('[data-part="continuation"]').get_by_role("button").click()
             await self.check_image(page, action["continuation"], "continuation")
         if action["comparison"]:
             await page.locator('[data-part="related-experience"]').get_by_role("button").first.click()
             await self.check_image(page, action["comparison"], "related comparison", ending=action["comparisonEnding"])
-
-    async def skip_story_reveal(self, page, label):
-        # The playthrough suite checks pacing; only the rendered frames matter here.
-        await page.get_by_role("button", name=label, exact=True).evaluate_all("(buttons) => buttons[0]?.click()")
 
     async def check_image(self, page, scene_id, phase, ending=False):
         artwork = self.artwork[scene_id]
