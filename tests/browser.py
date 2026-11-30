@@ -1136,7 +1136,9 @@ class TrialTests(unittest.TestCase):
         expect(heading).to_have_css("clip-path", "none")
         story_size = heading.evaluate("heading => parseFloat(getComputedStyle(heading).fontSize)")
         self.assertLess(story_size, home_size)
-        expect(self.part("context")).to_be_visible()
+        prose = self.part("context").locator("p").first
+        expect(prose).to_be_visible()
+        self.assertLess(story_size, prose.evaluate("p => parseFloat(getComputedStyle(p).fontSize)"))
 
     def test_campus_free_time_connects_to_the_chosen_check_in_route(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -2377,6 +2379,7 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(len(self.page.evaluate(storage, STORAGE_KEY)["savedRoutes"]), 3)
 
     def test_rewind_from_a_result_reopens_that_decision_before_the_action(self):
+        self.page.set_viewport_size({"width": 320, "height": 680})
         self.page.emulate_media(reduced_motion="reduce")
         self.page.goto(PAGE)
         self.open_entry("日常与关系", "courseRefund")
@@ -2386,10 +2389,18 @@ class TrialTests(unittest.TestCase):
         self.review_canvas_node(self.page.locator(".flow-node--current"))
         self.part("scene-review").get_by_role("button", name="从这里重新选").click()
         expect(self.part("question")).to_have_text("想退课，分期怎么办")
-        expect(self.part("options").get_by_role("button")).to_have_count(2)
+        options = self.part("options").get_by_role("button")
+        expect(options).to_have_count(2)
+        expect(options.nth(0).get_by_role("img", name="已走过")).to_be_visible()
+        expect(options.nth(1).get_by_role("img", name="已走过")).to_have_count(0)
+        self.assertGreaterEqual(options.nth(0).bounding_box()["height"], 48)
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.page.reload()
+        expect(options.nth(0).get_by_role("img", name="已走过")).to_be_visible()
         expect(self.part("feedback-text")).to_have_count(0)
         self.page.get_by_role("button", name=f"继续 · {result}", exact=True).click()
         expect(self.part("question")).to_have_text(result)
+        self.assertGreaterEqual(self.action("step-evidence").bounding_box()["height"], 44)
 
     def test_flow_canvas_and_map_have_no_horizontal_overflow_on_narrow_mobile(self):
         self.page.set_viewport_size({"width": 320, "height": 844})

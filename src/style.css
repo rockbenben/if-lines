@@ -1557,10 +1557,10 @@ details[open] > summary .drawer-chevron {
 }
 
 #commute-if .scene-stage .story-title {
-  margin-block: 0 .6rem;
-  font: 700 clamp(1.42rem, 1.05rem + 1.2vw, 1.95rem)/1.32 var(--font-serif);
-  color: #f6faf8;
-  letter-spacing: -0.01em;
+  margin-block: 0 .5rem;
+  font: 600 clamp(.94rem, .88rem + .28vw, 1.14rem)/1.5 var(--font-sans);
+  color: #d3e2dd;
+  letter-spacing: .01em;
   text-shadow: 0 2px 18px rgba(4, 10, 10, 0.68);
 }
 
@@ -1569,8 +1569,7 @@ details[open] > summary .drawer-chevron {
 }
 
 #commute-if .scene-stage .story-title--caption {
-  font-size: clamp(1.22rem, 1rem + 1vw, 1.66rem);
-  color: #e2eeea;
+  color: #dbcbbb;
 }
 
 #commute-if .scene-stage .story-title--hidden {
@@ -1867,6 +1866,16 @@ details[open] > summary .drawer-chevron {
   font-weight: 400;
   opacity: .9;
   color: inherit;
+}
+
+.scene-stage .option-visited {
+  color: #b7d4cb;
+  opacity: 1;
+}
+
+.story-next .option-visited {
+  margin-inline-start: .25rem;
+  vertical-align: middle;
 }
 
 .option-person {
@@ -3726,6 +3735,11 @@ dialog.flow-review[open]::backdrop {
   .flow-ribbon-node {
     min-block-size: 36px;
   }
+
+  .flow-top-bar .flow-ribbon-toggle,
+  .story-result .story-result-source {
+    min-block-size: 44px;
+  }
 }
 
 @media (max-width: 48rem) {
@@ -3780,12 +3794,16 @@ dialog.flow-review[open]::backdrop {
   }
 
   .flow-ribbon-dir {
-    min-width: 30px;
     padding-inline: .45rem;
   }
 
+  .flow-top-bar :is(.flow-ribbon-dir, .flow-ribbon-more) {
+    justify-content: center;
+    min-inline-size: 44px;
+  }
+
   .flow-ribbon-dir-spacer {
-    width: 30px;
+    width: 44px;
   }
 
   .flow-top-bar:has(.flow-ribbon-resume) {
@@ -3793,7 +3811,7 @@ dialog.flow-review[open]::backdrop {
   }
 
   .flow-top-bar:has(.flow-ribbon-resume) + .flow-viewport {
-    --scene-ribbon-space: 4.75rem;
+    --scene-ribbon-space: 6rem;
   }
 
   .flow-ribbon:has(.flow-ribbon-resume) {
@@ -3809,14 +3827,14 @@ dialog.flow-review[open]::backdrop {
     max-width: 100%;
   }
 
-  .scene-stage {
-    padding-top: clamp(10.5rem, 30dvh, 16rem);
+  .scene-stage:not(.scene-stage--closed) {
+    padding-top: clamp(9rem, 26dvh, 15rem);
   }
 
-  .scene-stage--illustrated {
-    --scene-art-height: clamp(16rem, 53dvh, 30rem);
-    --scene-caption-top: max(3.25rem, calc(env(safe-area-inset-top, 0px) + var(--scene-ribbon-space, 2.75rem)));
-    padding-top: clamp(11.5rem, 34dvh, 17.5rem);
+  .scene-stage--illustrated:not(.scene-stage--closed) {
+    --scene-art-height: clamp(15rem, 43dvh, 25rem);
+    --scene-caption-top: max(3.65rem, calc(env(safe-area-inset-top, 0px) + var(--scene-ribbon-space, 3.15rem)));
+    padding-top: clamp(10rem, 29dvh, 16rem);
   }
 
   .story-copy {
@@ -3830,6 +3848,41 @@ dialog.flow-review[open]::backdrop {
   .story-options {
     gap: .48rem;
     margin-block: .75rem .5rem;
+  }
+
+  .story-narration + .story-options {
+    margin-block-start: .85rem;
+  }
+
+  .story-prose {
+    font-size: 1rem;
+    line-height: 1.68;
+  }
+
+  .story-result {
+    padding: .65rem .8rem;
+  }
+
+  .story-result .story-result-source {
+    min-block-size: 44px;
+  }
+
+  .scene-stage :is(.option-card--choice, .option-card--track, .story-next) {
+    min-block-size: 48px;
+    padding: .68rem .85rem;
+    text-align: start;
+  }
+
+  .scene-stage :is(.story-next, [data-part="continuation"]) {
+    width: 100%;
+  }
+
+  .scene-stage .story-next {
+    justify-content: space-between;
+  }
+
+  .story-next svg {
+    flex-shrink: 0;
   }
 
   .option-card {

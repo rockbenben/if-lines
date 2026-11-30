@@ -8,6 +8,7 @@ import {
   Ellipsis,
   GitBranch,
   GitCompareArrows,
+  History,
   Library,
   MapPin,
   Moon,
@@ -34,7 +35,7 @@ import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
-import { actionLabel, afterEndScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
+import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
@@ -282,10 +283,25 @@ function stepHandoff(step: Step, pick = step.pick) {
   return handoffPerson(step.id, pick, step.following ?? samePersonBridge.value?.who ?? scenes[step.id].who);
 }
 
+const visitedChoiceKeys = computed(() => {
+  const keys = new Set<string>();
+  for (const visit of state.visits) {
+    if (!visit.chosen) continue;
+    const { step } = canvasVisitScene(visit);
+    if (step) keys.add(`${step.id}:${step.pick}`);
+  }
+  return keys;
+});
+
 const choices = computed(() => {
   const { id, picks } = route.value;
   if (!id || state.closed) return [];
-  return picks.map(pick => ({ pick, label: actionLabel(id, pick), detail: choiceDetail(id, pick) }));
+  return picks.map(pick => ({
+    pick,
+    label: actionLabel(id, pick),
+    detail: choiceDetail(id, pick),
+    revisit: visitedChoiceKeys.value.has(`${id}:${pick}`),
+  }));
 });
 
 const openingParagraphs = computed(() => context.value ? context.value.trim().split(/\n+/) : []);
@@ -1122,13 +1138,16 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 <button v-if="choices.length === 1" class="btn story-next" type="button" @click="choose(choices[0].pick)">
                   <span>
                     {{ choices[0].label }}
+                    <span v-if="choices[0].revisit" class="option-visited" role="img" aria-label="已走过" title="已走过">
+                      <History :size="13" aria-hidden="true" />
+                    </span>
                     <span v-if="choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
                   </span>
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
                 <template v-else>
                   <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
-                    :detail="choice.detail" :shortcut="index + 1" @click="choose(choice.pick)" />
+                    :detail="choice.detail" :shortcut="index + 1" :revisit="choice.revisit" @click="choose(choice.pick)" />
                 </template>
               </div>
               <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
