@@ -171,6 +171,56 @@ onUnmounted(() => observer?.disconnect());
   object-position: var(--scene-focal, center);
 }
 
+@media (max-width: 40rem) {
+  .directory-story-card--compact {
+    grid-template-columns: clamp(5.5rem, 27vw, 9rem) minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    min-height: 5.75rem;
+    padding: 0;
+    background: #172521;
+  }
+
+  .directory-story-card--compact::after {
+    display: none;
+  }
+
+  .directory-story-card--compact .directory-card-art {
+    position: relative;
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: stretch;
+    background: radial-gradient(ellipse at 75% 0%, #435e52, #172521 72%);
+  }
+
+  .directory-story-card--compact .directory-card-badge {
+    position: static;
+    grid-area: 1 / 2;
+    justify-self: start;
+    margin: .55rem .65rem 0;
+    background: transparent;
+  }
+
+  .directory-story-card--compact .directory-card-copy {
+    grid-area: 2 / 2;
+    padding: .65rem .65rem .75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .directory-story-card--compact .directory-card-copy strong {
+    font-size: 1rem;
+    text-shadow: none;
+  }
+
+  .directory-story-card--compact .directory-card-arrow {
+    position: static;
+    grid-area: 1 / 3 / 3 / 4;
+    margin-inline-end: .6rem;
+    width: 1.5rem;
+    border: 0;
+    background: transparent;
+  }
+}
+
 @media (min-width: 22.5rem) and (max-width: 40rem) {
   .directory-story-card--cover:not(:only-child) {
     min-height: 0;

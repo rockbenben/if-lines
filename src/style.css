@@ -430,6 +430,10 @@ body:has(#commute-if.is-playing) {
   display: none;
 }
 
+#commute-if .masthead-search {
+  display: none;
+}
+
 #commute-if .masthead-resume span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -876,7 +880,7 @@ body:has(#commute-if.is-directory) {
 @media (max-width: 40rem) {
   #commute-if.is-directory .masthead {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(2, auto);
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
     gap: .35rem .45rem;
     padding-block-end: .55rem;
     margin-block-end: .65rem;
@@ -887,11 +891,16 @@ body:has(#commute-if.is-directory) {
   }
 
   #commute-if.is-directory .masthead-records {
-    grid-area: 1 / 2;
+    grid-area: 1 / 3;
   }
 
   #commute-if.is-directory .masthead-theme {
-    grid-area: 1 / 3;
+    grid-area: 1 / 4;
+  }
+
+  #commute-if.is-directory .masthead-search {
+    display: inline-flex;
+    grid-area: 1 / 2;
   }
 
   #commute-if.is-directory .masthead .btn-icon {
@@ -917,7 +926,8 @@ body:has(#commute-if.is-directory) {
   }
 
   #commute-if.is-directory .masthead [data-action="return-to-story"] {
-    grid-area: 2 / 2 / 3 / 4;
+    grid-area: 2 / 2 / 3 / 5;
+    justify-self: end;
     padding-inline: .7rem;
     font-size: .86rem;
     white-space: nowrap;
@@ -1012,10 +1022,6 @@ body:has(#commute-if.is-directory) {
   .directory-library-heading {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-  }
-
-  .directory-filters {
-    scroll-padding-inline: .5rem;
   }
 
   .directory-filters .filter-pill {
@@ -3889,36 +3895,56 @@ dialog.flow-review[open]::backdrop {
   .flow-ribbon-toggle,
   .flow-map-btn,
   .flow-node-review,
-  .flow-map-resume-link {
-    min-block-size: 40px;
-  }
-
-  .flow-ribbon-node {
-    min-block-size: 36px;
-  }
-
-  .flow-top-bar .flow-ribbon-toggle,
-  .story-result .story-result-source {
+  .flow-map-resume-link,
+  .flow-ribbon-node,
+  .flow-map-scene-link,
+  .stage-drawer-dir,
+  .stage-drawer-header-actions .btn-icon,
+  .search-field .btn-icon,
+  .tool-section > summary,
+  .flow-review-option > summary {
     min-block-size: 44px;
+  }
+
+  .search-field .btn-icon,
+  .stage-drawer-header-actions .btn-icon,
+  .flow-map-btn[aria-label],
+  .flow-map-more-btn {
+    min-inline-size: 44px;
+  }
+
+  .source-link {
+    min-block-size: 44px;
+    overflow-wrap: anywhere;
+  }
+
+  .source-link svg {
+    flex-shrink: 0;
+  }
+
+  .source-entry {
+    display: grid;
+    justify-items: start;
   }
 }
 
 @media (max-width: 48rem) {
   .directory-filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: .15rem;
-  }
-
-  .directory-filters::-webkit-scrollbar {
-    display: none;
+    gap: .15rem .25rem;
+    padding: .3rem;
+    background: var(--surface);
+    backdrop-filter: none;
   }
 }
 
 @media (max-width: 40rem) {
   body {
-    padding: 0 .75rem;
+    padding-inline: max(.75rem, env(safe-area-inset-left, 0px)) max(.75rem, env(safe-area-inset-right, 0px));
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+  }
+
+  #commute-if:not(.is-playing) {
+    padding-block-start: max(.5rem, env(safe-area-inset-top, 0px));
   }
 
   #commute-if .masthead {
@@ -3946,8 +3972,44 @@ dialog.flow-review[open]::backdrop {
     justify-content: flex-end;
   }
 
+  .track-picker {
+    gap: .8rem;
+  }
+
+  .track-picker-hero {
+    min-height: clamp(10rem, 26svh, 15rem);
+    padding: .85rem;
+  }
+
+  .track-picker-top .btn-link {
+    min-block-size: 44px;
+  }
+
+  .track-options {
+    gap: .55rem;
+  }
+
   .flow-top-bar {
     padding: max(.5rem, env(safe-area-inset-top, 0px)) max(.65rem, env(safe-area-inset-right, 0px)) .5rem max(.65rem, env(safe-area-inset-left, 0px));
+  }
+
+  .flow-workspace:not(.flow-workspace--map) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow-workspace:not(.flow-workspace--map) > :is(.flow-top-bar, .flow-viewport) {
+    grid-area: 1 / 1;
+  }
+
+  .flow-workspace:not(.flow-workspace--map) .flow-top-bar {
+    position: sticky;
+    align-self: start;
+    background: linear-gradient(#071110f5, #071110cf 72%, #07111000);
+  }
+
+  .story-copy :is(button, a) {
+    scroll-margin-block-start: calc(7rem + env(safe-area-inset-top, 0px));
   }
 
   .flow-ribbon-dir span {
@@ -4055,6 +4117,126 @@ dialog.flow-review[open]::backdrop {
     border-inline-start: 0;
   }
 
+  .stage-drawer-header,
+  .stage-drawer-body {
+    padding-inline-start: max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  .stage-drawer-header {
+    gap: .45rem;
+  }
+
+  dialog.flow-review {
+    width: min(100% - 1rem, 35rem);
+    max-height: min(86dvh, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem);
+    padding: 0 .85rem 1rem;
+  }
+
+  .flow-review-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    align-items: center;
+    margin-inline: -.85rem;
+    padding: .55rem .85rem;
+    border-block-end: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .flow-review-option > summary {
+    align-items: center;
+  }
+
+  .flow-review-actions > .btn {
+    flex: 1 1 8rem;
+  }
+}
+
+@media (max-height: 38rem) and (pointer: coarse) {
+  .flow-map-dock {
+    max-block-size: 48dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    pointer-events: auto;
+  }
+
+  .flow-map-primary-bar {
+    position: sticky;
+    inset-block-end: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) and (pointer: coarse) {
+  body:not(:has(#commute-if.is-playing)) {
+    padding-inline: max(.75rem, env(safe-area-inset-left, 0px)) max(.75rem, env(safe-area-inset-right, 0px));
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+  }
+
+  #commute-if:not(.is-playing) {
+    padding-block-start: max(.5rem, env(safe-area-inset-top, 0px));
+  }
+
+  #commute-if.is-directory .masthead-search {
+    display: inline-flex;
+  }
+
+  .directory-hero {
+    min-height: 0;
+    padding: .8rem 1rem .25rem;
+  }
+
+  .directory-shot {
+    height: 100%;
+  }
+
+  .directory-shot::after {
+    inset: 0;
+    background: linear-gradient(90deg, var(--portal-shadow), transparent);
+  }
+
+  .directory-light {
+    background: linear-gradient(0deg, var(--portal-shadow), color-mix(in srgb, var(--portal-shadow) 35%, transparent));
+  }
+
+  .directory-hero-content {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: .75rem;
+  }
+
+  #commute-if .directory-intro-kicker {
+    display: none;
+  }
+
+  #commute-if #directory-title {
+    margin-block-end: .55rem;
+    font-size: clamp(1.45rem, 3.8vw, 2rem);
+  }
+
+  #directory-title span {
+    display: inline;
+    font-size: inherit;
+  }
+
+  #commute-if .directory-preview p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .directory-hero-actions,
+  .directory-hero-footer {
+    margin-block-start: .55rem;
+  }
+
+  .directory-hero-footer {
+    padding-block-start: 0;
+  }
+
+  .directory-hero-footer button {
+    min-block-size: 44px;
+  }
 }
 
 @media (forced-colors: active) {

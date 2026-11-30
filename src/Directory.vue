@@ -7,7 +7,11 @@ import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entryById, exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
 const props = defineProps<{ active: boolean }>();
-const emit = defineEmits<{ pack: [id: string]; scene: [id: string]; opening: [pack: string, scene: string] }>();
+const emit = defineEmits<{
+  pack: [id: string, trigger: HTMLElement];
+  scene: [id: string, trigger: HTMLElement];
+  opening: [pack: string, scene: string, trigger: HTMLElement];
+}>();
 
 const searchText = ref('');
 const selectedPackStage = ref('');
@@ -145,8 +149,19 @@ const packGroups = computed(() => {
 
 function browseLibrary() {
   library.value?.scrollIntoView({ block: 'start' });
+  focusLibrary();
+}
+
+function focusLibrary() {
   library.value?.focus({ preventScroll: true });
 }
+
+function focusSearch() {
+  browseLibrary();
+  input.value?.focus();
+}
+
+defineExpose({ focusLibrary, focusSearch });
 
 function clearSearch() {
   searchText.value = '';
@@ -161,14 +176,14 @@ function searchKeydown(event: KeyboardEvent) {
 }
 
 function submitSearch() {
-  if (!query.value) return;
+  if (!query.value || !input.value) return;
   const exact = exactEntries(query.value);
   if (exact.length === 1) {
-    emit('scene', exact[0].id);
+    emit('scene', exact[0].id, input.value);
   } else if (matches.value.length + matchingPacks.value.length === 1) {
     const [entry] = matches.value;
-    if (entry) emit('scene', entry.id);
-    else emit('pack', matchingPacks.value[0]);
+    if (entry) emit('scene', entry.id, input.value);
+    else emit('pack', matchingPacks.value[0], input.value);
   }
 }
 
@@ -203,11 +218,11 @@ function packDetail(id: string) {
           <div class="directory-hero-actions">
             <button class="btn directory-enter" type="button" data-action="enter-featured"
               @pointerenter="pointerInside = $event.pointerType === 'mouse'" @pointerleave="pointerInside = false"
-              @click="emit('opening', preview.pack, preview.id)">
+              @click="emit('opening', preview.pack, preview.id, $event.currentTarget as HTMLElement)">
               走进这一幕 <ArrowRight :size="18" aria-hidden="true" />
             </button>
             <button class="btn directory-random" type="button" data-action="random"
-              @click="emit('pack', packIds[Math.floor(Math.random() * packIds.length)])">
+              @click="emit('pack', packIds[Math.floor(Math.random() * packIds.length)], $event.currentTarget as HTMLElement)">
               <Shuffle :size="16" aria-hidden="true" /> 随机走一段
             </button>
           </div>
@@ -279,7 +294,7 @@ function packDetail(id: string) {
         <div v-if="group.ids.length" class="pack-list">
           <DirectoryCard v-for="id in group.ids" :key="id" :data-pack="id"
             :scene-id="packCoverScenes[id] ?? experiencePacks[id].tracks[0][0]" :label="experiencePacks[id].title" :detail="packDetail(id)" pack-cover
-            @click="emit('pack', id)" />
+            @click="emit('pack', id, $event.currentTarget as HTMLElement)" />
         </div>
       </section>
     </nav>
@@ -287,8 +302,9 @@ function packDetail(id: string) {
       <h3 class="directory-result-title">相关情境</h3>
       <ul data-part="search-results">
         <li v-for="entry in matches" :key="entry.id">
-          <DirectoryCard :data-entry="entry.id" :scene-id="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
-            :detail="entry.condition ?? entry.stage" @click="emit('scene', entry.id)" />
+          <DirectoryCard class="directory-story-card--compact" :data-entry="entry.id" :scene-id="entry.id"
+            :label="scenes[entry.id].play?.title ?? scenes[entry.id].title" :detail="entry.condition ?? entry.stage"
+            @click="emit('scene', entry.id, $event.currentTarget as HTMLElement)" />
         </li>
       </ul>
     </nav>

@@ -79,6 +79,7 @@ jobs:
             TrialTests.test_finished_experience_pack_stays_together_and_downloads_offline \
             TrialTests.test_three_routes_resume_independently_after_direct_changes \
             TrialTests.test_full_host_restores_main_and_comparison \
+            TrialTests.test_touch_directory_restores_its_position_and_keeps_story_controls_reachable \
             TrialTests.test_flow_canvas_and_map_have_no_horizontal_overflow_on_narrow_mobile \
             TrialTests.test_flow_canvas_accent_traces_the_active_edge
       - name: Upload verified static site

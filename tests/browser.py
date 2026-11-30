@@ -300,6 +300,52 @@ class TrialTests(unittest.TestCase):
         expect(recommendations).to_have_count(3)
         expect(recommendations.last).to_be_visible()
 
+    def test_touch_directory_restores_its_position_and_keeps_story_controls_reachable(self):
+        page = self.browser.new_page(
+            viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True, reduced_motion="reduce"
+        )
+        self.addCleanup(page.close)
+        page.on("pageerror", lambda error: self.errors.append(str(error)))
+        page.goto(PAGE)
+
+        search_button = page.get_by_role("button", name="搜索经历", exact=True)
+        expect(search_button).to_be_in_viewport()
+        search_button.tap()
+        search = page.get_by_role("searchbox")
+        expect(search).to_be_focused()
+        expect(search).to_be_in_viewport()
+        search.fill("转专业")
+        expect(page.get_by_role("navigation", name="单个抉择")).to_be_visible()
+        clear = page.get_by_role("button", name="清除搜索")
+        self.assertGreaterEqual(clear.bounding_box()["width"], 44)
+        clear.tap()
+        expect(search).to_have_value("")
+
+        pack = page.locator('[data-pack="college"]')
+        pack.scroll_into_view_if_needed()
+        offset = pack.bounding_box()["y"]
+        pack.tap()
+        expect(page.locator(".track-picker-hero")).to_be_in_viewport()
+        page.get_by_role("button", name="返回经验目录").tap()
+        expect(pack).to_be_focused()
+        self.assertAlmostEqual(pack.bounding_box()["y"], offset, delta=2)
+
+        page.locator('[data-pack="campus"]').tap()
+        choice = page.locator(".story-options").get_by_role("button").first
+        choice.tap()
+        page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        self.assertGreater(page.evaluate("window.scrollY"), 0)
+        menu = page.get_by_role("button", name="更多操作", exact=True)
+        expect(menu).to_be_in_viewport()
+        menu.tap()
+        expect(page.get_by_role("dialog", name="回看与设置")).to_be_visible()
+        page.get_by_role("button", name="关闭菜单").tap()
+        page.locator('[data-action="step-evidence"]').tap()
+        source = page.locator('[data-part="step-links"]').get_by_role("link").first
+        expect(source).to_be_visible()
+        self.assertGreaterEqual(source.bounding_box()["height"], 44)
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()
         delayed_image = self.scene_images["majorTalk"].name

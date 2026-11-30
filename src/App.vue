@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Route,
   ScrollText,
+  Search,
   Sun,
   Undo2,
   X,
@@ -62,6 +63,8 @@ watch(trackPackId, () => { hoveredTrackId.value = null; });
 const trackHeroSceneId = computed(() => hoveredTrackId.value ?? trackPack.value?.tracks[0]?.[0] ?? '');
 const home = computed(() => browsingDirectory.value || (!trackPack.value && !inStory.value));
 const playing = computed(() => !home.value && !trackPack.value && inStory.value);
+const directory = ref<InstanceType<typeof Directory>>();
+let directoryPosition: { scroll: number; offset: number; trigger: HTMLElement } | undefined;
 const last = computed(() => route.value.steps.at(-1));
 const atEnd = computed(() => inStory.value && !route.value.id);
 const finishedJourney = computed(() => state.closed && atEnd.value);
@@ -647,7 +650,22 @@ function followSuggestedScene(packId: string | null, sceneId: string, pick?: num
   if (atEnd.value) startRoute(packId, sceneId, pick, true);
 }
 
-function openPack(id: string) {
+function rememberDirectory(trigger: HTMLElement) {
+  directoryPosition = { scroll: window.scrollY, offset: trigger.getBoundingClientRect().top, trigger };
+}
+
+function openDirectoryScene(id: string, trigger: HTMLElement) {
+  rememberDirectory(trigger);
+  startRoute(null, id);
+}
+
+function openDirectoryOpening(packId: string, sceneId: string, trigger: HTMLElement) {
+  rememberDirectory(trigger);
+  startRoute(packId, sceneId);
+}
+
+function openPack(id: string, trigger?: HTMLElement) {
+  if (trigger) rememberDirectory(trigger);
   const { tracks } = experiencePacks[id];
   if (tracks.length === 1) {
     startRoute(id, tracks[0][0]);
@@ -659,7 +677,10 @@ function openPack(id: string) {
   clearFlowMotion();
   previewPackId.value = id;
   journalOpen.value = false;
-  void nextTick(() => heading.value?.focus());
+  void nextTick(() => {
+    heading.value?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
 }
 
 function browseDirectory(open: boolean) {
@@ -678,7 +699,18 @@ function browseDirectory(open: boolean) {
     endingOpen.value = state.closed;
     stageDrawerOpen.value = state.closed;
   }
-  void nextTick(() => heading.value?.focus());
+  void nextTick(() => {
+    if (open && directoryPosition) {
+      const { scroll, offset, trigger } = directoryPosition;
+      if (trigger instanceof HTMLInputElement) directory.value?.focusLibrary();
+      else (trigger.isConnected ? trigger : heading.value)?.focus({ preventScroll: true });
+      window.scrollTo(0, trigger.isConnected ? window.scrollY + trigger.getBoundingClientRect().top - offset : scroll);
+      directoryPosition = undefined;
+      return;
+    }
+    heading.value?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
 }
 
 function choose(pick: number) {
@@ -990,6 +1022,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
+        <button v-if="home" class="btn-icon masthead-search" type="button" aria-label="搜索经历"
+          @click="directory?.focusSearch()">
+          <Search :size="19" aria-hidden="true" />
+        </button>
         <button v-if="records.length" class="btn-icon masthead-records" type="button" data-action="records"
           :aria-label="'手记（' + records.length + ' 条记录）'" :title="'手记（' + records.length + ' 条记录）'"
           :aria-expanded="recordsDrawerOpen" :aria-controls="recordsDrawerOpen ? 'records-drawer' : undefined"
@@ -1014,7 +1050,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
     </header>
 
-    <Directory :active="home" :hidden="!home" @pack="openPack" @scene="startRoute(null, $event)" @opening="startRoute">
+    <Directory ref="directory" :active="home" :hidden="!home" @pack="openPack" @scene="openDirectoryScene"
+      @opening="openDirectoryOpening">
       <template #heading>
         <h2 id="directory-title" ref="heading" data-part="question" tabindex="-1">走进别人的<span>生活</span></h2>
       </template>
@@ -1042,9 +1079,12 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         </div>
       </header>
       <div class="options track-options" data-part="options" role="group" aria-label="从哪一幕开始">
-        <DirectoryCard v-for="[id, label, detail] in trackPack.tracks" :key="id" :scene-id="id" :label="label"
+        <DirectoryCard v-for="[id, label, detail] in trackPack.tracks" :key="id" class="directory-story-card--compact"
+          :scene-id="id" :label="label"
           :detail="detail" :badge="trackStages.length > 1 ? entryById.get(id)?.stage : undefined"
-          @mouseenter="hoveredTrackId = id" @focus="hoveredTrackId = id" @click="startRoute(trackPackId, id)" />
+          @pointerenter="$event.pointerType === 'mouse' && (hoveredTrackId = id)"
+          @focus="($event.currentTarget as HTMLElement).matches(':focus-visible') && (hoveredTrackId = id)"
+          @click="startRoute(trackPackId, id)" />
       </div>
     </section>
 
