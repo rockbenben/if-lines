@@ -370,6 +370,28 @@ class TrialTests(unittest.TestCase):
         journal.get_by_text("当时的处境和出处", exact=True).click()
         expect(journal.get_by_role("link").first).to_be_visible()
 
+    def test_return_to_ending_keeps_keyboard_focus_without_outlining_title(self):
+        self.page.goto(PAGE)
+        self.open_entry("大学与深造", "campusParcelOfficeClosed")
+        self.choose(0)
+        heading = self.part("question")
+        expect(heading).to_have_text("报到后的第一晚")
+        self.action("entries").click()
+        resume = self.action("return-to-story")
+        resume.focus()
+        self.page.keyboard.press("Tab")
+        self.page.keyboard.press("Shift+Tab")
+        expect(resume).to_be_focused()
+        expect(resume).to_have_css("outline-style", "solid")
+        self.page.keyboard.press("Enter")
+        expect(heading).to_have_text("报到后的第一晚")
+        expect(heading).to_be_focused()
+        expect(heading).to_have_css("outline-style", "none")
+        self.page.keyboard.press("Tab")
+        source = self.action("step-evidence")
+        expect(source).to_be_focused()
+        expect(source).to_have_css("outline-style", "solid")
+
     def test_preview_and_start_another_pack_preserves_journal(self):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()

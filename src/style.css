@@ -1398,6 +1398,10 @@ details[open] > summary .drawer-chevron {
   text-shadow: 0 2px 14px rgba(4, 10, 10, 0.58);
 }
 
+#commute-if .scene-stage .story-title:focus {
+  outline: none;
+}
+
 #commute-if .scene-stage .story-title--caption {
   font-size: clamp(1.22rem, 1rem + 1vw, 1.66rem);
   color: #e2eeea;
