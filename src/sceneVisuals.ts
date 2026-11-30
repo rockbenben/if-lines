@@ -16,11 +16,6 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'firstCampusTrip',
     alt: '家人和新生在门口看手机，旁边放着准备带走的行李。',
     focalPoint: 'center 22%',
-    cover: {
-      file: 'firstCampusTrip-cover',
-      alt: '俯拍深蓝色地砖上的橙色行李箱，阳光从门口斜照进来。',
-      focalPoint: '60% 12%',
-    },
   },
   campusRideFromStation: {
     file: 'campusRideFromStation',
@@ -756,6 +751,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'signPublisher',
     alt: '一名独立开发者坐在桌前查看待签文件，电脑放在一旁。',
     focalPoint: '47% 25%',
+    cover: {
+      file: 'signPublisher-cover',
+      alt: '显示器上亮着青色的像素游戏画面，键盘旁放着待签文件。',
+      focalPoint: 'center 40%',
+    },
   },
   releaseSeveredSteel: {
     file: 'releaseSeveredSteel',

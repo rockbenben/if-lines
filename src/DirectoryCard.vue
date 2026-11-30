@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { ArrowUpRight } from '@lucide/vue';
 import SceneImage from './SceneImage.vue';
 
-defineProps<{ sceneId: string; label: string; detail: string; badge?: string; directoryCover?: boolean }>();
+defineProps<{ sceneId: string; label: string; detail: string; badge?: string; packCover?: boolean }>();
 
 const card = ref<HTMLButtonElement>();
 const showArtwork = ref(false);
@@ -26,9 +26,9 @@ onUnmounted(() => observer?.disconnect());
 </script>
 
 <template>
-  <button ref="card" class="directory-story-card" :class="{ 'directory-story-card--cover': directoryCover }" type="button">
+  <button ref="card" class="directory-story-card" :class="{ 'directory-story-card--cover': packCover }" type="button">
     <span class="directory-card-art" aria-hidden="true">
-      <SceneImage v-if="showArtwork" :scene-id="sceneId" mode="thumb" :directory-cover="directoryCover" />
+      <SceneImage v-if="showArtwork" :scene-id="sceneId" mode="thumb" :pack-cover="packCover" />
     </span>
     <span v-if="badge" class="directory-card-badge">{{ badge }}</span>
     <span class="directory-card-copy">

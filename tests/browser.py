@@ -338,8 +338,7 @@ class TrialTests(unittest.TestCase):
         featured_scenes = self.part("directory-hero").locator("[data-preview]").evaluate_all(
             "buttons => buttons.map(button => button.dataset.preview)")
         self.assertEqual(len(featured_scenes), 3)
-        featured_images = {f"{base}scenes/{self.scene_images[scene].name}" for scene in featured_scenes[1:]}
-        featured_images.add(f"{base}scenes/{self.scene_images['firstCampusTrip-cover'].name}")
+        featured_images = {f"{base}scenes/{self.scene_images[scene].name}" for scene in featured_scenes}
         expect(self.part("packages").locator("[data-pack]").last.locator("img")).to_have_count(0)
         self.assertTrue(featured_images.issubset(images), images)
         expect(self.part("similar-experiences")).to_have_count(0)
@@ -1479,7 +1478,7 @@ class TrialTests(unittest.TestCase):
         expect(hero.get_by_role("heading", level=2)).to_have_text("走进别人的生活")
         expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles[second_draw[0]])
         cover = hero.locator(".directory-shot img")
-        expect(cover).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['firstCampusTrip-cover'].name}"))
+        expect(cover).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images[second_draw[0]].name}"))
         preview = thumbnails.nth(1)
         selected = second_draw[1]
         preview.focus()
@@ -1534,11 +1533,25 @@ class TrialTests(unittest.TestCase):
         expect(card.locator("img")).to_have_count(0)
         card.scroll_into_view_if_needed()
         image = card.locator("img")
-        expect(image).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['firstCampusTrip-cover'].name}"))
+        expect(image).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['firstCampusTrip'].name}"))
         self.page.wait_for_function("image => image.complete && image.naturalWidth > 0", arg=image.element_handle())
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         card.click()
         expect(self.part("question")).to_have_text(self.scene_titles["firstCampusTrip"])
+
+    def test_pack_cards_use_cover_artwork_without_changing_the_opening(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        for pack, artwork in (("pickup", "waitAtSchoolGate"), ("games", "signPublisher-cover")):
+            card = self.part("packages").locator(f'[data-pack="{pack}"]')
+            card.scroll_into_view_if_needed()
+            cover = card.locator("img")
+            expect(cover).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images[artwork].name}"))
+            cover.evaluate("image => image.decode()")
+        card.click()
+        self.part("options").get_by_role("button", name=re.compile("收到发行邀约，要不要签")).click()
+        self.expect_scene_image("signPublisher")
 
     def test_search_uses_one_focus_ring_for_each_control(self):
         self.page.goto(PAGE)

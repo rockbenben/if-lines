@@ -16,26 +16,21 @@ const library = ref<HTMLElement>();
 const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
-function opening(pack: string, id: string, color: string) {
-  return { pack, id, color, stage: entryById.get(id)!.stage };
+function sampleOpenings() {
+  let candidates = packIds.flatMap(pack => experiencePacks[pack].tracks.map(([id]) => ({
+    id, pack, stage: entryById.get(id)!.stage,
+  })));
+  const sample = [];
+  for (const color of ['amber', 'rose', 'jade']) {
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!picked) break;
+    sample.push({ ...picked, color });
+    candidates = candidates.filter(item => item.stage !== picked.stage && item.pack !== picked.pack);
+  }
+  return sample;
 }
 
-function draw<T>(items: T[]) {
-  return items[Math.floor(Math.random() * items.length)];
-}
-
-// Pair the overhead suitcase cover with an outdoor wide shot and an indoor scene.
-const outdoor = draw([
-  opening('pickup', 'waitAtSchoolGate', 'jade'),
-  opening('commute', 'rail', 'jade'),
-  opening('outing', 'mountain', 'jade'),
-]);
-const indoor = draw([
-  opening('holiday', 'holiday', 'rose'),
-  opening('learning', 'borrowPC', 'rose'),
-  opening('retirement', 'chooseSinging', 'rose'),
-].filter(frame => frame.stage !== outdoor.stage));
-const featured = [opening('campus', 'firstCampusTrip', 'blue'), outdoor, indoor];
+const featured = sampleOpenings();
 const rotationDelay = 6000;
 const featuredIndex = ref(0);
 const preview = computed(() => featured[featuredIndex.value]);
@@ -111,6 +106,14 @@ const packOpenings: Record<string, string> = {
   college: '重修和必修课撞在一起，想转系又有资格门槛。',
 };
 
+const packCoverScenes: Record<string, string> = {
+  pickup: 'waitAtSchoolGate',
+  access: 'commuteStudy',
+  college: 'coordinateClashingRetakes',
+  campusMoney: 'canteenJob',
+  creation: 'tryModel',
+};
+
 const packsByStage = entryGroups
   .map(([title]) => ({
     title,
@@ -171,7 +174,7 @@ function packDetail(id: string) {
       @focusin="trackHeroFocus" @focusout="trackHeroFocus">
       <div class="directory-shot">
         <Transition name="directory-shot">
-          <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" directory-cover />
+          <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" />
         </Transition>
       </div>
       <div class="directory-light" aria-hidden="true"></div>
@@ -201,7 +204,7 @@ function packDetail(id: string) {
         <div class="directory-filmstrip" role="group" aria-label="预览真实经历">
           <button v-for="(frame, index) in featured" :key="frame.id" class="directory-frame" type="button"
             :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="featuredIndex = index">
-            <SceneImage :scene-id="frame.id" mode="thumb" directory-cover eager aria-hidden="true" />
+            <SceneImage :scene-id="frame.id" mode="thumb" eager aria-hidden="true" />
             <span>{{ frame.stage }}</span>
             <i v-if="rotationRunning && featuredIndex === index" class="directory-frame-progress" aria-hidden="true"></i>
           </button>
@@ -264,7 +267,7 @@ function packDetail(id: string) {
         </header>
         <div v-if="group.ids.length" class="pack-list">
           <DirectoryCard v-for="id in group.ids" :key="id" :data-pack="id"
-            :scene-id="experiencePacks[id].tracks[0][0]" :label="experiencePacks[id].title" :detail="packDetail(id)" directory-cover
+            :scene-id="packCoverScenes[id] ?? experiencePacks[id].tracks[0][0]" :label="experiencePacks[id].title" :detail="packDetail(id)" pack-cover
             @click="emit('pack', id)" />
         </div>
       </section>
@@ -274,7 +277,7 @@ function packDetail(id: string) {
       <ul data-part="search-results">
         <li v-for="entry in matches" :key="entry.id">
           <DirectoryCard :data-entry="entry.id" :scene-id="entry.id" :label="scenes[entry.id].play?.title ?? scenes[entry.id].title"
-            :detail="entry.condition ?? entry.stage" directory-cover @click="emit('scene', entry.id)" />
+            :detail="entry.condition ?? entry.stage" @click="emit('scene', entry.id)" />
         </li>
       </ul>
     </nav>
