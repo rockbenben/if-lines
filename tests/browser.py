@@ -2246,10 +2246,27 @@ class TrialTests(unittest.TestCase):
                 flow_map = page.locator('[data-canvas="map"]')
                 canvas = flow_map.locator(".flow-map-viewport")
                 dock = flow_map.locator(".flow-map-dock")
-                trigger = flow_map.get_by_role("button", name="更多画布操作")
+                controls = flow_map.get_by_role("group", name="画布操作", exact=True)
+                trigger = controls.get_by_role("button", name="更多画布操作", exact=True)
+                overview = controls.get_by_role("button", name="全图", exact=True)
                 panel = flow_map.locator(".flow-map-more-panel")
                 expect(panel).to_be_hidden()
-                trigger.press("Enter")
+                current_route = controls.get_by_role("button", name="当前路线", exact=True)
+                current_route.focus()
+                expect(current_route).to_be_focused()
+                for button in (
+                    controls.get_by_role("button", name=re.compile(r"^经历记录 · \d+ 幕$")),
+                    controls.get_by_role("button", name=re.compile(r"^回播本路线 · \d+ 幕$")),
+                    overview,
+                    trigger,
+                ):
+                    page.keyboard.press("Tab")
+                    expect(button).to_be_focused()
+                page.keyboard.press("Shift+Tab")
+                expect(overview).to_be_focused()
+                page.keyboard.press("Tab")
+                expect(trigger).to_be_focused()
+                page.keyboard.press("Enter")
                 expect(trigger).to_have_attribute("aria-expanded", "true")
                 expect(panel).to_be_visible()
                 self.assertEqual(panel.evaluate("panel => panel.getAttribute('popover')"), "auto" if native else None)
@@ -2292,7 +2309,7 @@ class TrialTests(unittest.TestCase):
                 expect(flow_map).to_be_visible()
                 trigger.press("Enter")
                 expect(panel).to_be_visible()
-                flow_map.get_by_role("button", name="全图", exact=True).click()
+                overview.click()
                 expect(panel).to_be_hidden()
                 expect(flow_map).to_be_visible()
 

@@ -1602,7 +1602,7 @@ watch(
           <button v-if="retainedSection" type="button" class="flow-map-btn" @click="showHistory(true)">查看经历记录</button>
         </nav>
         <template v-else>
-          <div class="flow-map-hud flow-map-primary-bar" role="toolbar" aria-label="画布操作">
+          <div class="flow-map-hud flow-map-primary-bar" role="group" aria-label="画布操作">
             <template v-if="visits.length">
               <button type="button" class="flow-map-btn" :aria-pressed="!showingHistory" @click="showHistory(false)">当前路线</button>
               <button type="button" class="flow-map-btn" :aria-pressed="showingHistory" @click="showHistory(true)">经历记录 · {{ visits.length }} 幕</button>
