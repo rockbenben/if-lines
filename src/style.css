@@ -602,68 +602,6 @@ body:has(#commute-if.is-playing) {
   font-size: .92rem;
 }
 
-.drawer-card {
-  min-width: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  overflow: clip;
-}
-
-.drawer-card[open] {
-  border-color: var(--border-strong);
-}
-
-.drawer-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
-  width: 100%;
-  min-height: 44px;
-  padding: .5rem .9rem;
-  cursor: pointer;
-  list-style: none;
-  font-size: .94rem;
-  font-weight: 600;
-  color: var(--ink);
-  transition: background-color 140ms ease;
-}
-
-.drawer-summary::-webkit-details-marker {
-  display: none;
-}
-
-.drawer-summary:hover {
-  background: var(--surface-muted);
-}
-
-.drawer-title {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  min-width: 0;
-}
-
-.drawer-icon {
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.drawer-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  flex-shrink: 0;
-}
-
-.drawer-hint {
-  font-size: .8rem;
-  font-weight: 400;
-  color: var(--ink-muted);
-}
-
 .drawer-chevron {
   color: var(--ink-muted);
   transition: transform 160ms ease;
@@ -671,151 +609,6 @@ body:has(#commute-if.is-playing) {
 
 details[open] > summary .drawer-chevron {
   transform: rotate(180deg);
-}
-
-.drawer-body {
-  min-width: 0;
-  padding: .25rem 1rem 1rem;
-  border-top: 1px solid var(--border);
-}
-
-/* Similar experiences */
-.similar-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .55rem;
-  margin-block: .65rem .85rem;
-}
-
-.similar-form label {
-  font-weight: 650;
-  font-size: .95rem;
-}
-
-.similar-form p {
-  margin: 0;
-  font-size: .9rem;
-}
-
-.similar-form textarea {
-  width: 100%;
-  padding: .7rem .8rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  line-height: 1.6;
-  resize: vertical;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-
-.similar-form textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.similar-form textarea:user-invalid {
-  border-color: var(--amber);
-}
-
-.similar-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .35rem .75rem;
-}
-
-.similar-meta-row p {
-  font-size: .83rem;
-}
-
-.char-count {
-  font-size: .78rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.similar-form button:disabled {
-  cursor: wait;
-  opacity: .72;
-}
-
-.similar-status {
-  margin: .35rem 0 .65rem;
-  font-size: .92rem;
-  font-weight: 500;
-}
-
-.similar-disclaimer {
-  margin: 0 0 .65rem;
-  font-size: .86rem;
-}
-
-.similar-results {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .75rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.similar-card {
-  padding: .95rem 1rem;
-  border: 1px solid var(--border);
-  border-inline-start: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-}
-
-.similar-card h3 {
-  margin: 0 0 .6rem;
-  font-size: 1rem;
-}
-
-.similar-card dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: .45rem .9rem;
-  margin: 0 0 .7rem;
-  font-size: .92rem;
-}
-
-.similar-card dt {
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-.similar-card dd {
-  margin: 0;
-}
-
-.similar-source {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .35rem .75rem;
-  margin: 0;
-  padding-top: .55rem;
-  border-top: 1px solid var(--border);
-  font-size: .88rem;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation-duration: 4s;
-  }
 }
 
 /* Directory controls & view switch */
@@ -1538,6 +1331,38 @@ details[open] > summary .drawer-chevron {
   backdrop-filter: blur(16px);
   border: 1px solid rgba(154, 224, 214, 0.2);
   border-radius: .85rem;
+}
+
+.story-guided-continuation {
+  margin-block-start: clamp(1rem, 3vh, 1.6rem);
+}
+
+.story-companion {
+  display: flex;
+  align-items: center;
+  gap: clamp(.65rem, 2vw, 1rem);
+  max-width: 36rem;
+  margin-block-end: .9rem;
+  padding-inline-start: .65rem;
+  border-inline-start: 1px solid #d7bf98;
+  font-size: .96rem;
+  line-height: 1.6;
+  text-shadow: 0 1px 8px #0a1010;
+}
+
+.story-companion img {
+  flex: none;
+}
+
+.story-companion p {
+  margin: 0;
+}
+
+.story-companion .story-companion-name {
+  margin-block-end: .15rem;
+  color: #f4d9ae;
+  font-size: .82rem;
+  font-weight: 650;
 }
 
 #commute-if .story-continuation-relation {
@@ -3284,18 +3109,18 @@ dialog.flow-review[open]::backdrop {
   text-wrap: pretty;
 }
 
-:is(.drawer-card, .flow-review-option)::details-content {
+.flow-review-option::details-content {
   interpolate-size: allow-keywords;
   overflow: clip;
   contain: layout;
 }
 
-:is(.drawer-card, .flow-review-option):not([open])::details-content {
+.flow-review-option:not([open])::details-content {
   block-size: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.drawer-card, .flow-review-option)::details-content {
+  .flow-review-option::details-content {
     transition-property: block-size, content-visibility, display;
     transition-duration: 240ms;
     transition-timing-function: ease;
@@ -3472,10 +3297,6 @@ dialog.flow-review[open]::backdrop {
     justify-content: flex-end;
   }
 
-  .drawer-hint {
-    display: none;
-  }
-
   .flow-top-bar {
     padding: max(.5rem, env(safe-area-inset-top, 0px)) max(.65rem, env(safe-area-inset-right, 0px)) .5rem max(.65rem, env(safe-area-inset-left, 0px));
   }
@@ -3540,23 +3361,10 @@ dialog.flow-review[open]::backdrop {
     border-inline-start: 0;
   }
 
-  .similar-card dl {
-    grid-template-columns: 1fr;
-    gap: .2rem;
-  }
-
-  .similar-card dt {
-    margin-top: .35rem;
-  }
-
-  .similar-card dt:first-child {
-    margin-top: 0;
-  }
 }
 
 @media (forced-colors: active) {
-  .search-field:has(input:focus),
-  .similar-form textarea:focus {
+  .search-field:has(input:focus) {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
@@ -3567,6 +3375,10 @@ dialog.flow-review[open]::backdrop {
   .scene-stage .option-card--track,
   .story-continuation {
     background: Canvas;
+    color: CanvasText;
+  }
+
+  .story-companion .story-companion-name {
     color: CanvasText;
   }
 

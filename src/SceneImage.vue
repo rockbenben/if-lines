@@ -14,16 +14,17 @@ const props = withDefaults(defineProps<{
   sceneId: string;
   mode?: 'stage' | 'thumb';
   accented?: boolean;
+  ending?: boolean;
 }>(), {
   mode: 'stage',
 });
 
-const artwork = computed(() => getSceneArtwork(props.sceneId));
+const artwork = computed(() => getSceneArtwork(props.sceneId, props.ending));
 const imageUrl = computed(() => artwork.value && imageUrls[`./assets/scenes/${artwork.value.file}.webp`]);
 const failed = ref(false);
 const loaded = ref(false);
 
-watch(() => props.sceneId, () => {
+watch(imageUrl, () => {
   failed.value = false;
   loaded.value = false;
 });

@@ -59,6 +59,12 @@ class TrialTests(unittest.TestCase):
     def choose(self, index):
         self.part("options").get_by_role("button").nth(index).click()
 
+    def finish_story_reveal(self):
+        for label in ("显示全部", "直接看选项"):
+            self.page.get_by_role("button", name=label, exact=True).evaluate_all(
+                "(buttons) => buttons[0]?.click()"
+            )
+
     def review_canvas_node(self, node):
         node.locator("..").locator(".flow-node-review").click()
 
@@ -174,6 +180,40 @@ class TrialTests(unittest.TestCase):
         self.part("comparison").locator("summary").click()
         self.action("switch-route").click()
         expect(self.part("feedback-text")).to_contain_text("室友就在出站口等你")
+
+    def test_starting_another_route_keeps_first_unfinished_progress_after_reload(self):
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.choose(0)
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+
+        self.action("entries").click()
+        self.open_entry("大学与深造", "collegeTime")
+        expect(self.part("question")).to_have_text("没课的时候，你想做什么？")
+        self.page.reload()
+        expect(self.part("question")).to_have_text("没课的时候，你想做什么？")
+
+        self.page.get_by_role("button", name="继续 · 出了站，怎么去学校？").click()
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+        expect(self.part("feedback-text")).to_contain_text("爸爸最终只送你到市区的高铁站")
+        self.choose(0)
+        expect(self.part("question")).to_have_text("到学校了")
+
+    def test_numeric_shortcut_works_after_closing_the_stage_menu(self):
+        self.page.goto(PAGE)
+        self.page.locator('[data-pack="campus"]').click()
+        self.page.get_by_role("button", name="直接看选项").click()
+
+        menu = self.action("stage-menu")
+        menu.click()
+        expect(self.part("stage-drawer")).to_be_visible()
+        self.page.keyboard.press("1")
+        expect(self.part("question")).to_have_text("家里想送你到学校")
+        self.page.keyboard.press("Escape")
+        expect(menu).to_be_focused()
+        self.page.keyboard.press("1")
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
 
     def test_new_outcomes_reveal_in_segments_and_can_be_skipped(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -407,6 +447,7 @@ class TrialTests(unittest.TestCase):
 
     def play_mobile_campus_route(self, port, release_image):
         self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.emulate_media(reduced_motion="reduce")
         images = []
         self.page.on("request", lambda request: images.append(request.url) if request.resource_type == "image" else None)
         missing_image = self.scene_images["campusRideFromStation"].name
@@ -1048,14 +1089,34 @@ class TrialTests(unittest.TestCase):
         expect(self.part("context")).to_contain_text("这一次家里让你自己填志愿")
 
     def test_second_and_third_continuations_keep_the_later_campus_jobs_story(self):
+        self.page.set_viewport_size({"width": 320, "height": 720})
         self.page.emulate_media(reduced_motion="reduce")
+        self.page.context.set_offline(True)
         self.page.goto(PAGE)
         self.open_entry("大学与深造", "canteenJob")
         expect(self.part("context")).to_contain_text("钱大多花在伙食上")
-        for _ in range(3):
+        for _ in range(2):
             self.choose(0)
+        self.expect_scene_image("campusOrders")
+        self.choose(0)
+        self.expect_scene_image("campusOrders-ending")
+        companion = self.part("kanshan-companion")
+        expect(companion).to_contain_text("刘看山")
+        expect(self.part("continuation").get_by_role("button")).to_have_text("走到大三")
+        self.page.wait_for_function(
+            "img => img.complete && img.naturalWidth > 0", arg=companion.locator("img").element_handle())
+        self.page.reload()
+        self.expect_scene_image("campusOrders-ending")
+        expect(companion).to_be_visible()
+        self.action("kanshan-evidence").click()
+        evidence = self.part("step-evidence")
+        expect(evidence.locator("summary")).to_be_focused()
+        expect(evidence.get_by_role("link")).to_have_attribute("href", "https://www.zhihu.com/answer/2044430611742446713")
+        expect(evidence).to_contain_text("校园论坛列出")
         self.advance()
         expect(self.part("question")).to_contain_text("家里供不起再考一年")
+        self.expect_scene_image("prepareForGraduateExamOnOneTry")
+        expect(companion).to_have_count(0)
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
         self.page.reload()
         self.choose(0)
@@ -1216,29 +1277,36 @@ class TrialTests(unittest.TestCase):
         expect(linked).to_be_in_viewport(ratio=0.99)
 
     def test_canvas_reopens_a_recorded_scene_with_its_earlier_chapters(self):
+        def play(button):
+            # Use the skip controls so paced narration cannot delay the canvas setup.
+            self.finish_story_reveal()
+            button.click()
+
         self.page.emulate_media(reduced_motion="reduce")
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()
         title = self.part("question")
+        options = self.part("options").get_by_role("button")
+        suggestions = self.part("next-stories")
         earlier = [title.inner_text()]
-        self.choose(0)
+        play(options.first)
         earlier.append(title.inner_text())
-        self.part("options").get_by_role("button", name="跟迎上来的学长坐校车").click()
+        play(self.part("options").get_by_role("button", name="跟迎上来的学长坐校车"))
         earlier.append(title.inner_text())
-        self.choose(0)
-        self.part("next-stories").get_by_role("button", name="开学后，没课的时间怎么过？", exact=False).click()
+        play(options.first)
+        play(suggestions.get_by_role("button", name="开学后，没课的时间怎么过？", exact=False))
         earlier.append(title.inner_text())
-        self.choose(0)
+        play(options.first)
         earlier.append(title.inner_text())
-        self.choose(0)
-        self.part("next-stories").get_by_role("button", name="重修和原有课程撞课", exact=False).click()
+        play(options.first)
+        play(suggestions.get_by_role("button", name="重修和原有课程撞课", exact=False))
         earlier.append(title.inner_text())
-        self.choose(0)
+        play(options.first)
         revisited_title = title.inner_text()
 
         self.action("entries").click()
         self.open_entry("大学与深造", "retakeClasses")
-        self.choose(0)
+        play(options.first)
         expect(title).to_have_text(revisited_title)
         self.page.reload()
 
@@ -1671,7 +1739,9 @@ class TrialTests(unittest.TestCase):
     def test_one_car_branch_shows_a_different_commuters_choice(self):
         self.page.goto(PAGE)
         self.open_entry("安家与两地生活", "daily")
+        self.finish_story_reveal()
         self.choose(1)
+        self.finish_story_reveal()
         option = self.part("options").get_by_role("button", name="周二周四骑车接公交")
         expect(option).not_to_contain_text("另一位当事人")
         expect(option).to_contain_text("只有一辆车")

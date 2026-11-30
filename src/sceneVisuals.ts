@@ -2,6 +2,7 @@ export interface SceneArtwork {
   file: string;
   alt: string;
   focalPoint?: string;
+  ending?: Omit<SceneArtwork, 'ending'>;
 }
 
 /**
@@ -729,6 +730,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'campusOrders',
     alt: '一名学生坐在宿舍电脑前，对着演示稿和表格样例准备写帖子。',
     focalPoint: '50% 25%',
+    ending: {
+      file: 'campusOrders-ending',
+      alt: '从学生的视角看宿舍书桌，手停在电脑触控板旁，屏幕上有帖子和表格，手边摊着一本笔记。',
+      focalPoint: '50% 37%',
+    },
   },
   prepareForGraduateExamOnOneTry: {
     file: 'prepareForGraduateExamOnOneTry',
@@ -1517,9 +1523,10 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
   },
 };
 
-export function getSceneArtwork(sceneId: string | null | undefined): SceneArtwork | null {
+export function getSceneArtwork(sceneId: string | null | undefined, ending = false): SceneArtwork | null {
   if (!sceneId || !Object.hasOwn(sceneArtwork, sceneId)) return null;
-  return sceneArtwork[sceneId];
+  const artwork = sceneArtwork[sceneId];
+  return (ending && artwork.ending) || artwork;
 }
 
 export interface FluidColors {

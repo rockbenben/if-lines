@@ -21,6 +21,7 @@ import {
   Undo2,
   X,
 } from '@lucide/vue';
+import kanshanWave from './assets/kanshan-wave.webp';
 import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
 import ExperiencePack from './ExperiencePack.vue';
@@ -90,7 +91,8 @@ const mediaId = computed(() => visibleSceneId.value ?? last.value?.id);
 const activeVisualSceneId = computed(() => mediaId.value ?? start.value ?? '');
 const activeStage = computed(() => activeVisualSceneId.value ? entryById.get(activeVisualSceneId.value)?.stage : undefined);
 const stageAtmosphere = computed(() => sceneAtmosphere(activeVisualSceneId.value, activeStage.value));
-const hasSceneArtwork = computed(() => Boolean(mediaId.value && !state.closed && getSceneArtwork(mediaId.value)));
+const stageArtwork = computed(() => getSceneArtwork(mediaId.value, atEnd.value));
+const hasSceneArtwork = computed(() => Boolean(!state.closed && stageArtwork.value));
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
 const canvasMapOpen = ref(false);
 const outcomeReveal = ref<symbol>();
@@ -411,6 +413,8 @@ const nextPreview = computed(() => {
   return (nextScene.choices.length === 1 ? nextScene.guidedTitle : undefined)
     ?? nextScene.play?.title ?? nextScene.title;
 });
+const showKanshan = computed(() => last.value?.id === 'campusOrders'
+  && continuation.value?.id === 'prepareForGraduateExamOnOneTry');
 const relatedPreview = computed(() => {
   if (!atEnd.value || !last.value || nextInJourney.value) return null;
   const next = relatedExperience(last.value, currentPacks.value, playedScenes.value);
@@ -524,7 +528,8 @@ const endingAlternative = computed(() => {
 
 const stageChoiceCount = computed(() => {
   if (state.closed) return 0;
-  if (choices.value.length || nextPreview.value) return choices.value.length || 1;
+  if (nextPreview.value) return showKanshan.value ? 2 : 1;
+  if (choices.value.length) return choices.value.length;
   return relatedPreview.value?.options.length ?? (nextStories.value.length || endingAlternative.value?.picks.length || 0);
 });
 
@@ -653,9 +658,11 @@ function recordCanvasVisit(chosen = false) {
 }
 
 function startRoute(id: string | null, startId: string, pick?: number, keepJourney = false) {
+  const unfinishedProgress = (!atEnd.value || continuation.value !== null)
+    && (route.value.steps.length > 0 || state.completed.length > 0);
   if (keepJourney) {
     parkComparisonRoute();
-  } else if ((state.savedRoutes.length || state.alternateRoute) && state.path.length) {
+  } else if (state.path.length && (unfinishedProgress || state.savedRoutes.length || state.alternateRoute)) {
     parkComparisonRoute();
     parkProgress(state.activeRouteId, captureProgress());
     state.activeRouteId = nextRouteId();
@@ -732,9 +739,11 @@ function choose(pick: number) {
 }
 
 function chooseByKey(event: KeyboardEvent) {
-  if (canvasMapOpen.value) return;
+  if (canvasMapOpen.value || stageDrawerRef.value?.open || event.defaultPrevented) return;
   if (choices.value.length < 2 || event.repeat || event.isComposing || event.keyCode === 229
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const target = event.target;
+  if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
   if (!/^[1-9]$/.test(event.key)) return;
   const index = Number(event.key) - 1;
   const choice = choices.value[index];
@@ -994,6 +1003,14 @@ function otherPicks(step: Step) {
   return step.picks.filter(pick => pick !== step.pick);
 }
 
+async function openStepEvidence() {
+  stageDrawerOpen.value = true;
+  await nextTick();
+  stepEvidenceOpen.value = true;
+  await nextTick();
+  stepEvidenceRef.value?.querySelector('summary')?.focus();
+}
+
 function revealToolSection(section: 'try-alt' | 'journey') {
   stageDrawerOpen.value = true;
   navigationOpen.value = true;
@@ -1065,7 +1082,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
     </section>
 
-    <section v-if="playing" class="flow-workspace" data-canvas="workspace" :class="{ 'flow-workspace--map': canvasMapOpen }">
+    <section v-if="playing" class="flow-workspace" data-canvas="workspace"
+      :class="{ 'flow-workspace--map': canvasMapOpen }" @keydown="chooseByKey">
       <div class="flow-top-bar">
         <button v-if="!stageDrawerOpen" class="flow-ribbon-toggle flow-ribbon-dir" type="button" data-action="entries"
           aria-label="经验目录" title="经验目录" @click="browseDirectory(true)">
@@ -1097,7 +1115,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
 
         <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
           :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
-          aria-labelledby="story-title" @keydown="chooseByKey">
+          aria-labelledby="story-title">
           <FluidBackdrop
             ref="fluidBackdrop"
             :atmosphere="stageAtmosphere"
@@ -1105,7 +1123,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             :subtle="hasSceneArtwork"
             :active="!canvasMapOpen"
           />
-          <SceneImage v-if="mediaId && !state.closed" :key="mediaId" :scene-id="mediaId" />
+          <SceneImage v-if="mediaId && !state.closed" :key="stageArtwork?.file ?? mediaId"
+            :scene-id="mediaId" :ending="atEnd" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
             <button v-if="openingPlaying && !openingWaiting" ref="openingSkip" class="btn btn-ghost story-opening-skip"
@@ -1162,11 +1181,27 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     :detail="choice.detail" :shortcut="index + 1" v-bind="choiceReveal(index)" @click="choose(choice.pick)" />
                 </template>
               </div>
-              <div v-if="nextPreview" class="story-continuation" data-part="continuation">
-                <button class="btn story-next" type="button" v-bind="choiceReveal()" @click="continueExperience">
-                  <span>{{ nextPreview }}</span>
-                  <ArrowRight :size="16" aria-hidden="true" />
-                </button>
+              <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
+                <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion" v-bind="choiceReveal()">
+                  <img :src="kanshanWave" width="54" height="72" alt="" />
+                  <div>
+                    <p class="story-companion-name">刘看山</p>
+                    <p>再往前走就是大三了。家里供不起你再备考一年，你会怎么选？</p>
+                  </div>
+                </div>
+                <div class="viz-row">
+                  <div data-part="continuation">
+                    <button class="btn story-next" type="button" v-bind="choiceReveal(showKanshan ? 1 : 0)" @click="continueExperience">
+                      <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
+                      <ArrowRight :size="16" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <button v-if="showKanshan" class="btn btn-ghost" type="button" data-action="kanshan-evidence"
+                    v-bind="choiceReveal(1)" @click="openStepEvidence">
+                    <BookOpen :size="15" aria-hidden="true" />
+                    <span>回看这一步的出处</span>
+                  </button>
+                </div>
               </div>
               <section v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience"
                 aria-labelledby="related-question">

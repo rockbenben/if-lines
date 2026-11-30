@@ -1,11 +1,13 @@
 import asyncio
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import unittest
 from urllib.parse import urljoin
+from urllib.request import urlopen
 
 from playwright.async_api import async_playwright, expect
 
@@ -14,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 PAGE = (DIST / "index.html").as_uri()
 VIEWPORTS = (320, 1280)
-WORKERS_PER_VIEWPORT = 4
 
 
 def built_scene_images():
@@ -42,8 +43,9 @@ class SceneArtworkTests(unittest.TestCase):
         scene_ids = {case["id"] for case in self.cases}
         self.assertEqual(len(scene_ids), len(self.cases), "Duplicate directory scene")
         self.assertSetEqual(scene_ids, set(self.artwork))
-        filenames = {f'{art["file"]}.webp' for art in self.artwork.values()}
-        self.assertEqual(len(filenames), len(scene_ids), "Scenes share an image filename")
+        variants = [art["ending"] for art in self.artwork.values() if "ending" in art]
+        filenames = {f'{art["file"]}.webp' for art in [*self.artwork.values(), *variants]}
+        self.assertEqual(len(filenames), len(scene_ids) + len(variants), "Scenes share an image filename")
 
         source_dir = ROOT / "src" / "assets" / "scenes"
         self.assertSetEqual(filenames, {file.name for file in source_dir.glob("*.webp")})
@@ -77,6 +79,37 @@ class SceneArtworkTests(unittest.TestCase):
         for path in ("/assets/*", "/scenes/*.webp"):
             self.assertEqual(cache_control[path], "public, max-age=31536000, immutable")
 
+    def test_node_preview_serves_packaged_release_files(self):
+        expected = {
+            "favicon.ico": "image/x-icon",
+            "social-preview.png": "image/png",
+            "edgeone.json": "application/json",
+            "LICENSE": "text/plain",
+            "THIRD-PARTY-NOTICES.txt": "text/plain",
+        }
+        with subprocess.Popen(
+            ["node", "server/start.mjs"],
+            cwd=ROOT,
+            env={**os.environ, "HOST": "127.0.0.1", "PORT": "0"},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+        ) as server:
+            try:
+                startup = server.stdout.readline().strip()
+                port = re.fullmatch(r"Listening on port (\d+)", startup)
+                self.assertIsNotNone(port, startup)
+                for filename, content_type in expected.items():
+                    with self.subTest(filename=filename), urlopen(
+                        f"http://127.0.0.1:{port[1]}/{filename}", timeout=5,
+                    ) as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(response.headers.get_content_type(), content_type)
+                        self.assertEqual(response.read(), (DIST / filename).read_bytes())
+            finally:
+                server.terminate()
+
     def test_scene_artwork_while_playing_offline(self):
         asyncio.run(self.check_offline_scenes())
 
@@ -85,10 +118,10 @@ class SceneArtworkTests(unittest.TestCase):
         async with async_playwright() as playwright:
             browser = await playwright.chromium.launch(channel="chrome")
             try:
+                # Reuse one page per viewport to limit concurrent navigation and image decoding.
                 results = await asyncio.gather(*(
-                    self.check_scenes_at_width(browser, width, self.cases[worker::WORKERS_PER_VIEWPORT])
+                    self.check_scenes_at_width(browser, width)
                     for width in VIEWPORTS
-                    for worker in range(WORKERS_PER_VIEWPORT)
                 ), return_exceptions=True)
             finally:
                 await browser.close()
@@ -96,7 +129,7 @@ class SceneArtworkTests(unittest.TestCase):
         if failures:
             self.fail("\n\n".join(failures))
 
-    async def check_scenes_at_width(self, browser, width, cases):
+    async def check_scenes_at_width(self, browser, width):
         context = await browser.new_context(
             offline=True, viewport={"width": width, "height": 844}, reduced_motion="reduce",
         )
@@ -106,7 +139,7 @@ class SceneArtworkTests(unittest.TestCase):
             page.set_default_timeout(5000)
             page_errors = []
             page.on("pageerror", lambda error: page_errors.append(str(error)))
-            for case in cases:
+            for case in self.cases:
                 for pick, action in enumerate(case["actions"]):
                     try:
                         await self.check_action(page, case, pick, action)
@@ -120,6 +153,7 @@ class SceneArtworkTests(unittest.TestCase):
         await page.goto(PAGE, wait_until="domcontentloaded")
         await page.get_by_role("searchbox").fill(case["title"])
         await page.locator(f'[data-entry="{case["id"]}"]:visible').click()
+        await self.skip_story_reveal(page, "直接看选项")
         if pick == 0:
             await self.check_image(page, case["id"], "opening")
 
@@ -128,18 +162,26 @@ class SceneArtworkTests(unittest.TestCase):
         option = options.nth(pick)
         await expect(option).to_contain_text(action["label"])
         await option.click()
+        await self.skip_story_reveal(page, "显示全部")
         await expect(page.locator('[data-part="feedback-text"]')).to_have_text(action["outcome"])
-        await self.check_image(page, action["result"], "result")
+        await self.check_image(page, action["result"], "result", ending=action["ending"])
 
+        await self.skip_story_reveal(page, "直接看选项")
         if action["continuation"]:
             await page.locator('[data-part="continuation"]').get_by_role("button").click()
             await self.check_image(page, action["continuation"], "continuation")
         if action["comparison"]:
             await page.locator('[data-part="related-experience"]').get_by_role("button").first.click()
-            await self.check_image(page, action["comparison"], "related comparison")
+            await self.check_image(page, action["comparison"], "related comparison", ending=action["comparisonEnding"])
 
-    async def check_image(self, page, scene_id, phase):
+    async def skip_story_reveal(self, page, label):
+        # The playthrough suite checks pacing; only the rendered frames matter here.
+        await page.get_by_role("button", name=label, exact=True).evaluate_all("(buttons) => buttons[0]?.click()")
+
+    async def check_image(self, page, scene_id, phase, ending=False):
         artwork = self.artwork[scene_id]
+        if ending:
+            artwork = artwork.get("ending", artwork)
         label = f"{phase} · expected artwork for {scene_id}"
         figure = page.locator('[data-part="scene-image"]')
         image = figure.get_by_role("img")

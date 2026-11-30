@@ -1,4 +1,4 @@
-# CI：类型检查 → 单测 → 静态构建 → 全库插图回归 → 发布对应的 main 构建。
+# CI：类型检查、单测、静态构建、浏览器回归、发布对应的 main 构建。
 #
 # ── 为什么是 ubuntu-latest ──
 # 这是纯静态站：没有原生模块，产物包括 HTML、独立的 JS 和 CSS，以及情境插图。
@@ -29,9 +29,9 @@ permissions:
 
 jobs:
   verify:
-    name: typecheck · test · build · artwork
+    name: typecheck · test · build · browser
     runs-on: ubuntu-latest
-    # 计入 Chrome 安装和全库断网走查。
+    # 计入 Chrome 安装、全库插图和核心试玩回归。
     timeout-minutes: 15
     steps:
       # 第一方 actions/*，钉在大版本标签上。
@@ -62,6 +62,15 @@ jobs:
           python -m playwright install --with-deps chrome
       - name: Check scene illustrations offline
         run: python -X utf8 tests/browser.py SceneArtworkTests
+      - name: Check core playthrough flows
+        run: |
+          python -X utf8 tests/browser.py \
+            TrialTests.test_search_finds_and_opens_the_displayed_story_title \
+            TrialTests.test_offline_campus_route_comparison_and_reload \
+            TrialTests.test_second_and_third_continuations_keep_the_later_campus_jobs_story \
+            TrialTests.test_starting_another_route_keeps_first_unfinished_progress_after_reload \
+            TrialTests.test_numeric_shortcut_works_after_closing_the_stage_menu \
+            TrialTests.test_finished_experience_pack_stays_together_and_downloads_offline
       - name: Upload verified static site
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7

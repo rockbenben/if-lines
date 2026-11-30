@@ -11,12 +11,15 @@ const cases = entries.map(({ id }) => {
     const next = nextScene(id, pick);
     const continuation = afterEndScene(id, pick);
     const comparison = next || continuation ? null : relatedExperience({ id, pick }, packs, played);
+    const nextComparison = comparison && nextScene(comparison.id, 0);
     return {
       label: actionLabel(id, pick),
       outcome,
       result: next ?? id,
+      ending: !next,
       continuation,
-      comparison: comparison ? nextScene(comparison.id, 0) ?? comparison.id : null,
+      comparison: comparison ? nextComparison ?? comparison.id : null,
+      comparisonEnding: !nextComparison,
     };
   });
   return { id, title: scene.play?.title ?? scene.title, actions };
