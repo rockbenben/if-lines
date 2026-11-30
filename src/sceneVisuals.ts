@@ -116,6 +116,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'major',
     alt: '填志愿前，父亲和孩子并排看着桌上的专业资料。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'major-cover',
+      alt: '志愿表、铅笔、电路板和书本放在一起。',
+      focalPoint: 'center',
+    },
   },
   majorTalk: {
     file: 'majorTalk',
@@ -251,6 +256,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'takeKitten',
     alt: '一只很小的幼猫待在铺布的纸箱里，两名学生在箱边俯身看它。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'takeKitten-cover',
+      alt: '一只小猫从铺有绿布的纸箱里探出头。',
+      focalPoint: 'center',
+    },
   },
   catSurgery: {
     file: 'catSurgery',
@@ -271,11 +281,21 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'sortKeepsakes',
     alt: '家人站在旧房间里的柜子旁，望着仍放在原处的盒子和物件。',
     focalPoint: '47% 25%',
+    cover: {
+      file: 'sortKeepsakes-cover',
+      alt: '阳光照在木柜和打开的盒子上，盒子里叠放着一件旧毛衣。',
+      focalPoint: 'center',
+    },
   },
   marriage: {
     file: 'marriage',
     alt: '两个人靠在家中桌旁，面前摆着尚未收好的登记材料和一张请柬样卡。',
     focalPoint: '52% 25%',
+    cover: {
+      file: 'marriage-cover',
+      alt: '两本红色结婚证样册和一份用缎带扎住的请柬。',
+      focalPoint: 'center',
+    },
   },
   afterCeremony: {
     file: 'afterCeremony',
@@ -316,6 +336,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'parenthood',
     alt: '伴侣两人坐在餐桌边，面前是两只杯子和一本合起的本子。',
     focalPoint: '49% 25%',
+    cover: {
+      file: 'parenthood-cover',
+      alt: '浅色洗手台旁放着一支验孕棒。',
+      focalPoint: 'center',
+    },
   },
   unexpectedBaby: {
     file: 'unexpectedBaby',
@@ -356,6 +381,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'acceptPartnerSalary',
     alt: '两个人坐在小桌边，其中一人的工资卡还拿在自己手里。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'acceptPartnerSalary-cover',
+      alt: '家用账单和钞票收在分格盒里，旁边放着两只信封。',
+      focalPoint: 'center',
+    },
   },
   splitHouseholdCosts: {
     file: 'splitHouseholdCosts',
@@ -396,6 +426,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'gradExam',
     alt: '下班后，一名备考者在灯下把工作用品放到一旁，桌上还摊着复习书。',
     focalPoint: '49% 25%',
+    cover: {
+      file: 'gradExam-cover',
+      alt: '清晨窗边，闹钟旁摞着贴了标签的备考书。',
+      focalPoint: 'center',
+    },
   },
   coverPhd: {
     file: 'coverPhd',
@@ -411,6 +446,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'firstLayoff',
     alt: '一名员工留在办公室，面前的桌上放着文件夹，同事工位已经空下来。',
     focalPoint: '48% 25%',
+    cover: {
+      file: 'firstLayoff-cover',
+      alt: '空出的一排办公桌上，靠前的桌面放着一只收纳纸箱。',
+      focalPoint: 'center',
+    },
   },
   afterHometown: {
     file: 'afterHometown',
@@ -486,6 +526,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'debt',
     alt: '一名上班族坐在光线渐暗的房间里，手边是账本和手机。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'debt-cover',
+      alt: '计算器、还款单和几枚硬币散放在深红色平面上。',
+      focalPoint: 'center',
+    },
   },
   changeSpendingAfterCardDebt: {
     file: 'changeSpendingAfterCardDebt',
@@ -511,6 +556,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'readHandout',
     alt: '一名学生坐在宿舍电脑前，桌上还放着本子和笔。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'readHandout-cover',
+      alt: '耳机、图表课件与显示声波的播放器放在一起。',
+      focalPoint: 'center',
+    },
   },
   teachAfterStudyingInFudan: {
     file: 'teachAfterStudyingInFudan',
@@ -621,6 +671,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'highSchoolAfterExam',
     alt: '一名学生和家长看着桌上的成绩资料，正在商量接下来去哪读。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'highSchoolAfterExam-cover',
+      alt: '学校大门外放着书包，门内能看见跑道。',
+      focalPoint: 'center',
+    },
   },
   collegeTime: {
     file: 'collegeTime',
@@ -901,6 +956,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'rail',
     alt: '通勤者在车站门口停下，手里拿着待重新核对的时刻资料。',
     focalPoint: '45% 25%',
+    cover: {
+      file: 'rail-cover',
+      alt: '暮色中，一列城际列车停在站台旁，乘客带着包等车。',
+      focalPoint: 'center',
+    },
   },
   pickup: {
     file: 'pickup',
@@ -1096,6 +1156,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'leaveOrSearch',
     alt: '一名上班族坐在下班后的工位上，手边放着自己的求职资料。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'leaveOrSearch-cover',
+      alt: '面试等候区里，一只文件夹出现在一排空椅旁。',
+      focalPoint: 'center',
+    },
   },
   budgetAfterFirstQuit: {
     file: 'budgetAfterFirstQuit',
@@ -1281,6 +1346,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'courseRefund',
     alt: '一名学员把课程和分期材料放在桌上，正准备联系机构。',
     focalPoint: '50% 25%',
+    cover: {
+      file: 'courseRefund-cover',
+      alt: '课程材料和多张分期付款单斜放在一起。',
+      focalPoint: 'center',
+    },
   },
   acceptAgencyJobAfterChildcare: {
     file: 'acceptAgencyJobAfterChildcare',

@@ -107,11 +107,22 @@ const packOpenings: Record<string, string> = {
 };
 
 const packCoverScenes: Record<string, string> = {
+  campus: 'campusRideFromStation',
+  childcare: 'grandparentsFirst',
   pickup: 'waitAtSchoolGate',
-  access: 'commuteStudy',
+  access: 'readHandout',
   college: 'coordinateClashingRetakes',
   campusMoney: 'canteenJob',
+  firstJob: 'graduateWork',
   creation: 'tryModel',
+  holiday: 'holiday',
+  renting: 'stayInSharedRoom',
+  moveForCommute: 'walkFromCloserRoom',
+  commute: 'rail',
+  care: 'rehabAfterStroke',
+  retirement: 'cubeRace',
+  elder: 'careHomeRoom',
+  goodbye: 'sortKeepsakes',
 };
 
 const packsByStage = entryGroups

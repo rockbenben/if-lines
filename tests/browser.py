@@ -1533,7 +1533,7 @@ class TrialTests(unittest.TestCase):
         expect(card.locator("img")).to_have_count(0)
         card.scroll_into_view_if_needed()
         image = card.locator("img")
-        expect(image).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['firstCampusTrip'].name}"))
+        expect(image).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['campusRideFromStation'].name}"))
         self.page.wait_for_function("image => image.complete && image.naturalWidth > 0", arg=image.element_handle())
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         card.click()
@@ -1543,7 +1543,13 @@ class TrialTests(unittest.TestCase):
         self.page.emulate_media(reduced_motion="reduce")
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
-        for pack, artwork in (("pickup", "waitAtSchoolGate"), ("games", "signPublisher-cover")):
+        for pack, artwork in (
+            ("campus", "campusRideFromStation"),
+            ("retirement", "cubeRace"),
+            ("commute", "rail-cover"),
+            ("pet", "takeKitten-cover"),
+            ("games", "signPublisher-cover"),
+        ):
             card = self.part("packages").locator(f'[data-pack="{pack}"]')
             card.scroll_into_view_if_needed()
             cover = card.locator("img")
