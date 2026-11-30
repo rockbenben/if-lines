@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { experienceApi } from '../server/experience-api.mjs';
+import { experienceApi } from '../server/similar-experiences/api.mjs';
 
 const situation = '在外地上班，家里老人最近需要人照料。';
 const record = {

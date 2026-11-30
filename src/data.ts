@@ -134,12 +134,7 @@ export const people: Record<string, Person> = {
   tz: ['台州—上海 · 仍与伴侣异地的家庭', weeklyReport, '他接儿子和母亲到上海，妻子仍在台州。孩子想念妈妈，他在原有返家频率上增加了家庭自驾游，也会把自己和孩子在上海的日常发给妻子。'],
   he: ['河北—北京 · 两地分担照护的夫妻', weeklyReport, '丈夫在北京上班、周末回家。妻子留在河北照顾婆婆，也试过找工作和做线上家教。老人病时丈夫会请假回来搭手。']
 };
-export const scenes: Record<string, Scene> = {
-  ...Object.fromEntries(Object.entries(base.scenes).map(([id, scene]) => [id, {
-    ...scene,
-    text: storyText(scene.text),
-    choices: scene.choices.map(([label, next, result, person]) => [label, next, storyText(result), person]),
-  }])),
+export const scenesInDataFile: Record<string, Scene> = {
   splitDaycareDropoffAndPickup: {
     who: 'careReturn',
     title: '两个人都上班，托班的早送晚接怎么分？',
@@ -1495,6 +1490,15 @@ export const scenes: Record<string, Scene> = {
   }
 };
 
+export const scenes: Record<string, Scene> = {
+  ...Object.fromEntries(Object.entries(base.scenes).map(([id, scene]) => [id, {
+    ...scene,
+    text: storyText(scene.text),
+    choices: scene.choices.map(([label, next, result, person]) => [label, next, storyText(result), person]),
+  }])),
+  ...scenesInDataFile,
+};
+
 // Different openings keep their original choice labels and positions for saved routes.
 function shareActionResult(id: string, pick: number, sourceId: string, sourcePick: number) {
   const scene = scenes[id];
@@ -1504,27 +1508,34 @@ function shareActionResult(id: string, pick: number, sourceId: string, sourcePic
   if (passage) (scene.passages ??= {})[pick] = passage;
 }
 
-shareActionResult('holiday', 1, 'firstHoliday', 1);
-shareActionResult('afterHometown', 0, 'hometownBus', 0);
-shareActionResult('family', 0, 'settle', 0);
-shareActionResult('distance', 0, 'addFamilyTripsAfterMove', 0);
-shareActionResult('fatherCare', 0, 'quitForCare', 0);
-shareActionResult('runway', 1, 'noonJob', 0);
-shareActionResult('publish', 0, 'portGame', 0);
-shareActionResult('publish', 1, 'launchGame', 0);
-shareActionResult('collegeChange', 2, 'retakeClasses', 0);
-shareActionResult('graduateWork', 1, 'abroadWork', 0);
-shareActionResult('pickup', 1, 'work', 0);
-shareActionResult('settle', 1, 'home', 1);
-shareActionResult('careWork', 0, 'leaveConsultingForChildcare', 0);
+export const sharedActionResults = [
+  ['holiday', 1, 'firstHoliday', 1],
+  ['holiday', 2, 'firstHoliday', 0],
+  ['holiday', 3, 'firstHoliday', 2],
+  ['firstHoliday', 3, 'holiday', 0],
+  ['afterHometown', 0, 'hometownBus', 0],
+  ['family', 0, 'settle', 0],
+  ['distance', 0, 'addFamilyTripsAfterMove', 0],
+  ['fatherCare', 0, 'quitForCare', 0],
+  ['runway', 1, 'noonJob', 0],
+  ['publish', 0, 'portGame', 0],
+  ['publish', 1, 'launchGame', 0],
+  ['collegeChange', 2, 'retakeClasses', 0],
+  ['graduateWork', 1, 'abroadWork', 0],
+  ['pickup', 1, 'work', 0],
+  ['settle', 1, 'home', 1],
+  ['careWork', 0, 'leaveConsultingForChildcare', 0],
+] as const;
 
 // The same question can be found with either of its original directory titles.
 const [separateLabel, separateNext, separateResult] = scenes.holiday.choices[0];
 const [videoLabel, videoNext, videoResult] = scenes.firstHoliday.choices[0];
 scenes.firstHoliday.choices.push([separateLabel, separateNext, separateResult, 'separateHoliday']);
 scenes.holiday.choices.push([videoLabel, videoNext, videoResult, 'videoHoliday'], scenes.firstHoliday.choices[2]);
-scenes.firstHoliday.passages = { ...scenes.firstHoliday.passages, 3: scenes.holiday.passages?.[0] };
-scenes.holiday.passages = { ...scenes.holiday.passages, 2: scenes.firstHoliday.passages[0], 3: scenes.firstHoliday.passages[2] };
+
+for (const [id, pick, sourceId, sourcePick] of sharedActionResults) {
+  shareActionResult(id, pick, sourceId, sourcePick);
+}
 
 export const entryGroups: [name: string, ids: string[]][] = [
   ["童年与小学", ["homeRadio", "playOutside", "textbook", "borrowPC", "submitCodingCampGame", "uniform", "pickupSchool", "schoolMeal", "mealAtSchool", "schoolSchedule", "waitAtSchoolGate", "renewAfterschoolCare"]],

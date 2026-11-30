@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import { experienceApi } from './server/experience-api.mjs';
+import { configuredExperienceApi } from './server/similar-experiences/api.mjs';
 
 export default defineConfig({
   base: './',
@@ -53,10 +53,12 @@ export default defineConfig({
     {
       name: 'similar-experiences-api',
       configureServer(server) {
-        server.middlewares.use(experienceApi());
+        const api = configuredExperienceApi();
+        if (api) server.middlewares.use(api);
       },
       configurePreviewServer(server) {
-        server.middlewares.use(experienceApi());
+        const api = configuredExperienceApi();
+        if (api) server.middlewares.use(api);
       },
     },
   ],
@@ -65,7 +67,7 @@ export default defineConfig({
       // Preserve Vite's defaults and block this repository's local-only files.
       deny: [
         '.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**',
-        '.zhihu-access-secret', '历史设计与资料.md',
+        '.zhihu-access-secret', '历史设计与资料.md', '**/reference/local/**',
       ],
     },
   },

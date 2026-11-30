@@ -12,19 +12,27 @@
 | `src/catalog.json`、`src/data.ts`、`src/types.ts` | 场景、人物、经验包、出处和数据结构 |
 | `src/routes.ts`、`src/directory.ts` | 路线计算、行动可选性、目录和搜索 |
 | `src/storage.ts` | 浏览器与宿主的当前格式存档。旧格式打开首页 |
-| `src/SimilarExperiences.vue`、`server/` | 相似经历检索原型、服务端摘录校验、内置取材 Skill |
+| `server/similar-experiences/` | 相似经历检索原型及摘录校验 |
+| `tools/research/`、`server/zhihu-open-platform.mjs` | 开发取材命令、内容清单与共用的知乎请求逻辑 |
 | `vite.config.ts`、`dist/` | 构建配置和生成产物。改动写入源码，由构建重新生成产物 |
 
 ## 内容改动与验证
 
-- 每次实施计划中的一个阶段。开始前核对范围和前置条件，结束后记录验证结果、完成状态和剩余风险，再推进下一阶段。保留现有搜索、路线、出处和当前格式续玩行为。
+- 每次实施计划中的一个阶段，开始前核对范围和前置条件。阶段结束后在项目计划更新完成状态和仍待验收的事项。单次检查和修复过程留在提交或 CI 记录中。保留现有搜索、路线、出处和当前格式续玩行为。
 - 新增或改写场景时核对原文、当事人、实际行动、发生条件和有记录的后续。换人时交代新的处境。出处尽量细化到行动对应的原文段落。
-- 场景配图使用共用 Vue 组件，图片按场景 ID 关联并随站点发布。示意画面标为「情境插图」。图片缺失或加载失败时，题目、选项和出处仍可使用。首批范围和资源目录安排见[项目计划](PLAN.md#阶段-1--一包配图试点)。
+- 场景配图使用共用 Vue 组件，图片按场景 ID 关联并随站点发布。示意画面标为「情境插图」。图片缺失或加载失败时，题目、选项和出处仍可使用。资源目录和登记方式见[插图清单](docs/scenes/情境插图清单.md)。
 - 按 [README 验证说明](README.md#开发与静态部署)运行类型检查、路线测试、构建和适用的浏览器测试。涉及 Skill 时另核对触发规则、调用入口和凭证传递。发布前验证静态站点 URL。
 
 ## 项目资料
 
 从[文档索引](docs/README.md#资料索引)进入产品设计、场景资料和取材指南。
+
+## Skill 目录
+
+- [`reference/`](reference/README.md) 提供官方参考入口。本机赛事下载包、原始取材和历史资料放在 Git 忽略的 `reference/local/`。
+- 仓库自用的 Skill 放在 `.agents/skills/<skill-name>/SKILL.md`，同一 Skill 所需的脚本和资料放在自己的目录里。
+- 公开亲历取材、补走法和出处复核使用 [`$zhihu-story-research`](.agents/skills/zhihu-story-research/SKILL.md)。
+- [`server/skills/`](server/skills/similar-experiences/SKILL.md) 放服务端代码读取的提示词。
 
 ## 知乎只读取材
 

@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-1d5b56)](LICENSE) [![365 开源计划 #050](https://img.shields.io/badge/365%20%E5%BC%80%E6%BA%90%E8%AE%A1%E5%88%92-%23050-1f6feb)](https://github.com/rockbenben/365opensource)
 
-[在线试玩](https://if.newzone.top/) · [从源码运行](#本地运行)
+[在线试玩](https://if.newzone.top/) · [从源码运行](#本地运行) · [参与取材](#参与取材)
 
 <img src="docs/images/demo.webp" width="660" alt="第一次去外地报到的情境界面，家里想送你到学校，眼前有三种走法">
 
@@ -29,16 +29,34 @@
 
 当前设计和其他项目资料见[文档索引](docs/README.md#资料索引)。
 
+## 参与取材
+
+在仓库根目录的 `.zhihu-access-secret` 中填入自己的知乎开放平台 Access Secret，再运行仓库自带的取材命令。
+
+```sh
+npm run research:zhihu -- zhihu "大学 转专业 补课 亲身经历"
+```
+
+结果是待核摘要，入库前请核对原文。授权和核验流程也整理在仓库自带的取材 Skill 中。 [取材指南](docs/research/取材指南.md#仓库取材命令) · [取材 Skill](.agents/skills/zhihu-story-research/SKILL.md)
+
 ## 本地运行
 
 本地启动需要 Node.js 22.18 或更新版本。在仓库根目录运行以下命令。
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
 打开终端显示的地址，选择「第一次去外地报到」，再选一个行动查看后续。
+
+### 修改自己的版本
+
+1. 改场景时，先用 `npm run --silent research:inventory -- campus` 查场景 ID、行动和出处。把 `campus` 换成要改的经验包 ID，省略则列全库。按 `editFile` 找场景定义，按 `relatedEditFiles` 找条件或衔接等补充文案。行动有 `resultEdit` 时，到标出的场景和选项修改共用结果，`pick` 从 0 开始。经验包编排在 [`src/data.ts`](src/data.ts)。
+2. 改界面时，从 [`src/App.vue`](src/App.vue)、[`src/Directory.vue`](src/Directory.vue) 和 [`src/style.css`](src/style.css) 开始。新增配图使用 1080 × 720 的 WebP，放在 `src/assets/scenes/`，按场景 ID 在 [`src/sceneVisuals.ts`](src/sceneVisuals.ts) 登记文件和替代文字。
+3. 用开发服走一遍改动的路线，再执行下方检查。发布用 `npm run build` 重新生成 `dist/`。
+
+更多文件职责见[仓库协作说明](AGENTS.md#技术栈与文件职责)。
 
 ### 开发与静态部署
 
@@ -51,13 +69,17 @@ npm run build
 python -X utf8 tests/browser.py
 ```
 
-浏览器回归从当前场景和路线数据生成用例。在 320 px 和 1280 px 视口断网逐项核对题面、行动结果、续场和关联对照的图片文件、替代文字及解码。GitHub CI 在静态构建后自动跑这组检查。只跑插图回归时，在构建后执行 `python -X utf8 tests/browser.py SceneArtworkTests`。
+GitHub CI 在静态构建后检查全库插图，以及目录搜索、分支和另开一局后的续玩、关闭菜单后的数字键、校园兼职结果页的刘看山引导和经验包下载。插图测试在 320 px 和 1280 px 视口断网逐项核对题面、结果、续场和对照的图片文件、替代文字及解码。只跑插图回归时，在构建后执行 `python -X utf8 tests/browser.py SceneArtworkTests`。
 
 静态部署使用整个 `dist/`，保留 `assets/`、`scenes/` 的相对路径，以及生成的 `LICENSE` 和 `THIRD-PARTY-NOTICES.txt`。
 
+构建后可运行 `npm run preview` 或 `npm start`，在本机浏览静态产物。
+
+相似经历接口原型默认关闭。本机联调时，在启动开发、预览或 Node 服务的进程中设置 `ENABLE_SIMILAR_EXPERIENCES=1`。启用后，服务才读取取材凭证。 [授权和凭证规则](AGENTS.md#知乎只读取材)
+
 #### EdgeOne Pages
 
-推送到 `main` 后，CI 的类型检查、测试、构建和插图回归全部通过时，同一工作流会把通过验证的 `dist/` 发布到 `gh-pages` 分支根目录。
+推送到 `main` 后，CI 的类型检查、测试、构建、插图和核心试玩回归全部通过时，同一工作流会把通过验证的 `dist/` 发布到 `gh-pages` 分支根目录。
 
 在 EdgeOne Pages 导入 `rockbenben/if-lines`，选择 `gh-pages` 为生产分支。框架预设选「其他」，根目录与输出目录填 `./`，安装命令和构建命令留空。生产站点使用 [if.newzone.top](https://if.newzone.top/)。需要变更域名时，在 EdgeOne 控制台的域名管理中绑定并按提示配置 DNS。 [导入仓库](https://pages.edgeone.ai/document/importing-a-git-repository) · [构建配置](https://pages.edgeone.ai/document/build-guide) · [自定义域名](https://pages.edgeone.ai/document/custom-domain)
 

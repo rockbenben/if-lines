@@ -1,15 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { createExperienceFinder } from './similar-experiences.mjs';
-
-function readSecret() {
-  const configured = process.env.ZHIHU_ACCESS_SECRET?.trim();
-  if (configured) return configured;
-  try {
-    return readFileSync(new URL('../.zhihu-access-secret', import.meta.url), 'utf8').trim();
-  } catch {
-    return '';
-  }
-}
+import { createExperienceFinder } from './finder.mjs';
+import { readZhihuSecret } from '../zhihu-open-platform.mjs';
 
 async function readSituation(request) {
   const chunks = [];
@@ -41,7 +31,11 @@ function json(response, status, data) {
   response.end(JSON.stringify(data));
 }
 
-export function experienceApi({ secret = readSecret(), fetcher } = {}) {
+export function configuredExperienceApi() {
+  if (process.env.ENABLE_SIMILAR_EXPERIENCES === '1') return experienceApi();
+}
+
+export function experienceApi({ secret = readZhihuSecret(), fetcher } = {}) {
   const findExperiences = createExperienceFinder({ secret, fetcher });
   let running = 0;
   let windowStart = Date.now();

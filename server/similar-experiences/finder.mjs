@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { createZhihuRequest, ZhihuProviderError as ProviderError } from '../zhihu-open-platform.mjs';
 
-const origin = 'https://developer.zhihu.com';
-const [overview, ...steps] = readFileSync(new URL('./skills/similar-experiences/SKILL.md', import.meta.url), 'utf8')
+const [overview, ...steps] = readFileSync(new URL('../skills/similar-experiences/SKILL.md', import.meta.url), 'utf8')
   .replace(/\r\n/g, '\n')
   .replace(/^---\n[\s\S]*?\n---\n/, '')
   .split('\n## ');
@@ -9,13 +9,6 @@ const instructions = Object.fromEntries(steps.map(step => {
   const end = step.indexOf('\n');
   return [step.slice(0, end), step.slice(end + 1).trim()];
 }));
-
-class ProviderError extends Error {
-  constructor(code) {
-    super(code);
-    this.code = code;
-  }
-}
 
 function cleanText(value) {
   return typeof value === 'string' ? value.replace(/<\/?em>/gi, '').replace(/\s+/g, ' ').trim() : '';
@@ -68,24 +61,7 @@ function groundedExperiences(output, sources) {
 }
 
 export function createExperienceFinder({ secret, fetcher = fetch }) {
-  async function request(path, signal, body) {
-    const response = await fetcher(new URL(path, origin), {
-      method: body ? 'POST' : 'GET',
-      headers: {
-        Authorization: 'Bearer ' + secret,
-        'X-Request-Timestamp': String(Math.floor(Date.now() / 1000)),
-        'Content-Type': 'application/json',
-      },
-      body: body ? JSON.stringify(body) : undefined,
-      redirect: 'error',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(14000)]),
-    });
-    if (response.status === 429) throw new ProviderError('busy');
-    if (!response.ok) throw new ProviderError('upstream');
-    const data = await response.json();
-    if (data?.Code === 30001 || data?.Code === 30002) throw new ProviderError('busy');
-    return data;
-  }
+  const request = createZhihuRequest({ secret, fetcher });
 
   async function runSkill(task, input, signal) {
     const data = await request('/v1/chat/completions', signal, {

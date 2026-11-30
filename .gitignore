@@ -1,5 +1,10 @@
 /历史设计与资料.md
+/reference/local/
 /.zhihu-access-secret
+.env
+.env.*
+!.env.example
 /dist/
 /node_modules/
 __pycache__/
+.DS_Store
