@@ -270,7 +270,7 @@ class TrialTests(unittest.TestCase):
 
     def test_mobile_campus_images_in_static_subdirectory(self):
         release_image = Event()
-        delayed_image = self.scene_images["firstCampusTrip"].name
+        delayed_image = self.scene_images["major"].name
 
         class StaticHandler(SimpleHTTPRequestHandler):
             def do_GET(self):
@@ -303,17 +303,16 @@ class TrialTests(unittest.TestCase):
         self.page.route(f"**/scenes/{missing_image}", lambda route: route.abort())
         base = f"http://127.0.0.1:{port}/trial/"
         self.page.goto(base)
-        self.assertEqual(images, [])
+        featured_images = {
+            f"{base}scenes/{self.scene_images[scene].name}"
+            for scene in ["firstCampusTrip", "quitForChild", "collegeChange"]
+        }
+        self.assertEqual(set(images), featured_images)
         expect(self.part("similar-experiences")).to_have_count(0)
         self.page.get_by_role("searchbox").fill("不存在的目录词")
         expect(self.part("search-status")).to_contain_text("目录里没有找到")
         expect(self.part("similar-experiences")).to_have_count(0)
         self.open_entry("大学与深造", "major")
-        self.expect_scene_image("major")
-        self.action("entries").click()
-        self.assertEqual(images, [f"{base}scenes/{self.scene_images['major'].name}"])
-        self.action("clear-search").click()
-        self.page.locator('[data-pack="campus"]').click()
         picture = self.part("scene-image").get_by_role("img")
         bounds = picture.bounding_box()
         self.assertGreater(bounds["height"], 0)
@@ -322,8 +321,13 @@ class TrialTests(unittest.TestCase):
         options = self.part("options")
         options_before_load = options.bounding_box()
         release_image.set()
-        self.expect_scene_image("firstCampusTrip")
+        self.expect_scene_image("major")
         self.assertEqual(options.bounding_box(), options_before_load)
+        self.action("entries").click()
+        self.assertEqual(set(images), featured_images | {f"{base}scenes/{self.scene_images['major'].name}"})
+        self.action("clear-search").click()
+        self.page.locator('[data-pack="campus"]').click()
+        self.expect_scene_image("firstCampusTrip")
         self.choose(0)
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
         expect(self.part("scene-image")).to_have_count(0)
@@ -336,10 +340,11 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("学长给你们指出了回宿舍的路")
         expect(self.part("continuation").get_by_role("button")).to_have_count(1)
-        self.assertEqual(images, [
+        route_images = {
             f"{base}scenes/{self.scene_images[scene].name}"
-            for scene in ("major", "firstCampusTrip", "campusRideFromStation", "askCampusDirections-brothers")
-        ])
+            for scene in ("major", "campusRideFromStation", "askCampusDirections-brothers")
+        }
+        self.assertEqual(set(images), featured_images | route_images)
 
     def test_campus_ending_archives_without_opening_another_students_life(self):
         self.page.goto(PAGE)
@@ -1345,7 +1350,7 @@ class TrialTests(unittest.TestCase):
         }))""", STORAGE_KEY)
         self.page.reload()
         expect(self.page.locator('[data-pack="campus"]')).to_be_visible()
-        expect(self.part("question")).to_have_text("你想走进哪段人生？")
+        expect(self.part("question")).to_have_text("走进别人的生活")
 
     def test_full_host_restores_main_and_comparison(self):
         self.page.add_init_script("""
@@ -1383,6 +1388,31 @@ class TrialTests(unittest.TestCase):
         self.page.add_init_script("window.openai = { setWidgetState() {} };")
         self.page.reload()
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+
+    def test_directory_previews_open_the_selected_scene_offline(self):
+        self.page.set_viewport_size({"width": 320, "height": 700})
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        hero = self.part("directory-hero")
+        expect(hero.get_by_role("heading", level=2)).to_have_text("走进别人的生活")
+        expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles["firstCampusTrip"])
+        cover = hero.locator(".directory-shot img")
+        preview = hero.get_by_role("button", name="在家照顾孩子")
+        preview.focus()
+        self.page.keyboard.press("Enter")
+        expect(preview).to_have_attribute("aria-pressed", "true")
+        expect(hero.get_by_role("heading", level=3)).to_have_text(self.scene_titles["quitForChild"])
+        expect(cover).to_have_count(1)
+        expect(cover).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['quitForChild'].name}"))
+        self.page.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=cover.element_handle())
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        hero.get_by_role("button", name="浏览全部经历").click()
+        expect(self.page.get_by_role("heading", name="浏览真实经历")).to_be_focused()
+        self.action("enter-featured").click()
+        expect(self.part("question")).to_have_text(self.scene_titles["quitForChild"])
+        expect(hero).to_have_count(0)
+        self.expect_scene_image("quitForChild")
 
     def test_search_uses_one_focus_ring_for_each_control(self):
         self.page.goto(PAGE)

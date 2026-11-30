@@ -1,19 +1,29 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Search as SearchIcon, Shuffle, X } from '@lucide/vue';
+import { ArrowDown, ArrowRight, Search as SearchIcon, Shuffle, X } from '@lucide/vue';
 import ChoiceCard from './ChoiceCard.vue';
+import SceneImage from './SceneImage.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { exactEntries, findEntries, findPacks, packIds, packStages } from './directory.ts';
 
-const emit = defineEmits<{ pack: [id: string]; scene: [id: string] }>();
+defineProps<{ active: boolean }>();
+const emit = defineEmits<{ pack: [id: string]; scene: [id: string]; opening: [pack: string, scene: string] }>();
 
 const searchText = ref('');
 const selectedPackStage = ref('');
 const input = ref<HTMLInputElement>();
+const library = ref<HTMLElement>();
 const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
-const featuredIds = ['campus', 'childcare', 'college'];
+const featured = [
+  { pack: 'campus', id: 'firstCampusTrip', label: '第一次离家', color: 'amber' },
+  { pack: 'childcare', id: 'quitForChild', label: '在家照顾孩子', color: 'rose' },
+  { pack: 'college', id: 'collegeChange', label: '重选自己的路', color: 'jade' },
+] as const;
+const featuredIndex = ref(0);
+const preview = computed(() => featured[featuredIndex.value]);
+const previewScene = computed(() => scenes[preview.value.id]);
 const packOpenings: Record<string, string> = {
   campus: '准室友和你坐同一班车，家里却想把你送到学校。',
   childcare: '产假结束要返岗。找人接手、请长辈帮忙，还是自己带？',
@@ -28,20 +38,20 @@ const packsByStage = entryGroups
   .filter(group => group.ids.length > 0);
 
 const packGroups = computed(() => {
-  if (query.value) return [{ title: '', ids: matchingPacks.value, featured: false }];
+  if (query.value) return [{ title: '', ids: matchingPacks.value }];
   if (selectedPackStage.value) {
-    return packsByStage.filter(group => group.title === selectedPackStage.value)
-      .map(group => ({ ...group, featured: false }));
+    return packsByStage.filter(group => group.title === selectedPackStage.value);
   }
-  return [
-    { title: '推荐先走这几程', ids: featuredIds, featured: true },
-    ...entryGroups.map(([title]) => ({
-      title,
-      ids: packIds.filter(id => !featuredIds.includes(id) && packStages.get(id)?.[0] === title),
-      featured: false,
-    })),
-  ].filter(group => group.ids.length);
+  return entryGroups.map(([title]) => ({
+    title,
+    ids: packIds.filter(id => packStages.get(id)?.[0] === title),
+  })).filter(group => group.ids.length);
 });
+
+function browseLibrary() {
+  library.value?.scrollIntoView({ block: 'start' });
+  library.value?.focus({ preventScroll: true });
+}
 
 function clearSearch() {
   searchText.value = '';
@@ -74,7 +84,49 @@ function packDetail(id: string) {
 
 <template>
   <div data-part="home" class="directory">
-    <section class="directory-hero">
+    <section v-if="active" class="directory-hero" :data-tone="preview.color"
+      aria-labelledby="directory-title" data-part="directory-hero">
+      <div class="directory-shot">
+        <Transition name="directory-shot">
+          <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" />
+        </Transition>
+      </div>
+      <div class="directory-light" aria-hidden="true"></div>
+      <div class="directory-hero-content">
+        <div class="directory-intro">
+          <p class="directory-intro-kicker">真实亲历 · 由你走一遍</p>
+          <slot name="heading" />
+          <div class="directory-preview" aria-live="polite">
+            <h3>{{ previewScene.play?.title ?? previewScene.title }}</h3>
+            <p>{{ previewScene.text.split('\n')[0] }}</p>
+          </div>
+          <div class="directory-hero-actions">
+            <button class="btn directory-enter" type="button" data-action="enter-featured"
+              @click="emit('opening', preview.pack, preview.id)">
+              走进这一幕 <ArrowRight :size="18" aria-hidden="true" />
+            </button>
+            <button class="btn directory-random" type="button" data-action="random"
+              @click="emit('pack', packIds[Math.floor(Math.random() * packIds.length)])">
+              <Shuffle :size="16" aria-hidden="true" /> 随机走一段
+            </button>
+          </div>
+        </div>
+        <div class="directory-filmstrip" role="group" aria-label="预览真实经历">
+          <button v-for="(frame, index) in featured" :key="frame.id" class="directory-frame" type="button"
+            :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="featuredIndex = index">
+            <SceneImage :scene-id="frame.id" mode="thumb" eager aria-hidden="true" />
+            <span>{{ frame.label }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="directory-hero-footer">
+        <button type="button" @click="browseLibrary">浏览全部经历 <ArrowDown :size="13" aria-hidden="true" /></button>
+        <span>情境插图</span>
+      </div>
+    </section>
+
+    <section id="directory-library" class="directory-library" aria-labelledby="directory-library-title">
+      <h3 id="directory-library-title" ref="library" tabindex="-1">浏览真实经历</h3>
       <search class="entry-search-landmark" data-part="search">
         <form class="entry-search" @submit.prevent="submitSearch">
           <label for="directory-search" class="visually-hidden">搜索经验包和抉择</label>
@@ -82,11 +134,6 @@ function packDetail(id: string) {
             <SearchIcon class="search-icon" :size="17" aria-hidden="true" />
             <input id="directory-search" ref="input" v-model="searchText" type="search"
               placeholder="搜带娃、转专业等关键词" enterkeyhint="search" autocomplete="off" @keydown="searchKeydown">
-            <button class="btn-icon search-random" type="button" data-action="random"
-              aria-label="随机挑一个经验包" title="随机挑一个经验包" :hidden="!!query"
-              @click="emit('pack', packIds[Math.floor(Math.random() * packIds.length)])">
-              <Shuffle :size="16" aria-hidden="true" />
-            </button>
             <button class="btn-icon" type="button" data-action="clear-search" aria-label="清除搜索"
               :hidden="!query" @click="clearSearch">
               <X :size="16" aria-hidden="true" />
@@ -112,12 +159,11 @@ function packDetail(id: string) {
     <nav v-if="!query || matchingPacks.length" data-part="packages" class="packages-nav"
       aria-label="人生经验包">
       <h3 v-if="query" class="directory-result-title">经验包</h3>
-      <section v-for="group in packGroups" :key="group.title || 'results'" class="pack-group"
-        :class="{ 'pack-group--featured': group.featured }">
+      <section v-for="group in packGroups" :key="group.title || 'results'" class="pack-group">
         <header v-if="group.title" class="pack-group-head">
           <h3>{{ group.title }}</h3>
         </header>
-        <div v-if="group.ids.length" class="pack-list" :class="{ 'pack-list--featured': group.featured }">
+        <div v-if="group.ids.length" class="pack-list">
           <ChoiceCard v-for="id in group.ids" :key="id" variant="pack" :data-pack="id"
             :label="experiencePacks[id].title" :detail="packDetail(id)"
             @click="emit('pack', id)" />

@@ -221,7 +221,7 @@ const resultCaption = computed(() => {
   const result = scenes[step.id];
   return result.resultTitles?.[step.pick] ?? result.closingTitle ?? '';
 });
-const question = computed(() => home.value ? '你想走进哪段人生？'
+const question = computed(() => home.value ? '走进别人的生活'
   : trackPack.value ? trackPack.value.title
   : state.closed && !atEnd.value ? '在这里停一停'
   : atEnd.value ? resultCaption.value || (last.value ? actionLabel(last.value.id, last.value.pick) : '')
@@ -942,7 +942,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
 </script>
 
 <template>
-  <main id="commute-if" :class="{ 'is-playing': playing }">
+  <main id="commute-if" :class="{ 'is-playing': playing, 'is-directory': home }">
     <header v-if="!playing" class="masthead">
       <div class="brand">
         <BookMarked class="brand-icon" :size="18" aria-hidden="true" />
@@ -971,12 +971,13 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
     </header>
 
-    <section v-if="home" class="home-heading">
-      <h2 ref="heading" data-part="question" tabindex="-1">{{ question }}</h2>
-      <p class="text-muted">不用亲身踩坑，也能从别人的真实选择里学到人生经验。</p>
-    </section>
+    <Directory :active="home" :hidden="!home" @pack="openPack" @scene="startRoute(null, $event)" @opening="startRoute">
+      <template #heading>
+        <h2 id="directory-title" ref="heading" data-part="question" tabindex="-1">走进别人的<span>生活</span></h2>
+      </template>
+    </Directory>
 
-    <section v-else-if="trackPack" class="track-picker">
+    <section v-if="trackPack && !home" class="track-picker">
       <div class="track-picker-top">
         <p v-if="trackStages.length === 1" class="eyebrow-tag">{{ trackStages[0] }}</p>
         <button class="btn-link" type="button" @click="browseDirectory(true)">
@@ -1394,6 +1395,5 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
     </dialog>
 
-    <Directory :hidden="!home" @pack="openPack" @scene="startRoute(null, $event)" />
   </main>
 </template>

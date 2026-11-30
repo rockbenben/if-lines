@@ -12,8 +12,9 @@ import { getSceneArtwork } from './sceneVisuals.ts';
 
 const props = withDefaults(defineProps<{
   sceneId: string;
-  mode?: 'stage' | 'thumb';
+  mode?: 'stage' | 'thumb' | 'cover';
   accented?: boolean;
+  eager?: boolean;
   ending?: boolean;
 }>(), {
   mode: 'stage',
@@ -35,10 +36,10 @@ watch(imageUrl, () => {
     v-if="artwork && imageUrl && !failed"
     class="scene-image"
     :class="[
-      mode === 'thumb' ? 'scene-image--thumb' : 'scene-image--stage',
+      'scene-image--' + mode,
       { 'is-loaded': loaded, 'is-accented': accented },
     ]"
-    :data-part="mode === 'thumb' ? undefined : 'scene-image'"
+    :data-part="mode === 'stage' ? 'scene-image' : undefined"
     :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
   >
     <img
@@ -46,13 +47,13 @@ watch(imageUrl, () => {
       :alt="artwork.alt"
       width="1080"
       height="720"
-      :fetchpriority="mode === 'stage' ? 'high' : undefined"
-      :loading="mode === 'thumb' ? 'lazy' : undefined"
+      :fetchpriority="mode !== 'thumb' ? 'high' : undefined"
+      :loading="mode === 'thumb' && !eager ? 'lazy' : undefined"
       decoding="async"
       @load="loaded = true"
       @error="failed = true"
     >
-    <figcaption v-if="mode !== 'thumb'" class="scene-image-caption">情境插图</figcaption>
+    <figcaption v-if="mode === 'stage'" class="scene-image-caption">情境插图</figcaption>
   </figure>
 </template>
 
@@ -75,6 +76,11 @@ watch(imageUrl, () => {
 .scene-image--stage img {
   position: relative;
   z-index: 1;
+}
+
+.scene-image--cover {
+  position: absolute;
+  inset: 0;
 }
 
 .scene-image--thumb {
