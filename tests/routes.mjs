@@ -4,7 +4,7 @@ import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
 import { entries, nextExperience, packIdsForExperience, packsForScene, relatedExperience, suggestedExperiences } from '../src/directory.ts';
 import { stepSources } from '../src/experience.ts';
-import { afterEndScene, choiceDetail, choicePerson, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
+import { afterEndScene, choiceDetail, choicePerson, choiceTransitionContext, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore, save } from '../src/storage.ts';
 import formerMultiStepFallbacks from './fixtures/former-multi-step-fallbacks.json' with { type: 'json' };
 import remainingRoutes from './fixtures/remaining-routes.json' with { type: 'json' };
@@ -31,6 +31,22 @@ for (const [id, scene] of Object.entries(scenes)) {
     assert.equal(nextScene(id, pick), target, id);
     assert.ok(Object.hasOwn(people, choicePerson(scene, pick)), id);
     if (scene.choices.length > 1) assert.ok(choiceDetail(id, pick).trim(), `${id}:${pick}`);
+    const path = [{ jump: id }, { pick }];
+    const continuation = afterEndScene(id, pick);
+    const destination = target ?? continuation;
+    if (destination) {
+      const { steps: [previous] } = locate(path);
+      const nextPath = target ? path : [{ jump: destination }];
+      const { picks } = locate(nextPath);
+      assert.ok(picks.some(nextPick => choicePerson(scenes[destination], nextPick) === previous.who), `${id}:${pick}`);
+      for (const nextPick of picks) {
+        const { steps } = locate([...nextPath, { pick: nextPick }]);
+        const step = steps.at(-1);
+        const premise = choiceTransitionContext(step, previous);
+        if (step.who === previous.who) assert.equal(premise, '', `${destination}:${nextPick}`);
+        else assert.ok(premise.trim(), `${destination}:${nextPick}`);
+      }
+    }
   }
   for (const previous of scene.compareAfter ?? []) {
     assert.ok(directory.has(previous), id);

@@ -34,7 +34,7 @@ import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, relatedScene, suggestedExperiences } from './directory.ts';
-import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
+import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choiceDetail, choicePerson, choiceTransitionContext, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
 import type { CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, Step } from './types.ts';
@@ -89,6 +89,8 @@ const samePersonBridge = computed(() => {
 const carryover = computed(() => !last.value ? samePersonBridge.value : undefined);
 const evidenceStep = computed(() => last.value ?? carryover.value);
 const resultStep = computed(() => !state.closed || atEnd.value ? last.value : undefined);
+const resultContext = computed(() => resultStep.value
+  ? choiceTransitionContext(resultStep.value, previousEnding.value) : '');
 const visibleSceneId = computed(() => route.value.revealed?.id ?? route.value.id);
 const scene = computed(() => {
   if (visibleSceneId.value) return scenes[visibleSceneId.value];
@@ -1153,6 +1155,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
+              <p v-if="resultContext" data-part="result-context">{{ resultContext }}</p>
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
@@ -1173,6 +1176,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 data-part="question" tabindex="-1">{{ question }}</h1>
             </div>
             <div class="story-body">
+              <p v-if="resultContext && atEnd" class="story-prose" data-part="result-context">{{ resultContext }}</p>
               <p v-if="resultStep && atEnd" class="story-prose" data-part="feedback-text"
                 aria-live="polite">{{ resultStep.consequence }}</p>
               <div v-if="context && !state.closed" class="story-narration" data-part="context">

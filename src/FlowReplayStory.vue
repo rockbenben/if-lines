@@ -7,6 +7,7 @@ const props = defineProps<{
   title: string;
   paragraphs: string[];
   action?: string;
+  actionContext?: string;
   outcome?: string;
   phase: 0 | 1 | 2;
   running: boolean;
@@ -62,6 +63,7 @@ watch(() => props.running, running => {
       </section>
       <section v-if="phase >= 1 && action" ref="actionBlock" class="replay-story-block replay-story-action" data-part="replay-action">
         <h3><CornerDownRight :size="15" aria-hidden="true" />你选了</h3>
+        <p v-if="actionContext">{{ actionContext }}</p>
         <p>{{ action }}</p>
       </section>
       <section v-if="phase >= 2 && outcome" ref="outcomeBlock" class="replay-story-block replay-story-outcome" data-part="replay-outcome">

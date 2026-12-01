@@ -9,7 +9,7 @@ import SourceList from './SourceList.vue';
 import { comparisonNotes, scenes } from './data.ts';
 import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
 import { entryById } from './directory.ts';
-import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, visitsFromPaths } from './routes.ts';
+import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, choiceTransitionContext, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import type { AlternateRoute, CanvasVisit, RoutePath, SavedRoute, Step } from './types.ts';
 
@@ -703,6 +703,7 @@ const playbackStory = computed(() => {
     title: node.title,
     paragraphs: narrativeForScene(id, previous, startsSegment).trim().split(/\n+/),
     action: step ? actionLabel(id, step.pick) : undefined,
+    actionContext: step ? choiceTransitionContext(step, previous) : undefined,
     outcome: step?.consequence,
   };
 });
@@ -1196,7 +1197,10 @@ function endReplay() {
 function replayReadingTime() {
   const story = playbackStory.value;
   if (playbackPhase.value === 0) return Math.max(3200, 1400 + (story?.paragraphs.join('').length ?? 0) * 55);
-  if (playbackPhase.value === 1) return Math.max(2000, 900 + (story?.action?.length ?? 0) * 55);
+  if (playbackPhase.value === 1) {
+    const characters = (story?.actionContext?.length ?? 0) + (story?.action?.length ?? 0);
+    return Math.max(2000, 900 + characters * 55);
+  }
   return Math.max(3400, 1500 + (story?.outcome?.length ?? 0) * 55);
 }
 

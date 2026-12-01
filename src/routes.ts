@@ -39,6 +39,12 @@ export function choiceDetail(id: string, pick: number) {
   return scenes[id].choiceDetails?.[pick] ?? choiceConditions[id]?.[pick] ?? '';
 }
 
+export function choiceTransitionContext(step: Step, previous?: Step) {
+  const following = step.following
+    ?? (previous && afterEndScene(previous.id, previous.pick) === step.id ? previous.who : undefined);
+  return following && following !== step.who ? choiceDetail(step.id, step.pick) : '';
+}
+
 export function actionLabel(id: string, pick: number) {
   return scenes[id].actionLabels?.[pick] ?? scenes[id].choices[pick][0];
 }

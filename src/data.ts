@@ -272,7 +272,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'nurseryAfterWork',
     compareAfter: ['hireAfterReturn'],
     title: '刚入托，孩子到门口就哭，接着怎么送？',
-    text: '刚入托的孩子不愿和家人分开。家长和老师一起想办法，家人能留下多久，各家情况不同。',
+    text: '走到托班门口，孩子又哭起来。你还得想办法让孩子进门。跟老师一起安抚，还是多留一阵，要看今天能留下多久。',
     passages: { 0: '看北青深一度「送托」，小敏和老师在第二天入园时安抚女儿及接下来一周', 1: '看张懿《家园合作应对入托分离焦虑》情景片段一、二，商议陪三个半天、在教室探索和用勺吃饭' },
     choices: [
       ['和老师一起在门口安抚，再送她进去', 'askTeacherAfterNurseryPickup', '老师和家长一起劝了很久，孩子终于进了园。类似的早晨持续了大约一周。'],
@@ -302,7 +302,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'nurseryMonitor',
     compareAfter: ['changeLocalNursery'],
     title: '停托之后，预付的托费怎么处理？',
-    text: '照料结束时，托费已经预付。有人主动提出停托，也有人遇到机构停班。',
+    text: '孩子不再去原来的托班，剩下的费用却已经交了。现在得把账目和园方的说法弄清楚，再决定怎么开口要回这笔钱。',
     passages: { 0: '看新京报高女士在查看监控后提出退费、被要求签字且不能留底的段落', 1: '看人民法院报「教培退款」中小美和另外十三位家长起诉、法院合并调解的段落' },
     choices: [
       ['签下园方要求的退费协议', 'describeSignedDaycareTerms', '你签了字，园方没让你留一份协议。'],
@@ -426,7 +426,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'jobOfferStay',
     compareAfter: ['restartSearchAfterStaying'],
     title: '换到新团队，怎么上手现在的工作？',
-    text: '新岗位和上一份工作不太一样。有人手边有可以追溯的旧记录，也有人能跟带教一起做具体任务。',
+    text: '到了新团队，手里的活已经开始。你得先弄明白这组人平时怎么做，才能接上手头这件事。',
     chapterOpening: '在上海换到中台团队后，你打开飞书和 Git，想先弄清组里以前做过什么。要是新人已经排好了结对，跟带教一起做手头的小功能，也是一个能上手的办法。',
     passages: { 0: '看牛客自述九月到上海入职后翻看组内飞书和 Git 记录，至十二月岗位被裁撤的段落', 1: '看 Negin Melina S 自述「Current job and reflections」一节，结对、小功能及半年后的独立任务' },
     choices: [
@@ -504,7 +504,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'jobFirstQuit',
     compareAfter: ['budgetAfterFirstQuit'],
     title: '先辞了职，下一份工作去哪里找？',
-    text: '上一份工作已经结束，你准备重新找工作。有人把目标放到另一座城市，也有人先看家乡的机会。',
+    text: '上一份工作已经结束，简历又要投出去了。你得决定把面试排在哪儿，以及等录用的日子在哪里过。',
     passages: { 0: '看时代周报陈乐自述，第一次从杭州服装电商公司离职、想去上海找工作', 1: '看半岛新闻许苏韩自述「裸辞：我想去流浪」，第一次离职及应聘本地美食号' },
     choices: [
       ['到上海找下一份工作', 'interviewWeekForShanghai', '离开杭州以后，你把求职目标放在上海，想找到更有挑战性的工作。'],
@@ -524,7 +524,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'hometownFoodEditor',
     compareAfter: ['lookForWorkInShanghai'],
     title: '做过本地美食编辑后，下一步怎么走？',
-    text: '已经有写稿和做本地内容的经验。有人在现有团队里换了职责，有人去外地的更大账号继续做编辑。',
+    text: '本地的稿子已经写过一阵，你也知道怎样把一家店讲给读者听。下一步是改变手里做的事，还是去新的地方接着做内容？',
     passages: { 0: '看半岛新闻许苏韩自述在本地美食公众号做两年及从小编转做策划的段落', 1: '看看客 inSight 拍拍自述第二节，去北京美食号、参与粉丝活动以及疫情后的去向' },
     choices: [
       ['从美食小编做到内容策划', 'takeMediaRoleInHuizhou', '你在本地美食公众号做了两年，从写稿做到内容策划。后来这个号开始走下坡路。'],
@@ -696,7 +696,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'closerCareHome',
     compareAfter: ['visitMotherAtCenter'],
     title: '长辈刚住进新机构，家里怎么帮着适应？',
-    text: '住处换了，家里人仍想参与。有的人通过探望让长辈放心，有的人先弄清院里谁负责哪些照护。',
+    text: '长辈刚住进新的照护机构，屋子和天天见的人都不一样了。家里要想一想，哪件事现在最需要有人去搭一把手。',
     passages: { 0: '看朱玲自述《转向社区养老院》「福利改善」开头，弟弟第一周每天探望和父母的反应', 1: '看世界日报家属自述，母亲转入较近的疗养院、家属开会及制作小册子的段落' },
     choices: [
       ['弟弟在入住第一周每天来一趟', 'visitFatherAfterCareIncident', '母亲见到弟弟就靠上去，父亲知道儿子来了方便，也渐渐放宽了心。'],
@@ -979,7 +979,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   acceptQuickOffer: {
     who: 'quitJobSearch',
     title: '找了一阵工作，接下眼前这份录用吗？',
-    text: '已经找了一阵，眼前终于有份录用，但条件还没到自己原先的期待。先接下来，还是再找？',
+    text: '找了好一阵，终于等到录用。现在得答复。摆在眼前的条件，还得和手里能等的时间一起算。',
     compareAfter: ['searchAfterQuitting'],
     passages: { 0: '看 Angela 自述投简历两个月后面试当天收到录用并接受的段落', 1: '看 sixstring480 对门店实际时薪、拒绝及一周后拿到另一份录用的自述', 2: '看发帖人谈被裁后的空档、几天内答复、搬迁成本和拒绝以后的状态', 3: '看 2022 年 8 月 26 日下午 1:52，The New Wanderer 谈当天录用、24 小时答复及拒绝后一段时间没有新录用的留言' },
     choices: [
@@ -1092,7 +1092,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   schoolMeal: {
     who: 'specialMeal',
     title: '学校的午饭有不能吃的东西，中午在哪吃？',
-    text: '你对某些食物过敏，午饭需要另作安排。有人在食堂开专窗之前回家吃，也有人由住在附近的长辈送饭。',
+    text: '到了午饭时间，别的同学照常吃饭。你有些食物不能碰，这顿饭得先弄清楚哪些能吃，再决定从哪里准备。',
     chapterOpening: '到了午饭时间，同学们往食堂走。一名对某些食物过敏的孩子，原来得回家吃完再来。后来学校有了专窗，可以另外领一份餐。',
     passages: {
       0: '看扬子晚报开头，苏州大儒实验小学学生说过去午间得回家吃饭',
@@ -1108,7 +1108,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   elderDay: {
     who: 'dayCare',
     title: '白天排不开照护，要固定日托还是有事再找替班？',
-    text: '家里的长辈需要有人照料。附近可能有能每天接送的服务点，也有家庭只在看病或开家长会的那几天找人接手。',
+    text: '白天有人脱不开身，家里还需要有人接手照料。是每天都有这一段空当，还是只有几天赶不开，得先算清楚。',
     passages: { 0: '看潮新闻「照护难题怎么解」中老庄的七小时社区日托及女婿的照护反馈', 1: '看重庆日报「喘息服务让失能老人的儿女喘口气」中吴馨住院、提前出院接母亲的段落' },
     choices: [
       ['每天送社区日托，下午接回', null, '早上九点送、下午四点接。白天有人接手，夜里照料仍在家里。'],
@@ -1118,7 +1118,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   retireClass: {
     who: 'flute',
     title: '退休后想学点东西，第一堂课去哪？',
-    text: '退休后有了能重新安排的时间。家门口可能有学习点，有人则得先等到照护时间松一些，或等住处里开课。',
+    text: '退休以后，想腾出一段时间学点东西。先看看课开在哪儿、每周能不能去，以及出门这段路走不走得动。',
     passages: {
       0: '看「葫芦丝吹响新生活」中杨晓春讲皋兰学习点、报名和换气及指法练习的段落',
       1: '看「七十七岁学魔方」中苗红讲行动不便、院内开班和练了约半年的段落',
@@ -1224,7 +1224,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   marriage: {
     who: 'simpleWedding',
     title: '领证和结婚仪式，想先做哪一步？',
-    text: '两个人准备共同生活。有一对先去登记，觉得仪式可以以后再说。另一对早就安排了婚礼，登记这件事仍在商量。',
+    text: '要一起过日子了，领证和婚礼都还需要谈。登记得商量时间，仪式也牵涉双方家里。先把哪件定下来？',
     chapterOpening: '两个人商量登记，双方父母也关心婚礼怎么安排。也有一对已经定了婚礼，领证的日子还没商量好。',
     passages: {
       0: '看《联合早报》开头，冯琳芮谈领证后一直没打算办婚礼，以及父母后来催促',
@@ -1264,7 +1264,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   parenthood: {
     who: 'twoPeople',
     title: '一起过了几年，还沿用当初的生育决定吗？',
-    text: '之前的生活按不生孩子安排。一起过了几年，有人仍想维持两人的生活，也有人改变了主意。',
+    text: '原来商量好不生孩子，日子一直按两个人来过。几年过去，再谈起这件事，你们还想照原来的决定往下走吗？',
     passages: { 0: '看受访者谈和伴侣形成不生育默契，以及从三十岁起收集养老院信息、每月往养老基金账户存钱的段落', 1: '看饭饭口述第一节，丈夫尊重不生育决定，以及第三节，她在母亲和爱犬离世后改变主意、开始为备孕做准备' },
     choices: [
       ['维持两人生活，把以后的照料提上日程', null, '你从三十岁开始收集养老院信息，还为自己开了一个账户，每月存一笔钱。'],
@@ -1290,7 +1290,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   tryDailyFromZhangjiakou: {
     who: 'bj',
     title: '在北京租住了一阵，要试试天天回家吗？',
-    text: '李先生工作日还是回北京的出租屋。伴侣和孩子在张家口，他想和家人商量，能否把租房的钱用来试一周跨城往返。',
+    text: '工作日下班，你还是回北京的出租屋。伴侣和孩子在张家口。你想跟家人算算，把房租用来买一周的往返车票，能不能试着天天见面。',
     closingTitle: '试完第一周之后',
     passages: { 0: '看九派新闻「李先生 河北张家口往返北京 每天通勤」口述中的北京租房、试一周和受访时的通勤状态' },
     choices: [
@@ -1376,8 +1376,8 @@ export const scenesInDataFile: Record<string, Scene> = {
   },
   rail: {
     who: 'xg',
-    title: '晚班车只剩部分日子开，怎么继续每天回家？',
-    text: '原先赶得上的晚班车改了时刻。还有白天的班要上，晚上也想赶回家，得重新找一条每天能走的路。',
+    title: '每天往返两座城，怎么配合上下班时间？',
+    text: '白天在一座城上班，晚上想回另一座城住。得先把上下班和两头的车次对上。哪几天能坐车，哪几天得另想办法？',
     chapterOpening: '在武汉五点半下班，原来能赶上六点半回孝感的高铁。时刻一改，这趟车只在周五和周日开。\n周一到周四晚上，也得想办法回家。',
     passages: {
       0: '看武汉晚报第八版王军口述，十月时刻调整前的晚班、调整后周一至周四开车而周五仍坐高铁',
@@ -1463,7 +1463,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   distance: {
     who: 'tz',
     title: '平时各在一城，怎样一起过日子？',
-    text: '你和孩子在上海，伴侣仍在台州。你后来既增加了全家出门的时间，也会在平日讲讲上海的生活。',
+    text: '你和孩子住在上海，伴侣仍在台州。平日能说上话，见面却要腾出整段时间。隔着两座城，怎么让家里的事都能一起参与？',
     passages: { 1: '看十点人物志陈邻口述增加自驾游后的段落，他和妻子分享上海的工作、午饭及孩子的日常' },
     choices: [
       ['每个月留一趟全家自驾游', null, '原有回家的频率不变，每月再留一趟全家出门的时间。相处不用全挤在到家后的几个小时。'],
@@ -1486,7 +1486,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   addFamilyTripsAfterMove: {
     who: 'tz',
     title: '孩子住在上海，怎么和留在台州的家人多见面？',
-    text: '陈邻带孩子住到了上海，妻子仍在台州。你按原来的频率回家，也想给一家人多留一点共处的时间。',
+    text: '你带孩子住到了上海，妻子还在台州。照原来的频率回去，一家人能凑在一起的时间还是不多。要再挪出一段时间，怎么排？',
     closingTitle: '一家人多一点共处时间',
     passages: { 0: '看十点人物志陈邻的采访，孩子住到上海后增加家庭自驾游、分享上海日常的段落' },
     choices: [
