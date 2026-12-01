@@ -1227,10 +1227,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   <span>下一幕 · {{ relatedPreview.title }}</span>
                   <ChevronDown :size="15" aria-hidden="true" />
                 </summary>
-                <p class="story-continuation-relation">{{ relatedPreview.context }}</p>
-                <p v-if="relatedPreview.note" class="story-continuation-relation">{{ relatedPreview.note }}</p>
-                <div class="options">
-                  <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" variant="choice"
+                <p class="story-related-context">{{ relatedPreview.context }}</p>
+                <p v-if="relatedPreview.note" class="story-related-context">{{ relatedPreview.note }}</p>
+                <div class="options story-related-options" role="group" aria-label="下一幕的走法">
+                  <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" class="story-related-option"
                     :label="option.label" :detail="option.detail"
                     @click="followSuggestedScene(relatedPreview.packId, relatedPreview.id, option.pick)" />
                 </div>

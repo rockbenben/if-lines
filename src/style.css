@@ -2063,12 +2063,6 @@ details[open] > summary .drawer-chevron {
   font-weight: 650;
 }
 
-#commute-if .story-continuation-relation {
-  margin-block-end: .22rem;
-  color: rgba(215, 232, 227, 0.8);
-  font-size: .86rem;
-}
-
 .story-continuation-title {
   font-weight: 650;
   margin-bottom: .35rem;
@@ -2112,6 +2106,46 @@ details[open] > summary .drawer-chevron {
 
 .story-related-preview[open] > summary svg {
   transform: rotate(180deg);
+}
+
+#commute-if .story-related-context {
+  max-inline-size: 40em;
+  margin-block: .25rem .55rem;
+  color: #bdccc6;
+  font-size: .88rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.story-related-options {
+  max-inline-size: 40rem;
+  gap: .15rem;
+  margin-block: .45rem .65rem;
+}
+
+.story-related-preview .story-related-option {
+  align-items: center;
+  min-block-size: 44px;
+  padding: .5rem .65rem;
+  border-color: rgba(220, 237, 232, .24);
+  background: transparent;
+  box-shadow: none;
+}
+
+.story-related-preview .story-related-option:is(:hover, :focus-visible) {
+  border-color: #9ab6ad;
+  background: rgba(235, 246, 241, .1);
+}
+
+.story-related-option strong {
+  color: #e5eeeb;
+  font-size: .9rem;
+  font-weight: 500;
+}
+
+.story-related-option :is(.option-arrow, .option-detail) {
+  margin-block-start: 0;
+  color: #bdccc6;
 }
 
 .story-next {
