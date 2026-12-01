@@ -1170,8 +1170,12 @@ class TrialTests(unittest.TestCase):
         related = self.part("related-experience")
         expect(related).to_contain_text("另一位上班族重新有了收入")
         next_choice = related.get_by_role("button").first
-        source = self.action("step-evidence")
-        pack = self.action("close-ending")
+        source = self.page.get_by_role("button", name="原文出处")
+        pack = self.page.get_by_role("button", name="查看经验包")
+        for action in (source, pack):
+            expect(action).to_have_text("")
+            self.assertGreaterEqual(action.bounding_box()["width"], 44)
+            self.assertGreaterEqual(action.bounding_box()["height"], 44)
         self.assertLess(outcome.bounding_box()["y"], next_choice.bounding_box()["y"])
         self.assertLess(next_choice.bounding_box()["y"], source.bounding_box()["y"])
         self.assertLess(next_choice.bounding_box()["y"], pack.bounding_box()["y"])

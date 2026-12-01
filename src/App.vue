@@ -1158,10 +1158,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
               <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
-              <button v-if="!state.closed" class="btn story-secondary-action" type="button"
-                data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
-                <BookOpen :size="15" aria-hidden="true" />
-                <span>查看这一步的出处</span>
+              <button v-if="!state.closed" class="btn-icon story-secondary-action" type="button"
+                data-action="step-evidence" aria-label="原文出处" title="原文出处"
+                aria-haspopup="dialog" @click="openStepEvidence">
+                <BookOpen :size="16" aria-hidden="true" />
               </button>
             </aside>
             <div class="story-heading">
@@ -1254,12 +1254,14 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               </section>
               <div v-if="atEnd && !state.closed" class="story-actions story-ending-tools viz-row"
                 :data-part="nextPreview ? undefined : 'journey-end'" role="group" aria-label="这段经历的资料">
-                <button v-if="resultStep" class="btn story-secondary-action" type="button"
-                  data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
-                  原文出处
+                <button v-if="resultStep" class="btn-icon story-secondary-action" type="button"
+                  data-action="step-evidence" aria-label="原文出处" title="原文出处"
+                  aria-haspopup="dialog" @click="openStepEvidence">
+                  <BookOpen :size="16" aria-hidden="true" />
                 </button>
-                <button class="btn story-secondary-action" type="button" data-action="close-ending" @click="finishExperience">
-                  查看经验包
+                <button class="btn-icon story-secondary-action" type="button" data-action="close-ending"
+                  aria-label="查看经验包" title="查看经验包" aria-haspopup="dialog" @click="finishExperience">
+                  <Library :size="16" aria-hidden="true" />
                 </button>
               </div>
               <div v-if="state.closed && !stageDrawerOpen" class="story-actions viz-row">

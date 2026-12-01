@@ -1865,30 +1865,25 @@ details[open] > summary .drawer-chevron {
 }
 
 .scene-stage .story-secondary-action {
-  padding-inline: .5rem;
-  min-height: 36px;
   border-radius: 999px;
   border-color: transparent;
   background: transparent;
-  color: #e7c9a4;
-  font-size: .82rem;
+  color: #bdccc6;
 }
 
-.scene-stage .story-secondary-action:hover:not(:disabled) {
-  border-color: rgba(233, 177, 110, 0.25);
-  background: rgba(233, 177, 110, 0.12);
-  color: #fff2e0;
-  text-decoration: underline;
-  text-underline-offset: .2em;
+.scene-stage .story-secondary-action:is(:hover, :focus-visible) {
+  border-color: transparent;
+  background: rgba(235, 246, 241, 0.1);
+  color: #f3f7f5;
 }
 
 .story-result .story-secondary-action {
-  margin-block-start: .25rem;
-  margin-inline-start: -.5rem;
+  margin-inline-start: -.875rem;
 }
 
 .story-ending-tools {
-  margin-inline-start: -.5rem;
+  gap: .25rem;
+  margin-inline-start: -.875rem;
 }
 
 .story-options {
@@ -4235,10 +4230,6 @@ dialog.flow-review[open]::backdrop {
 
   .story-result {
     padding: .65rem .8rem;
-  }
-
-  .scene-stage .story-secondary-action {
-    min-block-size: 44px;
   }
 
   .scene-stage :is(.option-card--choice, .option-card--track, .story-next) {
