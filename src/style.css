@@ -409,15 +409,23 @@ body:has(#commute-if.is-playing) {
   color: var(--ink);
 }
 
-#commute-if .masthead-actions {
+#commute-if .masthead-actions,
+#commute-if .masthead-tools {
   display: flex;
   align-items: center;
   gap: .45rem;
+}
+
+#commute-if .masthead-tools {
   flex-shrink: 0;
 }
 
+#commute-if .masthead-actions {
+  min-inline-size: 0;
+}
+
 #commute-if .masthead-resume {
-  max-inline-size: 100%;
+  min-inline-size: 0;
   border-radius: 999px;
 }
 
@@ -426,7 +434,11 @@ body:has(#commute-if.is-playing) {
   padding-inline: 1rem;
 }
 
-.masthead-return-short {
+#commute-if .masthead-return {
+  flex-shrink: 0;
+}
+
+.masthead-return-scene {
   display: none;
 }
 
@@ -885,8 +897,8 @@ body:has(#commute-if.is-directory) {
 @media (max-width: 40rem) {
   #commute-if.is-directory .masthead {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
-    gap: .35rem .45rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem;
     padding-block-end: .55rem;
     margin-block-end: .65rem;
   }
@@ -895,31 +907,28 @@ body:has(#commute-if.is-directory) {
     display: contents;
   }
 
-  #commute-if.is-directory .masthead-records {
-    grid-area: 1 / 3;
+  #commute-if.is-directory .masthead-tools {
+    gap: .15rem;
   }
 
-  #commute-if.is-directory .masthead-theme {
-    grid-area: 1 / 4;
+  #commute-if.is-directory .masthead-actions .masthead-records {
+    padding-inline: .25rem;
   }
 
   #commute-if.is-directory .masthead-search {
     display: inline-flex;
-    grid-area: 1 / 2;
   }
 
-  #commute-if.is-directory .masthead .btn-icon {
-    min-width: 44px;
-    min-height: 44px;
+  #commute-if.is-directory .masthead-actions .btn {
+    grid-column: 1 / -1;
+    border-radius: var(--radius-sm);
+    padding: .4rem .75rem;
+    text-align: start;
   }
 
   #commute-if.is-directory .masthead-resume {
-    grid-area: 2 / 1;
-    min-width: 0;
     justify-content: start;
-    padding: .25rem .75rem;
     font-size: .85rem;
-    text-align: start;
   }
 
   #commute-if.is-directory .masthead-resume span {
@@ -930,16 +939,27 @@ body:has(#commute-if.is-directory) {
     white-space: normal;
   }
 
-  #commute-if.is-directory .masthead [data-action="return-to-story"] {
-    grid-area: 2 / 2 / 3 / 5;
-    justify-self: end;
-    padding-inline: .7rem;
-    font-size: .86rem;
-    white-space: nowrap;
+  #commute-if.is-directory .masthead-return {
+    justify-content: space-between;
+    font-size: .9rem;
   }
 
-  .is-directory .masthead-return-label { display: none; }
-  .is-directory .masthead-return-short { display: inline; }
+  .masthead-return-copy {
+    min-inline-size: 0;
+  }
+
+  .masthead-return-scene {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .78rem;
+    font-weight: 500;
+  }
+
+  #commute-if.is-directory .masthead-return svg {
+    flex-shrink: 0;
+  }
 
   .is-directory .directory {
     gap: .8rem;
@@ -4032,21 +4052,21 @@ dialog.flow-review[open]::backdrop {
     margin-block-end: .95rem;
   }
 
-  #commute-if .masthead-actions:has(.masthead-resume) {
+  #commute-if:not(.is-directory) .masthead-actions:has(.masthead-resume) {
     max-inline-size: 60vw;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
 
-  #commute-if .masthead:has([data-action="return-to-story"]) {
+  #commute-if:not(.is-directory) .masthead:has(.masthead-return) {
     flex-wrap: wrap;
   }
 
-  #commute-if .masthead:has([data-action="return-to-story"]) .brand {
+  #commute-if:not(.is-directory) .masthead:has(.masthead-return) .brand {
     flex-shrink: 0;
   }
 
-  #commute-if .masthead-actions:has([data-action="return-to-story"]) {
+  #commute-if:not(.is-directory) .masthead-actions:has(.masthead-return) {
     max-inline-size: 100%;
     margin-inline-start: auto;
     flex-wrap: wrap;

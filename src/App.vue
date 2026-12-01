@@ -247,6 +247,7 @@ const question = computed(() => home.value ? '走进别人的生活'
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
 const canvasTitle = computed(() => state.closed && !atEnd.value
   ? scene.value?.play?.title ?? scene.value?.title ?? question.value : question.value);
+const currentProgressTitle = computed(() => routeEndpointTitle(route.value) || pack.value?.title);
 const resumeLabel = computed(() => {
   const saved = lastSavedRoute.value?.progress;
   if (!saved) return '';
@@ -1029,31 +1030,41 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         <h1>人生 IF 线</h1>
       </div>
       <div class="masthead-actions">
-        <button v-if="home" class="btn-icon masthead-search" type="button" aria-label="搜索经历"
-          @click="directory?.focusSearch()">
-          <Search :size="19" aria-hidden="true" />
+        <div class="masthead-tools">
+          <button v-if="home" class="btn-icon masthead-search" type="button" aria-label="搜索经历"
+            @click="directory?.focusSearch()">
+            <Search :size="19" aria-hidden="true" />
+          </button>
+          <button v-if="records.length" class="btn-icon masthead-records" type="button" data-action="records"
+            :aria-label="'手记（' + records.length + ' 条记录）'" :title="'手记（' + records.length + ' 条记录）'"
+            :aria-expanded="recordsDrawerOpen" :aria-controls="recordsDrawerOpen ? 'records-drawer' : undefined"
+            @click="recordsDrawerOpen = !recordsDrawerOpen">
+            <NotebookText :size="17" aria-hidden="true" />
+            <span class="masthead-records-count" aria-hidden="true">{{ records.length }}</span>
+          </button>
+          <button class="btn-icon" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
+            :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
+            <Sun v-if="isDark" :size="17" aria-hidden="true" />
+            <Moon v-else :size="17" aria-hidden="true" />
+          </button>
+        </div>
+        <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)"
+          class="btn btn-primary masthead-return" type="button" data-action="return-to-story"
+          :aria-description="home ? currentProgressTitle : undefined" @click="browseDirectory(false)">
+          <template v-if="home">
+            <span class="masthead-return-copy">
+              <span>继续上次的情境</span>
+              <span v-if="currentProgressTitle" class="masthead-return-scene" aria-hidden="true">{{ currentProgressTitle }}</span>
+            </span>
+            <ArrowRight :size="15" aria-hidden="true" />
+          </template>
+          <template v-else>
+            <ArrowLeft :size="15" aria-hidden="true" />
+            <span>返回情境</span>
+          </template>
         </button>
-        <button v-if="records.length" class="btn-icon masthead-records" type="button" data-action="records"
-          :aria-label="'手记（' + records.length + ' 条记录）'" :title="'手记（' + records.length + ' 条记录）'"
-          :aria-expanded="recordsDrawerOpen" :aria-controls="recordsDrawerOpen ? 'records-drawer' : undefined"
-          @click="recordsDrawerOpen = !recordsDrawerOpen">
-          <NotebookText :size="17" aria-hidden="true" />
-          <span class="masthead-records-count" aria-hidden="true">{{ records.length }}</span>
-        </button>
-        <button class="btn-icon masthead-theme" type="button" :aria-label="isDark ? '切到浅色界面' : '切到深色界面'"
-          :title="isDark ? '切到浅色界面' : '切到深色界面'" @click="toggleTheme">
-          <Sun v-if="isDark" :size="17" aria-hidden="true" />
-          <Moon v-else :size="17" aria-hidden="true" />
-        </button>
-        <button v-if="lastSavedRoute" class="btn btn-ghost masthead-resume" type="button"
-          :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
-        <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)" class="btn btn-primary" type="button"
-          data-action="return-to-story" :aria-label="home ? '继续上次的情境' : '返回情境'" @click="browseDirectory(false)">
-          <ArrowRight v-if="home" :size="15" aria-hidden="true" />
-          <ArrowLeft v-else :size="15" aria-hidden="true" />
-          <span class="masthead-return-label">{{ home ? '继续上次的情境' : '返回情境' }}</span>
-          <span v-if="home" class="masthead-return-short" aria-hidden="true">继续上次</span>
-        </button>
+        <button v-if="lastSavedRoute" class="btn masthead-resume" :class="home && !inStory && !state.pack ? 'btn-primary' : 'btn-ghost'"
+          type="button" :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
       </div>
     </header>
 
