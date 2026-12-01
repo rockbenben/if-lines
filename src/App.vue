@@ -1222,9 +1222,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                 </div>
               </div>
-              <section v-if="relatedPreview" class="story-continuation story-related" data-part="related-experience"
-                aria-labelledby="related-question">
-                <h3 id="related-question" class="story-continuation-title">{{ relatedPreview.title }}</h3>
+              <details v-if="relatedPreview" :key="relatedPreview.id" class="story-related-preview" data-part="related-experience">
+                <summary>
+                  <span>下一幕 · {{ relatedPreview.title }}</span>
+                  <ChevronDown :size="15" aria-hidden="true" />
+                </summary>
                 <p class="story-continuation-relation">{{ relatedPreview.context }}</p>
                 <p v-if="relatedPreview.note" class="story-continuation-relation">{{ relatedPreview.note }}</p>
                 <div class="options">
@@ -1232,7 +1234,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     :label="option.label" :detail="option.detail"
                     @click="followSuggestedScene(relatedPreview.packId, relatedPreview.id, option.pick)" />
                 </div>
-              </section>
+              </details>
               <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
                 aria-label="接下来可以体验的情境">
                 <div class="options">

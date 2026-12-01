@@ -2082,6 +2082,38 @@ details[open] > summary .drawer-chevron {
   margin: 0 0 .45rem;
 }
 
+.story-related-preview {
+  margin-block-start: .65rem;
+}
+
+.story-related-preview > summary {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-block-size: 44px;
+  width: fit-content;
+  color: #bdccc6;
+  font-size: .88rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.story-related-preview > summary::-webkit-details-marker {
+  display: none;
+}
+
+.story-related-preview > summary:is(:hover, :focus-visible) {
+  color: #f3f7f5;
+}
+
+.story-related-preview > summary svg {
+  flex: none;
+}
+
+.story-related-preview[open] > summary svg {
+  transform: rotate(180deg);
+}
+
 .story-next {
   background: linear-gradient(135deg, #21736b, #175751);
   border-color: color-mix(in srgb, var(--stage-accent, #8ee4d8) 45%, transparent);
@@ -4154,7 +4186,7 @@ dialog.flow-review[open]::backdrop {
     background: linear-gradient(#071110f5, #071110cf 72%, #07111000);
   }
 
-  .story-copy :is(button, a) {
+  .story-copy :is(button, a, summary) {
     scroll-margin-block-start: calc(7rem + env(safe-area-inset-top, 0px));
   }
 
@@ -4204,6 +4236,11 @@ dialog.flow-review[open]::backdrop {
     --scene-art-height: clamp(15rem, 43dvh, 25rem);
     --scene-caption-top: max(3.65rem, calc(env(safe-area-inset-top, 0px) + var(--scene-ribbon-space, 3.15rem)));
     padding-top: clamp(10rem, 29dvh, 16rem);
+  }
+
+  .scene-stage--illustrated.story-page--ended:has(.story-related-preview) {
+    justify-content: flex-start;
+    padding-top: calc(var(--scene-art-height) + .85rem);
   }
 
   .story-copy {

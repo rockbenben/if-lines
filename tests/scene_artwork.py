@@ -181,7 +181,9 @@ class SceneArtworkTests(unittest.TestCase):
             await page.locator('[data-part="continuation"]').get_by_role("button").click()
             await self.check_image(page, action["continuation"], "continuation")
         if action["comparison"]:
-            await page.locator('[data-part="related-experience"]').get_by_role("button").first.click()
+            related = page.locator('[data-part="related-experience"]')
+            await related.locator("summary").click()
+            await related.locator(".options").get_by_role("button").first.click()
             await self.check_image(page, action["comparison"], "related comparison", ending=action["comparisonEnding"])
 
     async def check_image(self, page, scene_id, phase, ending=False):
