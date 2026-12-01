@@ -1,3 +1,4 @@
+import { continuationContexts } from '../src/continuationContexts.ts';
 import { scenes } from '../src/data.ts';
 import { entries, packsForScene, relatedExperience } from '../src/directory.ts';
 import { actionLabel, afterEndScene, nextScene } from '../src/routes.ts';
@@ -18,8 +19,10 @@ const cases = entries.map(({ id }) => {
       result: next ?? id,
       ending: !next,
       continuation,
+      continuationOpening: continuation ? continuationContexts[id + ':' + pick].split('\n') : null,
       comparison: comparison ? {
         start: comparison.id,
+        opening: (scenes[comparison.id].chapterOpening ?? scenes[comparison.id].text).split('\n'),
         result: nextComparison ?? comparison.id,
         ending: !nextComparison,
       } : null,

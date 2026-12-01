@@ -618,12 +618,11 @@ class TrialTests(unittest.TestCase):
 
         expect(self.page.locator(".story-result")).to_have_count(0)
         opening = self.part("context").locator('[data-part="previous-outcome"]')
-        expect(opening).to_contain_text("打扑克")
         expect(opening).to_contain_text("第二天，哥哥走了")
         expect(self.part("context")).to_contain_text("昨晚同你打扑克的同学")
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
         self.page.reload()
-        expect(self.part("previous-outcome")).to_contain_text("打扑克")
+        expect(self.part("previous-outcome")).to_contain_text("第二天，哥哥走了")
         self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute("href", "https://www.zhihu.com/answer/1530997555")
         self.close_stage_menu()
@@ -733,7 +732,8 @@ class TrialTests(unittest.TestCase):
         self.action("close-ending").click()
         self.close_stage_menu()
         self.part("related-experience").click()
-        expect(self.part("context")).to_contain_text("妮妮的面试卡在空档期和职级")
+        expect(self.part("context")).to_contain_text("在北京做甲方市场")
+        expect(self.part("context")).not_to_contain_text("妮妮")
         expect(self.part("context")).to_contain_text("玉米")
         self.part("options").get_by_role("button", name="接下录用，从新工作重新开始").click()
         self.open_records()
@@ -809,7 +809,7 @@ class TrialTests(unittest.TestCase):
         self.advance()
         expect(self.part("question")).to_have_text("这一周，谁去见谁？")
         self.page.reload()
-        expect(self.part("context")).to_contain_text("伴侣留在石家庄的新房里准备考研")
+        expect(self.part("context")).to_contain_text("伴侣还在石家庄的新房里准备考研")
         expect(self.part("options").get_by_role("button")).to_have_count(2)
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
 
@@ -820,7 +820,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         self.advance()
         self.page.reload()
-        expect(self.part("context")).to_contain_text("办完退学，你回长沙复读")
+        expect(self.part("context")).to_contain_text("回长沙复读后")
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("位列湖南理科第一")
@@ -979,7 +979,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         self.advance()
         opening = self.part("context").locator('[data-part="previous-outcome"]')
-        expect(opening).to_contain_text("旧作重新上架后首月免费")
+        expect(opening).to_contain_text("旧作重新上架后，你也做完了下一款游戏")
         expect(self.page.locator(".story-result")).to_have_count(0)
         switch = self.part("options").get_by_role("button", name="为抢先体验中的新作换一家发行伙伴")
         expect(switch).not_to_contain_text("另一位当事人")
@@ -999,7 +999,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("房东家的次卧")
         self.advance()
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
-        expect(self.part("context").locator("p").first).to_contain_text("房东发了几条语音")
+        expect(self.part("context").locator("p").first).to_contain_text("房东就发来了几条语音")
         expect(self.part("feedback-text")).to_have_count(0)
         self.page.reload()
         self.part("options").get_by_role("button", name="回消息说没关系，谢她帮忙").click()
@@ -1010,7 +1010,7 @@ class TrialTests(unittest.TestCase):
             "href", "https://news.youth.cn/jsxw/202101/t20210113_12661364.htm")
         self.advance()
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
-        expect(self.part("context")).to_contain_text("房东决定把房子卖掉")
+        expect(self.part("context")).to_contain_text("房东决定卖掉房子")
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("每月四千元")
 
@@ -1018,16 +1018,16 @@ class TrialTests(unittest.TestCase):
         self.page.goto(PAGE)
         self.open_entry("安家与两地生活", "rentRoom")
         self.choose(2)
-        for opening in ("凌晨一点五十三分", "银行上班", "云南驻站", "五道口的房子住满一年"):
+        for opening in ("凌晨一点五十三分", "银行上班", "云南驻站", "五道口的小屋住满一年"):
             self.advance()
             expect(self.page.locator(".chapter-cut")).to_have_count(0)
             expect(self.part("context")).to_contain_text(opening)
-            if opening == "五道口的房子住满一年":
+            if opening == "五道口的小屋住满一年":
                 self.page.reload()
             self.choose(0)
         self.advance()
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
-        expect(self.part("context")).to_contain_text("房东发了几条语音")
+        expect(self.part("context")).to_contain_text("房东阿姨就发来了几条语音")
 
     def test_first_job_continuation_uses_the_plan_after_signing(self):
         self.page.goto(PAGE)
@@ -1036,7 +1036,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         self.advance()
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
-        expect(self.part("context")).to_contain_text("美妆公司的工作合同已经签了")
+        expect(self.part("context")).to_contain_text("签完合同，你还惦记着大阪那所教妆造的学校")
         self.page.reload()
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("定为目标")
@@ -1090,7 +1090,7 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         expect(self.part("feedback-text")).to_contain_text("化学卷没写完")
         self.part("related-experience").click()
-        expect(self.part("context")).to_contain_text("长沙一间复读学校")
+        expect(self.part("context")).to_contain_text("从北大退学后，你回到长沙复读")
         self.part("options").get_by_role("button", name="每天上午做一套理综，下午再做一套卷").click()
         self.page.reload()
         expect(self.part("feedback-text")).to_contain_text("位列湖南理科第一")
@@ -1141,8 +1141,8 @@ class TrialTests(unittest.TestCase):
 
     def test_pickup_chapters_follow_the_selected_action(self):
         cases = (
-            ("童年与小学", "pickupSchool", (0, 0), "金华，一所小学的托管五点半结束", "下午五点五十"),
-            ("童年与小学", "pickupSchool", (1,), "小艺五月就上了社区晚托班", "白沙社区党群服务中心"),
+            ("童年与小学", "pickupSchool", (0, 0), "托管五点半结束", "下午五点五十"),
+            ("童年与小学", "pickupSchool", (1,), "小艺从五月起就上社区晚托", "白沙社区党群服务中心"),
         )
         for stage, scene, selections, opening, result in cases:
             with self.subTest(scene=scene, selections=selections):
@@ -1194,7 +1194,8 @@ class TrialTests(unittest.TestCase):
         expect(self.part("question")).to_be_focused()
         expect(outcome).to_have_count(0)
         self.page.reload()
-        expect(self.part("context")).to_contain_text("另一位上班族重新有了收入")
+        expect(self.part("context").locator("p").first).to_contain_text("工资到账，先得留下一千八交房租")
+        expect(self.part("context")).not_to_contain_text("做起了销售")
         current_step = self.page.locator('.flow-ribbon [aria-current="step"]')
         expect(current_step).to_have_text(next_title)
         expect(current_step).to_be_in_viewport(ratio=0.95)
@@ -1449,7 +1450,7 @@ class TrialTests(unittest.TestCase):
         related = self.part("related-experience")
         expect(related).to_have_text("重新聊过之后，还想保持联系吗？")
         related.click()
-        expect(self.part("context")).to_contain_text("另两位当事人")
+        expect(self.part("context")).to_contain_text("好久没联系的老同学，又聊上了")
         options = self.part("options").get_by_role("button")
         expect(options).to_have_count(2)
         options.nth(1).click()

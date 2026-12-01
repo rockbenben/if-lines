@@ -427,7 +427,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     compareAfter: ['restartSearchAfterStaying'],
     title: '换到新团队，怎么上手现在的工作？',
     text: '新岗位和上一份工作不太一样。有人手边有可以追溯的旧记录，也有人能跟带教一起做具体任务。',
-    chapterOpening: '上海，一位刚换到中台团队的员工打开飞书和 Git，想先弄清组里做过什么。也有人到了新的开发团队，有人带着一起写手头的小功能。',
+    chapterOpening: '在上海换到中台团队后，你打开飞书和 Git，想先弄清组里以前做过什么。要是新人已经排好了结对，跟带教一起做手头的小功能，也是一个能上手的办法。',
     passages: { 0: '看牛客自述九月到上海入职后翻看组内飞书和 Git 记录，至十二月岗位被裁撤的段落', 1: '看 Negin Melina S 自述「Current job and reflections」一节，结对、小功能及半年后的独立任务' },
     choices: [
       ['翻看团队留下的飞书和 Git 记录', 'searchAfterShanghaiLayoff', '你看到了此前有组员离职的记录。入职后花时间熟悉业务，到十一月中旬已基本能独立工作。十二月，公司裁撤了这个岗位。'],
@@ -474,7 +474,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'niniChildcare',
     title: '孩子满两岁，白天能不能腾出时间重新面试？',
     text: '孩子没小时候那么难带了，婆婆到家里暂住帮忙。你仍想回到一份稳定的工作。',
-    chapterOpening: '孩子满两岁后，一位原来做运营的妈妈有了白天面试的时间。婆婆来家里暂住，能先帮忙照看孩子。她在家带娃期间也接过线上兼职，现在想再找一份稳定的工作。',
+    chapterOpening: '孩子满两岁了。婆婆到家里暂住，白天能帮你照看，你终于有时间去面试。\n你以前做运营，在家带孩子时也接过线上兼职。现在想找一份能稳定做下去的工作。',
     nextChapter: { 0: 'acceptAgencyJobAfterChildcare' },
     passages: { 0: '看燃财经「27岁重回职场」末段，妮妮说孩子两岁、婆婆暂住和重新面试的经历' },
     choices: [
@@ -485,7 +485,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'cornChildcareReturn',
     title: '带娃后面试了近两个月，眼前这份录用接吗？',
     text: '你原来在北京做甲方市场，回老家带孩子后重新求职。面了近两个月，这家急着招人的公司给了你机会。',
-    chapterOpening: '妮妮的面试卡在空档期和职级。另一位返岗求职的当事人玉米也因带娃离开过职场。她在老家找工作，面了近两个月后，遇到一家急着招人的公司。',
+    chapterOpening: '回老家带孩子前，玉米在北京做甲方市场。她在老家面了近两个月，眼下遇到一家急着招人的公司。',
     passages: { 0: '看燃财经「全职在家两年，连办公软件怎么用都忘了」一节中玉米讲在老家面试近两个月、入职和后来的调岗' },
     choices: [
       ['接下录用，从新工作重新开始', null, '入职后你才发现新公司是乙方，过去在甲方做市场的经验没能直接用上。一开始很不适应，公司后来给你调过岗。受访时你已在那里工作近两年。']
@@ -1069,7 +1069,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'aftercareTeacher',
     title: '托管时间到了，还有一个孩子没接走',
     text: '学后托管五点半结束。五点十分起就陆续有家长来接，你还在校门口。时间过了，最后一个孩子的家长还没到。',
-    chapterOpening: '金华，一所小学的托管五点半结束。孩子们陆续被家长接走，最后一个还没等到家长。四年级的一位班主任还在校门口。',
+    chapterOpening: '金华一所小学，托管五点半结束。家长陆续把孩子接走，只剩最后一个孩子没等到家长。\n你是四年级班主任，还在校门口等。',
     closingTitle: '五点五十',
     nextChapter: { 0: 'renewAfterschoolCare' },
     passages: { 0: '看浙江在线开学走访「老师“上岗”家长“减负”」末尾，金华仙源湖实验学校的托管结束时间和班主任金凌萍回食堂的段落' },
@@ -1081,7 +1081,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'aftercareRenewal',
     title: '已经上过晚托，新学期还报名吗？',
     text: '妈妈下班晚，放学时常常赶不过来接你。五月社区开办晚托班，你是最先报名的学生之一。\n新学期开学了，还继续上这个晚托班吗？',
-    chapterOpening: '江门白沙社区，小艺五月就上了社区晚托班。妈妈下班晚，常赶不上放学。\n新学期开学了，小艺要决定还报不报。',
+    chapterOpening: '江门白沙社区，小艺从五月起就上社区晚托。妈妈下班晚，放学后可以在那里等她。\n新学期开学了，还要继续报吗？',
     closingTitle: '开学后的放学路',
     actionLabels: { 0: '新学期继续上社区晚托' },
     passages: { 0: '看江门日报「1个试点成熟了，新学期推广到6个社区」开头，小艺续报、母亲谈接送及老师带队的段落' },
@@ -1350,7 +1350,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'sj',
     title: '这一周，谁去见谁？',
     text: '你在北京做新项目，周五有时要应酬。伴侣留在石家庄的新房里准备考研，平时你们就开视频。\n能见面的时间在周末。周五下班可以去北京西站，也可以请伴侣从石家庄过来。',
-    chapterOpening: '石家庄的新房里，一场考试还在准备，屋里平时只有猫作伴。和在北京做项目的伴侣，工作日就开视频。\n周末才有空见面。是从北京西站回石家庄，还是周五上午去北京？',
+    chapterOpening: '石家庄的新房里，伴侣在准备考研，平时只有猫作伴。你留在北京做项目，工作日只能开视频。\n到了周末，谁坐车去见谁？',
     passages: {
       0: '看「新婚半年后分居两地」赵成功说自己周五从北京西站出发、周日返京的部分',
       1: '看赵成功谈北京工作繁忙时妻子周五上午到北京、周一返石家庄的部分',

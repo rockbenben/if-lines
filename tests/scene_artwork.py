@@ -177,11 +177,14 @@ class SceneArtworkTests(unittest.TestCase):
         await expect(page.locator('[data-part="feedback-text"]')).to_have_text(action["outcome"])
         await self.check_image(page, action["result"], "result", ending=action["ending"])
 
+        context = page.locator('[data-part="context"] p')
         if action["continuation"]:
             await page.locator('[data-part="continuation"]').get_by_role("button").click()
+            await expect(context).to_have_text(action["continuationOpening"])
             await self.check_image(page, action["continuation"], "continuation")
         if comparison := action["comparison"]:
             await page.locator('[data-part="related-experience"]').click()
+            await expect(context).to_have_text(comparison["opening"])
             await self.check_image(page, comparison["start"], "related opening")
             await options.first.click()
             await self.check_image(page, comparison["result"], "related result", ending=comparison["ending"])
