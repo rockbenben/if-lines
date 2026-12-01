@@ -1031,7 +1031,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
       <div class="masthead-actions">
         <div class="masthead-tools">
-          <button v-if="home" class="btn-icon masthead-search" type="button" aria-label="搜索经历"
+          <button v-if="home" class="btn-icon" type="button" aria-label="搜索经历"
             @click="directory?.focusSearch()">
             <Search :size="19" aria-hidden="true" />
           </button>
@@ -1050,7 +1050,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         </div>
         <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)"
           class="btn btn-primary masthead-return" type="button" data-action="return-to-story"
-          :aria-description="home ? currentProgressTitle : undefined" @click="browseDirectory(false)">
+          :aria-description="home ? currentProgressTitle : undefined" :title="home ? currentProgressTitle : undefined"
+          @click="browseDirectory(false)">
           <template v-if="home">
             <span class="masthead-return-copy">
               <span>继续上次的情境</span>

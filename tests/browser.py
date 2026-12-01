@@ -190,6 +190,10 @@ class TrialTests(unittest.TestCase):
     def test_directory_url_survives_reload_without_losing_story_progress(self):
         self.page.context.set_offline(True)
         self.page.goto(PAGE + "?from=offline-test")
+        masthead = self.page.locator(".masthead")
+        search = masthead.get_by_role("button", name="搜索经历", exact=True)
+        search.click()
+        expect(self.page.get_by_role("searchbox")).to_be_focused()
         self.page.locator('[data-pack="campus"]').click()
         self.choose(0)
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
@@ -204,7 +208,15 @@ class TrialTests(unittest.TestCase):
         expect(self.part("directory-hero")).to_be_visible()
         self.assertEqual(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY), saved)
 
-        self.page.get_by_role("button", name="继续上次的情境", exact=True).click()
+        resume = masthead.get_by_role("button", name="继续上次的情境", exact=True)
+        expect(resume.get_by_text("出了站，怎么去学校？", exact=True)).to_be_visible()
+        expect(resume).to_have_accessible_description("出了站，怎么去学校？")
+        self.assertAlmostEqual(
+            resume.evaluate("el => el.getBoundingClientRect().top + el.offsetHeight / 2"),
+            search.evaluate("el => el.getBoundingClientRect().top + el.offsetHeight / 2"),
+            delta=1,
+        )
+        resume.click()
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
         self.assertEqual(self.page.url, story_url)
         self.page.reload()
@@ -2476,6 +2488,14 @@ class TrialTests(unittest.TestCase):
         self.assertGreaterEqual(resume_bounds["y"], return_bounds["y"] + return_bounds["height"])
         self.assertAlmostEqual(resume_bounds["width"], return_bounds["width"], delta=1)
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+        self.page.set_viewport_size({"width": 641, "height": 844})
+        resume_bounds = original_button.bounding_box()
+        return_bounds = self.action("return-to-story").bounding_box()
+        self.assertAlmostEqual(resume_bounds["y"], return_bounds["y"], delta=1)
+        self.assertLessEqual(return_bounds["x"] + return_bounds["width"], resume_bounds["x"])
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.page.set_viewport_size({"width": 320, "height": 844})
         self.action("return-to-story").click()
         original_button.click()
         expect(title).to_have_text("和新同学坐到一桌")
