@@ -1158,7 +1158,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
               <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
-              <button v-if="!state.closed" class="btn story-result-source" type="button"
+              <button v-if="!state.closed" class="btn story-secondary-action" type="button"
                 data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
                 <BookOpen :size="15" aria-hidden="true" />
                 <span>查看这一步的出处</span>
@@ -1173,15 +1173,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
                 data-part="question" tabindex="-1">{{ question }}</h1>
             </div>
-            <aside v-if="resultStep && atEnd" class="story-result story-result--ending" aria-label="行动结果">
-              <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
-              <button v-if="!state.closed" class="btn story-result-source" type="button"
-                data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
-                <BookOpen :size="15" aria-hidden="true" />
-                <span>查看这一步的出处</span>
-              </button>
-            </aside>
             <div class="story-body">
+              <p v-if="resultStep && atEnd" class="story-prose" data-part="feedback-text"
+                aria-live="polite">{{ resultStep.consequence }}</p>
               <div v-if="context && !state.closed" class="story-narration" data-part="context">
                 <p v-for="(paragraph, index) in openingParagraphs" :key="index" class="story-prose"
                   :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
@@ -1258,9 +1252,13 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
                 </div>
               </section>
-              <div v-if="atEnd && !state.closed" class="story-actions viz-row"
-                :data-part="nextPreview ? undefined : 'journey-end'">
-                <button class="btn btn-ghost" type="button" data-action="close-ending" @click="finishExperience">
+              <div v-if="atEnd && !state.closed" class="story-actions story-ending-tools viz-row"
+                :data-part="nextPreview ? undefined : 'journey-end'" role="group" aria-label="这段经历的资料">
+                <button v-if="resultStep" class="btn story-secondary-action" type="button"
+                  data-action="step-evidence" aria-haspopup="dialog" @click="openStepEvidence">
+                  原文出处
+                </button>
+                <button class="btn story-secondary-action" type="button" data-action="close-ending" @click="finishExperience">
                   查看经验包
                 </button>
               </div>

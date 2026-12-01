@@ -519,9 +519,9 @@ class TrialTests(unittest.TestCase):
         expect(heading).to_be_focused()
         expect(heading).to_have_css("outline-style", "none")
         self.page.keyboard.press("Tab")
-        source = self.action("step-evidence")
-        expect(source).to_be_focused()
-        expect(source).to_have_css("outline-style", "solid")
+        first_action = self.page.locator(".story-body").get_by_role("button").first
+        expect(first_action).to_be_focused()
+        expect(first_action).to_have_css("outline-style", "solid")
 
     def test_preview_and_start_another_pack_preserves_journal(self):
         self.page.goto(PAGE)
@@ -610,7 +610,7 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("打扑克")
-        expect(self.page.get_by_role("complementary", name="行动结果")).not_to_contain_text("选完以后")
+        expect(self.part("feedback-text")).not_to_contain_text("选完以后")
         expect(self.part("continuation")).to_have_text("哥哥走了，要不要和新同学一起吃饭？")
         expect(self.part("continuation").get_by_role("button")).to_have_text("哥哥走了，要不要和新同学一起吃饭？")
         self.advance()
@@ -1138,11 +1138,10 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("把奖金的一半寄回家")
 
-    def test_pickup_and_debt_chapters_follow_the_selected_action(self):
+    def test_pickup_chapters_follow_the_selected_action(self):
         cases = (
             ("童年与小学", "pickupSchool", (0, 0), "金华，一所小学的托管五点半结束", "下午五点五十"),
             ("童年与小学", "pickupSchool", (1,), "小艺五月就上了社区晚托班", "白沙社区党群服务中心"),
-            ("安家与两地生活", "debt", (1,), "一位重新有了收入的上班族还欠着近五万元", "欠款还没清完"),
         )
         for stage, scene, selections, opening, result in cases:
             with self.subTest(scene=scene, selections=selections):
@@ -1157,6 +1156,33 @@ class TrialTests(unittest.TestCase):
                 related.get_by_role("button").first.click()
                 self.page.reload()
                 expect(self.part("feedback-text")).to_contain_text(result)
+
+    def test_debt_ending_reads_as_prose_before_the_next_story_and_tools(self):
+        self.page.set_viewport_size({"width": 320, "height": 680})
+        self.page.goto(PAGE)
+        self.open_entry("安家与两地生活", "debt")
+        self.choose(1)
+        self.page.reload()
+
+        outcome = self.part("feedback-text")
+        expect(outcome).to_have_class("story-prose")
+        expect(outcome).to_contain_text("先把卡债还完，再攒下一点钱")
+        related = self.part("related-experience")
+        expect(related).to_contain_text("另一位上班族重新有了收入")
+        next_choice = related.get_by_role("button").first
+        source = self.action("step-evidence")
+        pack = self.action("close-ending")
+        self.assertLess(outcome.bounding_box()["y"], next_choice.bounding_box()["y"])
+        self.assertLess(next_choice.bounding_box()["y"], source.bounding_box()["y"])
+        self.assertLess(next_choice.bounding_box()["y"], pack.bounding_box()["y"])
+
+        source.click()
+        expect(self.part("step-links").get_by_role("link")).to_have_attribute(
+            "href", "https://www.jiemian.com/article/4568338.html")
+        self.close_stage_menu()
+        next_choice.click()
+        self.page.reload()
+        expect(outcome).to_contain_text("欠款还没清完")
 
     def test_new_campus_actions_follow_their_reported_outcomes(self):
         self.page.goto(PAGE)
