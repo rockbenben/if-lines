@@ -2076,76 +2076,26 @@ details[open] > summary .drawer-chevron {
   margin: 0 0 .45rem;
 }
 
-.story-related-preview {
+.scene-stage .story-related-link {
   margin-block-start: .65rem;
-}
-
-.story-related-preview > summary {
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  min-block-size: 44px;
-  width: fit-content;
-  color: #bdccc6;
-  font-size: .88rem;
-  cursor: pointer;
-  list-style: none;
-}
-
-.story-related-preview > summary::-webkit-details-marker {
-  display: none;
-}
-
-.story-related-preview > summary:is(:hover, :focus-visible) {
-  color: #f3f7f5;
-}
-
-.story-related-preview > summary svg {
-  flex: none;
-}
-
-.story-related-preview[open] > summary svg {
-  transform: rotate(180deg);
-}
-
-#commute-if .story-related-context {
-  max-inline-size: 40em;
-  margin-block: .25rem .55rem;
-  color: #bdccc6;
-  font-size: .88rem;
-  line-height: 1.65;
-  white-space: pre-line;
-}
-
-.story-related-options {
-  max-inline-size: 40rem;
-  gap: .15rem;
-  margin-block: .45rem .65rem;
-}
-
-.story-related-preview .story-related-option {
-  align-items: center;
-  min-block-size: 44px;
-  padding: .5rem .65rem;
-  border-color: rgba(220, 237, 232, .24);
+  padding: .5rem 0;
+  border-color: transparent;
   background: transparent;
-  box-shadow: none;
-}
-
-.story-related-preview .story-related-option:is(:hover, :focus-visible) {
-  border-color: #9ab6ad;
-  background: rgba(235, 246, 241, .1);
-}
-
-.story-related-option strong {
-  color: #e5eeeb;
-  font-size: .9rem;
-  font-weight: 500;
-}
-
-.story-related-option :is(.option-arrow, .option-detail) {
-  margin-block-start: 0;
   color: #bdccc6;
+  font-size: .88rem;
+  text-align: start;
+}
+
+.scene-stage .story-related-link:is(:hover, :focus-visible) {
+  border-color: transparent;
+  background: transparent;
+  color: #f3f7f5;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.story-related-link svg {
+  flex: none;
 }
 
 .story-next {
@@ -4220,7 +4170,7 @@ dialog.flow-review[open]::backdrop {
     background: linear-gradient(#071110f5, #071110cf 72%, #07111000);
   }
 
-  .story-copy :is(button, a, summary) {
+  .story-copy :is(button, a) {
     scroll-margin-block-start: calc(7rem + env(safe-area-inset-top, 0px));
   }
 
@@ -4258,6 +4208,10 @@ dialog.flow-review[open]::backdrop {
     flex: 1 1 100%;
   }
 
+  .flow-ribbon-node--active {
+    max-width: min(100%, calc(100vw - 12rem));
+  }
+
   .flow-ribbon:has(.flow-ribbon-resume) .flow-ribbon-actions {
     max-width: 100%;
   }
@@ -4272,7 +4226,7 @@ dialog.flow-review[open]::backdrop {
     padding-top: clamp(10rem, 29dvh, 16rem);
   }
 
-  .scene-stage--illustrated.story-page--ended:has(.story-related-preview) {
+  .scene-stage--illustrated:is(.story-page--related-opening, .story-page--ended:has(.story-related-link)) {
     justify-content: flex-start;
     padding-top: calc(var(--scene-art-height) + .85rem);
   }

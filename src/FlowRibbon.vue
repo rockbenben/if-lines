@@ -43,6 +43,7 @@ watch(
       if (el) el.scrollTo({ left: el.scrollWidth, behavior: props.mapOpen ? 'smooth' : 'auto' });
     });
   },
+  { immediate: true },
 );
 </script>
 

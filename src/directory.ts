@@ -68,8 +68,7 @@ export function nextExperience(
 export function relatedExperience(
   ending: Pick<Step, 'id' | 'pick'>, currentPacks: string[], played: Set<string>,
 ) {
-  const chapter = scenes[ending.id].nextChapter?.[ending.pick]
-    ?? relatedAfter[ending.id]?.[ending.pick];
+  const chapter = relatedScene(ending);
   if (chapter && isUnplayedRoute(chapter, played)) {
     const chapterPacks = packsForScene(chapter);
     return { id: chapter, packId: currentPacks.find(id => chapterPacks.includes(id)) ?? chapterPacks[0] ?? null };
@@ -77,6 +76,10 @@ export function relatedExperience(
 
   // Directory entries are separate openings, even when their pack or stage matches.
   return null;
+}
+
+export function relatedScene({ id, pick }: Pick<Step, 'id' | 'pick'>) {
+  return scenes[id].nextChapter?.[pick] ?? relatedAfter[id]?.[pick];
 }
 
 const relatedAfter: Partial<Record<string, Partial<Record<number, string>>>> = {

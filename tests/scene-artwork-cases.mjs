@@ -18,8 +18,11 @@ const cases = entries.map(({ id }) => {
       result: next ?? id,
       ending: !next,
       continuation,
-      comparison: comparison ? nextComparison ?? comparison.id : null,
-      comparisonEnding: !nextComparison,
+      comparison: comparison ? {
+        start: comparison.id,
+        result: nextComparison ?? comparison.id,
+        ending: !nextComparison,
+      } : null,
     };
   });
   return { id, title: scene.play?.title ?? scene.title, actions };

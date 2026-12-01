@@ -33,7 +33,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
-import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
+import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, relatedScene, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choiceDetail, choicePerson, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
@@ -271,10 +271,17 @@ const resumeLabel = computed(() => {
 const comparisonNote = computed(() => route.value.id && route.value.picks.length > 1
   ? comparisonNotes[route.value.id] : undefined);
 
-const chapterCut = computed(() => Boolean(previousEnding.value && !samePersonBridge.value && state.path.length === 1));
+const relatedOpening = computed(() => {
+  const previous = state.completed.at(-1);
+  if (state.path.length !== 1 || !previous?.endsPack) return undefined;
+  const step = locate(previous.path).steps.at(-1);
+  return step && relatedScene(step) === start.value ? step : undefined;
+});
+const chapterCut = computed(() => Boolean(relatedOpening.value
+  || (previousEnding.value && !samePersonBridge.value && state.path.length === 1)));
 
 const context = computed(() => route.value.id
-  ? narrativeForScene(route.value.id, last.value ?? previousEnding.value, !last.value)
+  ? narrativeForScene(route.value.id, last.value ?? previousEnding.value ?? relatedOpening.value, !last.value)
   : '');
 
 const hideStoryTitle = computed(() => atEnd.value ? !resultCaption.value
@@ -375,29 +382,21 @@ const nextPreview = computed(() => {
 });
 const showKanshan = computed(() => last.value?.id === 'campusOrders'
   && continuation.value?.id === 'prepareForGraduateExamOnOneTry');
-const relatedPreview = computed(() => {
+const relatedChapter = computed(() => {
   if (!atEnd.value || !last.value || nextInJourney.value) return null;
   const next = relatedExperience(last.value, currentPacks.value, playedScenes.value);
   if (!next) return null;
   const target = scenes[next.id];
-  const options = target.choices.flatMap((_, pick) => knownChoices.value.has(next.id + ':' + pick) ? [] : [{
-    pick,
-    label: actionLabel(next.id, pick),
-    detail: choiceDetail(next.id, pick),
-  }]);
-  if (!options.length) return null;
+  if (target.choices.every((_, pick) => knownChoices.value.has(next.id + ':' + pick))) return null;
   return {
     ...next,
     title: (target.choices.length === 1 ? target.guidedTitle : undefined) ?? target.play?.title ?? target.title,
-    context: target.chapterOpening ?? target.text,
-    note: comparisonNotes[next.id],
-    options,
   };
 });
 
 const nextStories = computed(() => {
   const ending = last.value;
-  if (!atEnd.value || !ending || nextInJourney.value || relatedPreview.value) return [];
+  if (!atEnd.value || !ending || nextInJourney.value || relatedChapter.value) return [];
   const fork = untriedEndingFork.value;
   if (fork?.step.id === ending.id && hasOpeningsAfterComparison(ending.id)) return [];
   const visitedScenes = new Set(historySteps.value.map(step => step.id));
@@ -413,10 +412,10 @@ const canvasNext = computed(() => {
   if (continuation.value && nextPreview.value) {
     return [{ id: continuation.value.id, title: nextPreview.value, detail: '下一幕', advance: continueExperience }];
   }
-  const related = relatedPreview.value;
+  const related = relatedChapter.value;
   if (related) {
-    return related.options.map(option => ({ id: related.id, title: related.title, detail: option.label,
-      advance: () => followSuggestedScene(related.packId, related.id, option.pick) }));
+    return [{ id: related.id, title: related.title, detail: '下一幕',
+      advance: () => followSuggestedScene(related.packId, related.id) }];
   }
   return nextStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
     advance: () => followSuggestedScene(option.packId, option.id, option.pick) }));
@@ -479,7 +478,7 @@ const untriedEndingFork = computed(() => {
 
 const endingAlternative = computed(() => {
   const fork = untriedEndingFork.value;
-  if (!fork || nextInJourney.value || relatedPreview.value || nextStories.value.length) {
+  if (!fork || nextInJourney.value || relatedChapter.value || nextStories.value.length) {
     return null;
   }
   const target = scenes[fork.step.id];
@@ -1139,7 +1138,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       <div class="flow-viewport">
 
         <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
-          :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
+          :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'story-page--related-opening': relatedOpening && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
           :style="stageStyle" aria-labelledby="story-title">
           <FluidBackdrop
             v-if="firstArtworkSettled || !hasSceneArtwork"
@@ -1222,19 +1221,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                 </div>
               </div>
-              <details v-if="relatedPreview" :key="relatedPreview.id" class="story-related-preview" data-part="related-experience">
-                <summary>
-                  <span>下一幕 · {{ relatedPreview.title }}</span>
-                  <ChevronDown :size="15" aria-hidden="true" />
-                </summary>
-                <p class="story-related-context">{{ relatedPreview.context }}</p>
-                <p v-if="relatedPreview.note" class="story-related-context">{{ relatedPreview.note }}</p>
-                <div class="options story-related-options" role="group" aria-label="下一幕的走法">
-                  <ChoiceCard v-for="option in relatedPreview.options" :key="option.pick" class="story-related-option"
-                    :label="option.label" :detail="option.detail"
-                    @click="followSuggestedScene(relatedPreview.packId, relatedPreview.id, option.pick)" />
-                </div>
-              </details>
+              <button v-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
+                @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
+                <span>{{ relatedChapter.title }}</span>
+                <ArrowRight :size="15" aria-hidden="true" />
+              </button>
               <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
                 aria-label="接下来可以体验的情境">
                 <div class="options">
