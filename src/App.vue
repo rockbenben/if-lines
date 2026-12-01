@@ -298,14 +298,26 @@ function stepHandoff(step: Step, pick = step.pick) {
   return handoffPerson(step.id, pick, step.following ?? samePersonBridge.value?.who ?? scenes[step.id].who);
 }
 
-const visitedChoiceKeys = computed(() => {
-  const keys = new Set<string>();
+const playHistory = computed(() => {
+  const seenScenes = new Set<string>();
+  const chosenScenes = new Set<string>();
+  const choiceKeys = new Set<string>();
+  const comparisonSteps = state.archivedPaths.flatMap(path => locate(path).steps);
+  if (state.alternateRoute) comparisonSteps.push(...locate(state.alternateRoute.path).steps);
+  const comparableChoices = new Set(comparisonSteps.map(({ id, pick }) => `${id}:${pick}`));
+  const steps = [...ribbonSteps.value, ...comparisonSteps];
+  if (route.value.id) seenScenes.add(route.value.id);
   for (const visit of state.visits) {
-    if (!visit.chosen) continue;
-    const { step } = canvasVisitScene(visit);
-    if (step) keys.add(`${step.id}:${step.pick}`);
+    const { id, step } = canvasVisitScene(visit);
+    if (id) seenScenes.add(id);
+    if (step) steps.push(step);
   }
-  return keys;
+  for (const { id, pick } of steps) {
+    seenScenes.add(id);
+    chosenScenes.add(id);
+    choiceKeys.add(`${id}:${pick}`);
+  }
+  return { seenScenes, chosenScenes, choiceKeys, comparableChoices };
 });
 
 const choices = computed(() => {
@@ -315,7 +327,7 @@ const choices = computed(() => {
     pick,
     label: actionLabel(id, pick),
     detail: choiceDetail(id, pick),
-    revisit: visitedChoiceKeys.value.has(`${id}:${pick}`),
+    revisit: playHistory.value.choiceKeys.has(`${id}:${pick}`),
   }));
 });
 
@@ -389,7 +401,7 @@ const relatedChapter = computed(() => {
   const next = relatedExperience(last.value, currentPacks.value, playedScenes.value);
   if (!next) return null;
   const target = scenes[next.id];
-  if (target.choices.every((_, pick) => knownChoices.value.has(next.id + ':' + pick))) return null;
+  if (target.choices.every((_, pick) => playHistory.value.choiceKeys.has(next.id + ':' + pick))) return null;
   return {
     ...next,
     title: (target.choices.length === 1 ? target.guidedTitle : undefined) ?? target.play?.title ?? target.title,
@@ -401,9 +413,8 @@ const nextStories = computed(() => {
   if (!atEnd.value || !ending || nextInJourney.value || relatedChapter.value) return [];
   const fork = untriedEndingFork.value;
   if (fork?.step.id === ending.id && hasOpeningsAfterComparison(ending.id)) return [];
-  const visitedScenes = new Set(historySteps.value.map(step => step.id));
-  const playedChoices = new Set([...knownChoices.value, ...ribbonSteps.value.map(step => step.id + ':' + step.pick)]);
-  const suggestions = suggestedExperiences(ending, currentPacks.value, playedScenes.value, visitedScenes, playedChoices);
+  const { chosenScenes, choiceKeys } = playHistory.value;
+  const suggestions = suggestedExperiences(ending, currentPacks.value, playedScenes.value, chosenScenes, choiceKeys);
   if (fork && suggestions.every(option =>
     option.revisit || (option.pick !== undefined && option.id === fork.step.id))) return [];
   return suggestions;
@@ -467,14 +478,10 @@ const latestForkStep = computed(() => {
   return idx >= 0 ? { index: idx, step: route.value.steps[idx] } : null;
 });
 
-const historyPaths = computed(() => state.alternateRoute
-  ? [...state.archivedPaths, state.alternateRoute.path] : state.archivedPaths);
-const historySteps = computed(() => historyPaths.value.flatMap(path => locate(path).steps));
-const knownChoices = computed(() => new Set(historySteps.value.map(step => step.id + ':' + step.pick)));
 const untriedEndingFork = computed(() => {
   const fork = latestForkStep.value;
   if (!atEnd.value || !fork) return null;
-  const picks = otherPicks(fork.step).filter(pick => !knownChoices.value.has(fork.step.id + ':' + pick));
+  const picks = otherPicks(fork.step).filter(pick => !playHistory.value.choiceKeys.has(fork.step.id + ':' + pick));
   return picks.length ? { ...fork, picks } : null;
 });
 
@@ -487,8 +494,12 @@ const endingAlternative = computed(() => {
   return { ...fork, question: target.play?.title ?? target.title };
 });
 
-const showAlternativeShortcut = computed(() => !state.closed && !endingAlternative.value
-  && (atEnd.value ? Boolean(untriedEndingFork.value) : Boolean(latestForkStep.value)));
+const showAlternativeShortcut = computed(() => {
+  const fork = latestForkStep.value;
+  if (state.closed || endingAlternative.value || !fork) return false;
+  return !atEnd.value || otherPicks(fork.step).some(pick =>
+    !playHistory.value.comparableChoices.has(`${fork.step.id}:${pick}`));
+});
 
 const canStepBack = computed(() => !state.closed && Boolean(last.value || state.completed.length));
 const hasQuickActions = computed(() => playing.value && Boolean(
@@ -1070,8 +1081,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       </div>
     </header>
 
-    <Directory v-if="home || directoryVisited" ref="directory" :active="home" :hidden="!home" @pack="openPack" @scene="openDirectoryScene"
-      @opening="openDirectoryOpening">
+    <Directory v-if="home || directoryVisited" ref="directory" :active="home" :hidden="!home"
+      :seen-scenes="playHistory.seenScenes" @pack="openPack" @scene="openDirectoryScene" @opening="openDirectoryOpening">
       <template #heading>
         <h2 id="directory-title" ref="heading" data-part="question" tabindex="-1">走进别人的<span>生活</span></h2>
       </template>
@@ -1418,7 +1429,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     <div v-if="!finishedJourney && step.picks.length > 1" class="viz-row">
                       <ChoiceCard v-for="pick in otherPicks(step)" :key="pick" variant="choice"
                         :label="'改选：' + actionLabel(step.id, pick)" :detail="choiceDetail(step.id, pick)"
-                        :handoff="stepHandoff(step, pick)"
+                        :handoff="stepHandoff(step, pick)" :revisit="playHistory.choiceKeys.has(`${step.id}:${pick}`)"
                         @click="switchChoice(step, index, pick)" />
                     </div>
                   </details>

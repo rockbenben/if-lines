@@ -602,6 +602,7 @@ class TrialTests(unittest.TestCase):
         self.quick("try-alt").click()
         revise = self.part("history").get_by_role("button", name="改选：跟迎上来的学长")
         expect(revise).to_contain_text("朱丽叶")
+        expect(revise.get_by_role("img", name="已走过")).to_be_visible()
         revise.click()
         self.open_drawer_section("step-evidence")
         expect(self.part("step-links")).to_contain_text("朱丽叶")
@@ -1409,6 +1410,19 @@ class TrialTests(unittest.TestCase):
         option.click()
         expect(self.part("question")).to_have_text("校服穿小了，去哪里换一套？")
 
+    def test_related_scenario_remembers_a_choice_undone_before_leaving(self):
+        self.page.goto(PAGE)
+        self.open_entry("童年与小学", "uniform")
+        self.choose(0)
+        self.quick("back").click()
+        self.close_stage_menu()
+        self.action("entries").click()
+        self.page.reload()
+        self.open_entry("中学", "undercut")
+        self.choose(0)
+        option = self.part("next-stories").get_by_role("button", name="天冷了，去哪里换一套合身的校服")
+        expect(option.get_by_role("img", name="已走过")).to_be_visible()
+
     def test_game_route_reaches_the_dorm_decision_before_retakes(self):
         self.page.context.set_offline(True)
         self.page.set_viewport_size({"width": 360, "height": 740})
@@ -1599,6 +1613,18 @@ class TrialTests(unittest.TestCase):
         self.page.add_init_script("window.openai = { setWidgetState() {} };")
         self.page.reload()
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+
+    def test_directory_random_opens_an_unseen_scene_after_reload(self):
+        self.page.context.set_offline(True)
+        self.page.add_init_script("Math.random = () => 0")
+        self.page.goto(PAGE)
+        self.action("random").press("Enter")
+        self.expect_scene_image("firstCampusTrip")
+        expect(self.part("question")).to_be_focused()
+        self.action("entries").click()
+        self.page.reload()
+        self.action("random").click()
+        self.expect_scene_image("quitForChild")
 
     def test_directory_previews_open_the_selected_scene_offline(self):
         self.page.set_viewport_size({"width": 320, "height": 700})

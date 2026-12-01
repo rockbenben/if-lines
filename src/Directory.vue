@@ -6,7 +6,7 @@ import SceneImage from './SceneImage.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entryById, exactEntries, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
 
-const props = defineProps<{ active: boolean }>();
+const props = defineProps<{ active: boolean; seenScenes: ReadonlySet<string> }>();
 const emit = defineEmits<{
   pack: [id: string, trigger: HTMLElement];
   scene: [id: string, trigger: HTMLElement];
@@ -20,6 +20,14 @@ const library = ref<HTMLElement>();
 const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
 const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
+
+function openRandomScene(trigger: HTMLElement) {
+  const unseen = openingCandidates.filter(({ id }) => !props.seenScenes.has(id));
+  const candidates = unseen.length ? unseen : openingCandidates;
+  const { id, pack } = candidates[Math.floor(Math.random() * candidates.length)];
+  emit('opening', pack, id, trigger);
+}
+
 function sampleOpenings() {
   let candidates = openingCandidates;
   const first = candidates[Number(document.documentElement.dataset.directoryOpening)];
@@ -215,7 +223,7 @@ function packDetail(id: string) {
               走进这一幕 <ArrowRight :size="18" aria-hidden="true" />
             </button>
             <button class="btn directory-random" type="button" data-action="random"
-              @click="emit('pack', packIds[Math.floor(Math.random() * packIds.length)], $event.currentTarget as HTMLElement)">
+              @click="openRandomScene($event.currentTarget as HTMLElement)">
               <Shuffle :size="16" aria-hidden="true" /> 随机走一段
             </button>
           </div>
