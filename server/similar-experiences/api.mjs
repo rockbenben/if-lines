@@ -44,8 +44,14 @@ export function experienceApi({ secret = readZhihuSecret(), fetcher } = {}) {
 
   return async function handleExperienceApi(request, response, next) {
     if (request.url?.split('?')[0] !== '/api/similar-experiences') return next();
+    if (request.method === 'HEAD') {
+      response.setHeader('Cache-Control', 'no-store');
+      if (secret) response.setHeader('X-Experience-Search', 'enabled');
+      response.writeHead(secret ? 204 : 503).end();
+      return;
+    }
     if (request.method !== 'POST') {
-      response.setHeader('Allow', 'POST');
+      response.setHeader('Allow', 'HEAD, POST');
       return json(response, 405, { error: 'method' });
     }
     if (request.headers['sec-fetch-site'] === 'cross-site'

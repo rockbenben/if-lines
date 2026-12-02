@@ -16,16 +16,17 @@ async function start(t, api) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/similar-experiences';
-  return body => fetch(endpoint, {
+  const post = body => fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+  return { post, probe: () => fetch(endpoint, { method: 'HEAD' }) };
 }
 
 test('accepts only source-backed evidence and keeps original author and link', async t => {
   const calls = [];
-  const post = await start(t, experienceApi({
+  const { post, probe } = await start(t, experienceApi({
     secret: 'test-secret',
     fetcher: async (url, options) => {
       calls.push(url.pathname);
@@ -61,6 +62,10 @@ test('accepts only source-backed evidence and keeps original author and link', a
     },
   }));
 
+  const available = await probe();
+  assert.equal(available.status, 204);
+  assert.equal(available.headers.get('x-experience-search'), 'enabled');
+  assert.equal(calls.length, 0);
   assert.equal((await post({ situation: '太短' })).status, 400);
   assert.equal((await post({ situation: '长'.repeat(601) })).status, 400);
   const result = await post({ situation });
@@ -80,11 +85,14 @@ test('accepts only source-backed evidence and keeps original author and link', a
 
 test('reports unavailable configuration and provider limits', async t => {
   const absent = await start(t, experienceApi({ secret: '' }));
-  assert.equal((await absent({ situation })).status, 503);
+  const probe = await absent.probe();
+  assert.equal(probe.status, 503);
+  assert.equal(probe.headers.get('x-experience-search'), null);
+  assert.equal((await absent.post({ situation })).status, 503);
 
   const busy = await start(t, experienceApi({
     secret: 'test-secret',
     fetcher: async () => Response.json({ Code: 30001 }),
   }));
-  assert.equal((await busy({ situation })).status, 429);
+  assert.equal((await busy.post({ situation })).status, 429);
 });

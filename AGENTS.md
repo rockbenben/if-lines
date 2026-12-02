@@ -4,7 +4,7 @@
 
 ## 技术栈与文件职责
 
-前端使用 Vue 3、TypeScript、Vite 和原生 CSS。开发需要 Node.js 22.18 或更新版本。先在 Vue 源码中实现功能，再由 Vite 构建到 `dist/`。试玩站静态部署，目录搜索覆盖内置场景。相似经历的在线搜索尚未开发。
+前端使用 Vue 3、TypeScript、Vite 和原生 CSS。开发需要 Node.js 22.18 或更新版本。先在 Vue 源码中实现功能，再由 Vite 构建到 `dist/`。试玩站静态部署，支持目录关键词搜索和玩家自带 AI 接口匹配内置情境。公开亲历检索需要启用同源服务。
 
 | 文件 | 职责 |
 | --- | --- |
@@ -12,7 +12,8 @@
 | `src/catalog.json`、`src/data.ts`、`src/types.ts` | 场景、人物、经验包、出处和数据结构 |
 | `src/routes.ts`、`src/directory.ts` | 路线计算、行动可选性、目录和搜索 |
 | `src/storage.ts` | 浏览器与宿主的当前格式存档。旧格式打开首页 |
-| `server/similar-experiences/` | 相似经历检索原型及摘录校验 |
+| `src/ExperienceSearch.vue`、`src/experienceSearch.ts` | 处境搜索界面、个人模型接口、公开检索结果展示 |
+| `server/similar-experiences/` | 知乎与公开网页检索、摘录校验 |
 | `tools/research/`、`server/zhihu-open-platform.mjs` | 开发取材命令、内容清单与共用的知乎请求逻辑 |
 | `vite.config.ts`、`dist/` | 构建配置和生成产物。改动写入源码，由构建重新生成产物 |
 

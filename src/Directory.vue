@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
 import { ArrowDown, ArrowRight, Pause, Play, Search as SearchIcon, Shuffle, X } from '@lucide/vue';
 import DirectoryCard from './DirectoryCard.vue';
+import ExperienceSearch from './ExperienceSearch.vue';
 import SceneImage from './SceneImage.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entryById, exactEntries, exactPacks, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
@@ -279,6 +280,7 @@ function packDetail(id: string) {
           ? '找到 ' + matchingPacks.length + ' 个经验包，' + matches.length + ' 个抉择'
           : '目录里没有找到相关经验包或抉择。试试更短的关键词，如「转专业」。' }}
       </p>
+      <ExperienceSearch :active="active" :query="query" @scene="(id, trigger) => emit('scene', id, trigger)" />
     </section>
 
     <div v-if="!query" class="directory-filters" role="group" aria-label="按人生阶段筛选经验包">
