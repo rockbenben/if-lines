@@ -4,6 +4,7 @@ import { entries } from './directory.ts';
 export interface ModelSettings {
   baseUrl: string;
   model: string;
+  apiKey: string;
 }
 
 export interface PublicExperience {
@@ -22,19 +23,22 @@ export function readModelSettings(): ModelSettings {
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey) ?? 'null');
     if (typeof saved?.baseUrl === 'string' && typeof saved.model === 'string') {
-      return { baseUrl: saved.baseUrl, model: saved.model };
+      return { baseUrl: saved.baseUrl, model: saved.model, apiKey: typeof saved.apiKey === 'string' ? saved.apiKey : '' };
     }
   } catch { /* Storage can be disabled for a local file. */ }
-  return { baseUrl: '', model: '' };
+  return { baseUrl: '', model: '', apiKey: '' };
 }
 
-export function rememberModelSettings({ baseUrl, model }: ModelSettings) {
-  try {
-    localStorage.setItem(settingsKey, JSON.stringify({ baseUrl, model }));
-  } catch { /* Search still works for the current page. */ }
+export function saveModelSettings({ baseUrl, model, apiKey }: ModelSettings) {
+  localStorage.setItem(settingsKey, JSON.stringify({ baseUrl, model, ...(apiKey && { apiKey }) }));
 }
 
-function completionUrl(baseUrl: string) {
+export function clearModelSettings() {
+  localStorage.removeItem(settingsKey);
+}
+
+export function modelEndpoint({ baseUrl, model }: ModelSettings) {
+  if (!model.trim()) throw new Error('请填写模型 ID。');
   const url = URL.parse(baseUrl.trim());
   if (!url || url.username || url.password || url.search || url.hash ||
       !(url.protocol === 'https:' || (url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))) {
@@ -45,12 +49,13 @@ function completionUrl(baseUrl: string) {
   return url;
 }
 
-export async function searchCatalog(situation: string, settings: ModelSettings, apiKey: string, signal: AbortSignal) {
-  const url = completionUrl(settings.baseUrl);
+export async function searchCatalog(situation: string, settings: ModelSettings, signal: AbortSignal) {
+  const url = modelEndpoint(settings);
+  const apiKey = settings.apiKey.trim();
   const catalog = entries.map(({ id, stage }, index) => [index + 1, stage, scenes[id].play?.title ?? scenes[id].title]);
   const response = await fetch(url, {
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal,
-    headers: { 'Content-Type': 'application/json', ...(apiKey.trim() && { Authorization: 'Bearer ' + apiKey.trim() }) },
+    headers: { 'Content-Type': 'application/json', ...(apiKey && { Authorization: 'Bearer ' + apiKey }) },
     body: JSON.stringify({
       model: settings.model.trim(), stream: false,
       messages: [

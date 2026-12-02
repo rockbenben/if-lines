@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue';
-import { ChevronDown, Sparkles } from '@lucide/vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { ChevronDown, Settings, Sparkles } from '@lucide/vue';
 import DirectoryCard from './DirectoryCard.vue';
 import { scenes } from './data.ts';
 import {
-  publicSearchPath, readModelSettings, rememberModelSettings, searchCatalog, searchPublicExperiences,
+  clearModelSettings, modelEndpoint, publicSearchPath, readModelSettings, saveModelSettings, searchCatalog, searchPublicExperiences,
   type PublicExperience,
 } from './experienceSearch.ts';
 
@@ -12,9 +12,11 @@ const props = defineProps<{ active: boolean; query: string }>();
 const emit = defineEmits<{ scene: [id: string, trigger: HTMLElement] }>();
 const expanded = ref(false);
 const situation = ref('');
-const scope = ref<'catalog' | 'public'>('catalog');
+const scope = ref<'catalog' | 'public' | null>(null);
 const settings = ref(readModelSettings());
-const apiKey = ref('');
+const settingsOpen = ref(false);
+const settingsMessage = ref('');
+const endpointInput = ref<HTMLInputElement>();
 const publicAvailable = ref(false);
 const pending = ref(false);
 const message = ref('');
@@ -37,26 +39,63 @@ function resetResults() {
   message.value = '';
 }
 
-watch([scope, situation, () => settings.value.baseUrl, () => settings.value.model, apiKey], resetResults, { flush: 'sync' });
-watch(() => settings.value.baseUrl, () => { apiKey.value = ''; }, { flush: 'sync' });
+watch([scope, situation], resetResults, { flush: 'sync' });
+watch(settings, () => {
+  settingsMessage.value = '';
+  if (scope.value === 'catalog') resetResults();
+}, { deep: true, flush: 'sync' });
+watch(() => settings.value.baseUrl, () => { settings.value.apiKey = ''; }, { flush: 'sync' });
+
+function saveSettings() {
+  try {
+    modelEndpoint(settings.value);
+  } catch (error) {
+    settingsMessage.value = (error as Error).message;
+    return;
+  }
+  try {
+    saveModelSettings(settings.value);
+    settingsMessage.value = '已保存到此浏览器。';
+  } catch {
+    settingsMessage.value = '浏览器未允许保存，当前页面仍可使用这些设置。';
+  }
+}
+
+function forgetSettings() {
+  settings.value = { baseUrl: '', model: '', apiKey: '' };
+  try {
+    clearModelSettings();
+    settingsMessage.value = '已清除个人接口设置。';
+  } catch {
+    settingsMessage.value = '已清空当前页面的设置。浏览器存储暂时无法访问。';
+  }
+}
 
 watch(() => expanded.value && props.active, (visible, _, onCleanup) => {
   if (!visible) {
     cancelSearch();
     return;
   }
-  if (location.protocol === 'file:') return;
+  if (location.protocol === 'file:') {
+    scope.value = 'catalog';
+    return;
+  }
   // Only a configured service answers with this header. Static hosts can return index.html for unknown paths.
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 5000);
-  onCleanup(() => controller.abort());
+  let closed = false;
+  onCleanup(() => { closed = true; controller.abort(); });
   void fetch(publicSearchPath, { method: 'HEAD', cache: 'no-store', redirect: 'error', signal: controller.signal })
     .then(response => {
       if (controller.signal.aborted) return;
       publicAvailable.value = response.status === 204 && response.headers.get('X-Experience-Search') === 'enabled';
-      if (!publicAvailable.value) scope.value = 'catalog';
+      scope.value = publicAvailable.value ? scope.value ?? 'public' : 'catalog';
     })
-    .catch(() => { /* Personal model search works independently of this service. */ })
+    .catch(() => {
+      if (closed) return;
+      publicAvailable.value = false;
+      scope.value = 'catalog';
+    })
     .finally(() => window.clearTimeout(timer));
 });
 onBeforeUnmount(cancelSearch);
@@ -67,11 +106,18 @@ function togglePanel() {
 }
 
 async function submit() {
-  if (pending.value) return;
+  if (pending.value || !scope.value) return;
   resetResults();
   const description = situation.value.trim();
   if (description.length < 8 || description.length > 600) {
     message.value = '请用 8 到 600 个字描述你的处境。';
+    return;
+  }
+  if (scope.value === 'catalog' && (!settings.value.baseUrl || !settings.value.model)) {
+    settingsOpen.value = true;
+    settingsMessage.value = '请填写用于站内匹配的接口地址和模型 ID。';
+    await nextTick();
+    endpointInput.value?.focus();
     return;
   }
   const controller = new AbortController();
@@ -81,9 +127,12 @@ async function submit() {
   const timer = window.setTimeout(() => controller.abort(), 45000);
   try {
     if (scope.value === 'catalog') {
-      const ids = await searchCatalog(description, settings.value, apiKey.value, controller.signal);
+      const ids = await searchCatalog(description, settings.value, controller.signal);
       if (current !== controller) return;
-      rememberModelSettings(settings.value);
+      // Keep the previous address/model convenience without saving a temporary key or replacing a saved one.
+      if (!readModelSettings().apiKey) {
+        try { saveModelSettings({ ...settings.value, apiKey: '' }); } catch { /* Page-only settings still work. */ }
+      }
       sceneIds.value = ids;
       message.value = ids.length ? '找到 ' + ids.length + ' 个可试玩的情境。' : '没有找到贴近的情境。可以换个说法，描述你正在考虑的选择。';
     } else {
@@ -114,6 +163,29 @@ async function submit() {
     <button class="btn-link search-toggle" type="button" :aria-expanded="expanded" aria-controls="experience-search-panel" @click="togglePanel">
       <Sparkles :size="16" aria-hidden="true" /> AI 找相似经历 <ChevronDown :size="14" aria-hidden="true" />
     </button>
+    <button class="btn-link" type="button" :aria-expanded="settingsOpen" aria-controls="personal-model-settings"
+      @click="settingsOpen = !settingsOpen">
+      <Settings :size="16" aria-hidden="true" /> AI 接口设置
+    </button>
+    <form v-if="settingsOpen" id="personal-model-settings" class="experience-form" aria-label="个人 AI 接口设置" @submit.prevent="saveSettings">
+      <div class="model-settings">
+        <label class="search-label">接口地址
+          <input ref="endpointInput" v-model.trim="settings.baseUrl" type="url" required placeholder="https://api.example.com/v1" spellcheck="false">
+        </label>
+        <label class="search-label">模型 ID
+          <input v-model.trim="settings.model" required placeholder="服务商提供的模型名称" spellcheck="false">
+        </label>
+        <label class="search-label">API Key
+          <input v-model.trim="settings.apiKey" type="password" autocomplete="off" placeholder="免密接口可留空">
+        </label>
+      </div>
+      <p>个人接口用于匹配站内情境。点击保存会将地址、模型和 Key 存在此浏览器中。</p>
+      <div class="viz-row">
+        <button class="btn" type="submit">保存到此浏览器</button>
+        <button class="btn-link" type="button" @click="forgetSettings">清除设置</button>
+      </div>
+      <p v-if="settingsMessage" role="status">{{ settingsMessage }}</p>
+    </form>
     <div v-show="expanded" id="experience-search-panel">
       <form v-if="expanded" class="experience-form" @submit.prevent="submit">
         <fieldset v-if="publicAvailable" class="search-scope">
@@ -125,23 +197,11 @@ async function submit() {
           <textarea v-model="situation" rows="2" required maxlength="600" aria-describedby="experience-search-hint"
             placeholder="比如：我想换工作，手里的积蓄只够撑三个月，该什么时候辞职？"></textarea>
         </label>
-        <template v-if="scope === 'catalog'">
-          <div class="model-settings">
-            <label class="search-label">接口地址
-              <input v-model="settings.baseUrl" type="url" required placeholder="https://api.example.com/v1" spellcheck="false">
-            </label>
-            <label class="search-label">模型 ID
-              <input v-model.trim="settings.model" required placeholder="服务商提供的模型名称" spellcheck="false">
-            </label>
-            <label class="search-label">API Key
-              <input v-model="apiKey" type="password" autocomplete="off" placeholder="免密接口可留空">
-            </label>
-          </div>
-          <p id="experience-search-hint">使用兼容 OpenAI 的接口匹配站内情境。提交时，浏览器会把处境和目录发往所填地址。Key 只在当前页面使用。</p>
-        </template>
-        <p v-else id="experience-search-hint">提交后由知乎直答提炼检索词，从知乎和公开网页查找有出处的自述或访谈。</p>
+        <p v-if="scope === 'catalog'" id="experience-search-hint">使用个人 AI 接口匹配站内情境。浏览器会把处境和目录发往你设置的接口。</p>
+        <p v-else-if="scope === 'public'" id="experience-search-hint">公开搜索使用站点的知乎直答，无需个人 Key。提交后从知乎和公开网页查找自述或访谈。</p>
+        <p v-else id="experience-search-hint" role="status">正在检查公开搜索是否可用…</p>
         <div class="viz-row">
-          <button class="btn btn-primary" type="submit" :disabled="pending">{{ pending ? '搜索中…' : '开始搜索' }}</button>
+          <button class="btn btn-primary" type="submit" :disabled="pending || !scope">{{ pending ? '搜索中…' : '开始搜索' }}</button>
           <button v-if="pending" class="btn" type="button" @click="cancelSearch">取消搜索</button>
         </div>
       </form>

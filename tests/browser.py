@@ -1836,7 +1836,8 @@ class TrialTests(unittest.TestCase):
         def model(route):
             body = route.request.post_data_json
             requests.append(body)
-            self.assertEqual(route.request.headers.get("authorization"), "Bearer test-model-key")
+            expected_auth = "Bearer test-model-key" if len(requests) <= 3 else None
+            self.assertEqual(route.request.headers.get("authorization"), expected_auth)
             self.assertEqual(body["model"], "test-model")
             data = json.loads(body["messages"][1]["content"])
             self.assertEqual(data["situation"], situation)
@@ -1854,6 +1855,7 @@ class TrialTests(unittest.TestCase):
         page.get_by_role("button", name="AI 找相似经历").click()
         expect(page.get_by_label("你遇到了什么选择？")).to_have_value(situation)
         expect(page.get_by_label("知乎与公开网页")).to_have_count(0)
+        page.get_by_role("button", name="AI 接口设置").click()
         endpoint = page.get_by_label("接口地址")
         endpoint.fill("https://model.example/v1/")
         page.get_by_label("模型 ID").fill("test-model")
@@ -1873,11 +1875,34 @@ class TrialTests(unittest.TestCase):
         expect(page.get_by_label("API Key")).to_have_value("")
         self.assertNotIn("test-model-key", page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)"))
         page.reload()
-        page.get_by_role("button", name="AI 找相似经历").click()
+        page.get_by_role("button", name="AI 接口设置").click()
         expect(endpoint).to_have_value("https://model.example/v1/")
         expect(page.get_by_label("模型 ID")).to_have_value("test-model")
         expect(page.get_by_label("API Key")).to_have_value("")
-        self.assertEqual(len(requests), 2)
+        page.get_by_label("API Key").fill("test-model-key")
+        page.get_by_role("button", name="保存到此浏览器").click()
+        expect(page.get_by_text("已保存到此浏览器。")).to_be_visible()
+        page.reload()
+        page.get_by_role("button", name="AI 找相似经历").click()
+        page.get_by_label("你遇到了什么选择？").fill(situation)
+        submit.click()
+        expect(results.get_by_role("button")).to_have_count(1)
+        page.get_by_role("button", name="AI 接口设置").click()
+        expect(page.get_by_label("API Key")).to_have_value("test-model-key")
+        page.get_by_role("button", name="清除设置").click()
+        expect(page.get_by_label("API Key")).to_have_value("")
+        page.reload()
+        page.get_by_role("button", name="AI 接口设置").click()
+        expect(endpoint).to_have_value("")
+        expect(page.get_by_label("模型 ID")).to_have_value("")
+        expect(page.get_by_label("API Key")).to_have_value("")
+        endpoint.fill("https://model.example/v1")
+        page.get_by_label("模型 ID").fill("test-model")
+        page.get_by_role("button", name="AI 找相似经历").click()
+        page.get_by_label("你遇到了什么选择？").fill(situation)
+        submit.click()
+        expect(results.get_by_role("button")).to_have_count(1)
+        self.assertEqual(len(requests), 4)
 
     def test_public_experience_search_shows_attributed_excerpts_and_partial_results(self):
         page = self.page
@@ -1888,6 +1913,7 @@ class TrialTests(unittest.TestCase):
 
         def service(route):
             calls.append(route.request.method)
+            self.assertNotIn("authorization", route.request.headers)
             if route.request.method == "HEAD":
                 route.fulfill(status=204, headers={"X-Experience-Search": "enabled"})
                 return
@@ -1901,8 +1927,14 @@ class TrialTests(unittest.TestCase):
                 page.route("**/api/similar-experiences", service)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 self.assertEqual(calls, [])
+                page.get_by_role("button", name="AI 接口设置").click()
+                page.get_by_label("接口地址").fill("https://model.example/v1")
+                page.get_by_label("模型 ID").fill("test-model")
+                page.get_by_label("API Key").fill("personal-model-key")
+                page.get_by_role("button", name="保存到此浏览器").click()
+                page.reload()
                 page.get_by_role("button", name="AI 找相似经历").click()
-                page.get_by_label("知乎与公开网页").check()
+                expect(page.get_by_label("知乎与公开网页")).to_be_checked()
                 page.get_by_label("你遇到了什么选择？").fill(situation)
                 expect(page.get_by_label("API Key")).to_have_count(0)
                 page.get_by_role("button", name="开始搜索").click()
