@@ -432,7 +432,7 @@ class TrialTests(unittest.TestCase):
         expect(public_search).to_have_attribute("aria-expanded", "false")
         self.page.get_by_role("searchbox").fill("不存在的目录词")
         expect(self.part("search-status")).to_contain_text("目录里没有找到")
-        expect(public_search).to_have_attribute("aria-expanded", "false")
+        expect(self.page.get_by_role("button", name="用这句话找公开经历")).to_have_attribute("aria-expanded", "false")
         self.assertFalse(any("/api/similar-experiences" in url for url in requests))
         self.open_entry("大学与深造", "majorTalk")
         picture = self.part("scene-image").get_by_role("img")
@@ -1830,7 +1830,7 @@ class TrialTests(unittest.TestCase):
     def test_static_zhihu_search_uses_the_visitors_credential(self):
         page = self.page
         calls = []
-        excerpt = "回乡照护母亲期间，<em>我在家接单工作</em>。" + "这段时间由我照看。" * 300 + "后来弟弟开始轮着接班。"
+        excerpt = "背景记录。" * 90 + "<em>我在家接单工作</em>，回乡照护母亲。" + "这段时间由我照看。" * 300 + "后来弟弟开始轮着接班。"
         item = {"Title": "返乡照护记录", "AuthorName": "记录者", "Url": "https://example.org/interview",
                 "ContentText": excerpt}
 
@@ -1847,7 +1847,9 @@ class TrialTests(unittest.TestCase):
             if len(calls) == 1:
                 route.fulfill(status=401, json={})
             else:
-                route.fulfill(json={"Code": 0, "Data": {"Items": [item, dict(item, Url="javascript:void(0)")]}})
+                short_item = dict(item, Title="交班记录", Url="https://www.zhihu.com/question/1/answer/2",
+                                  AuthorName="", ContentText="周末见面。")
+                route.fulfill(json={"Code": 0, "Data": {"Items": [item, short_item, dict(item, Url="javascript:void(0)")]}})
 
         page.route("https://developer.zhihu.com/**", official)
         page.set_viewport_size({"width": 320, "height": 740})
@@ -1856,9 +1858,10 @@ class TrialTests(unittest.TestCase):
         page.reload()
         self.assertIsNone(page.evaluate("localStorage.getItem('if-lines:search-model')"))
         page.get_by_role("searchbox").fill("返乡 & 照护")
-        page.get_by_role("button", name="找公开经历").click()
-        expect(page.get_by_label("你遇到了什么选择？")).to_have_value("返乡 & 照护")
-        page.get_by_label("知乎站内").check()
+        page.get_by_role("button", name="用这句话找公开经历").click()
+        expect(page.get_by_label("搜索词", exact=True)).to_have_value("返乡 & 照护")
+        expect(page.get_by_label("知乎站内")).to_be_checked()
+        expect(self.part("search-status")).to_be_hidden()
         submit = page.get_by_role("button", name="开始搜索")
         submit.click()
         credential = page.get_by_label("知乎 Access Secret")
@@ -1871,9 +1874,29 @@ class TrialTests(unittest.TestCase):
         link = page.get_by_role("link", name=item["Title"])
         expect(link).to_have_count(1)
         expect(link).to_have_attribute("href", item["Url"])
-        summary = page.get_by_role("article").filter(has=link).locator("div")
+        article = page.get_by_role("article").filter(has=link)
+        summary = article.locator(".source-summary")
+        expect(page.get_by_role("heading", name="搜索来源（2 条）")).to_be_visible()
+        expect(article).to_contain_text("记录者 · example.org")
+        short_card = page.get_by_role("article").filter(has_text="交班记录")
+        expect(short_card).to_contain_text("来源未署名 · 知乎")
+        expect(short_card.get_by_role("button")).to_have_count(0)
         expected_text = excerpt.replace("<em>", "").replace("</em>", "")
-        expect(summary).to_have_text(expected_text)
+
+        def verify_summary():
+            expect(summary).not_to_contain_text("后来弟弟开始轮着接班")
+            hit = summary.locator("mark").first
+            expect(hit).to_have_text("我在家接单工作")
+            self.assertLess(hit.bounding_box()["y"], summary.bounding_box()["y"] + summary.bounding_box()["height"])
+            self.assertLessEqual(summary.bounding_box()["height"],
+                                 summary.evaluate("el => parseFloat(getComputedStyle(el).lineHeight) * 3 + 1"))
+            expect(summary.locator("mark").filter(has_text="照护")).to_have_count(1)
+            article.get_by_role("button", name="展开完整摘要").click()
+            expect(summary).to_have_text(expected_text)
+            article.get_by_role("button", name="收起摘要").click()
+            expect(article.get_by_role("button", name="展开完整摘要")).to_have_attribute("aria-expanded", "false")
+
+        verify_summary()
         self.assertNotIn("visitor-test", page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)"))
         page.get_by_role("button", name="保存到此浏览器").click()
         page.reload()
@@ -1882,8 +1905,9 @@ class TrialTests(unittest.TestCase):
         page.get_by_label("搜索词").fill("返乡 & 照护")
         submit.click()
         expect(link).to_be_visible()
-        expect(summary).to_have_text(expected_text)
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+        page.set_viewport_size({"width": 1280, "height": 900})
+        verify_summary()
         self.assertEqual([path.split("/")[-1] for path in calls], ["zhihu_search", "zhihu_search", "global_search"])
         page.get_by_role("button", name="知乎凭证", exact=True).click()
         page.get_by_role("button", name="清除凭证").click()
@@ -1973,17 +1997,36 @@ class TrialTests(unittest.TestCase):
                 requests = []
                 page.on("request", lambda req: requests.append(req.url))
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
-                page.get_by_role("button", name="找公开经历").click()
+                directory = page.get_by_role("searchbox")
+                handoff = page.get_by_role("button", name="用这句话找公开经历")
+                directory.fill(situation)
+                handoff.click()
+                expect(page.get_by_label("你遇到了什么选择？")).to_have_value(situation)
                 self.assertEqual(calls, [])
                 page.get_by_label("知乎 Access Secret").fill("visitor-test")
-                page.get_by_label("你遇到了什么选择？").fill(situation)
                 page.get_by_role("button", name="开始搜索").click()
                 link = page.get_by_role("link", name=item["Title"])
                 expect(link).to_have_attribute("href", item["Url"])
                 article = page.get_by_role("article").filter(has=link)
                 for excerpt in [item["AuthorName"], situation, action, "本次未能从摘要中核实后续。"]:
                     expect(article).to_contain_text(excerpt)
+                expect(article.locator("dd strong")).to_have_text(action)
+                expect(page.get_by_role("heading", name="公开亲历（1 段）")).to_be_visible()
+                expect(self.part("search-status")).to_be_hidden()
                 expect(page.get_by_role("status").filter(has_text="部分来源暂时不可用")).to_be_visible()
+
+                page.get_by_label("全网搜索").check()
+                page.get_by_role("button", name="返回目录").click()
+                expect(self.part("search-status")).to_be_visible()
+                handoff.click()
+                expect(page.get_by_label("全网搜索")).to_be_checked()
+                page.get_by_role("button", name="返回目录").click()
+                new_query = "想辞职照顾父母，但家里还需要我的收入"
+                directory.fill(new_query)
+                handoff.click()
+                expect(page.get_by_label("你遇到了什么选择？")).to_have_value(new_query)
+                expect(article).to_have_count(0)
+                expect(self.part("search-status")).to_be_hidden()
                 self.assertEqual(calls, ["completions", "zhihu_search", "global_search", "completions"])
                 self.assertFalse(any("/api/similar-experiences" in url or "visitor-test" in url for url in requests))
             finally:
@@ -1993,6 +2036,20 @@ class TrialTests(unittest.TestCase):
     def test_search_submit_prefers_unique_exact_title_and_leaves_ambiguous_results(self):
         self.page.goto(PAGE)
         search = self.page.get_by_role("searchbox")
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        search.fill("辞职")
+        results = self.part("search-results").get_by_role("button")
+        packages = self.part("packages").locator("[data-pack]")
+        expect(results).to_have_count(3)
+        expect(self.part("search-status")).to_have_text("找到 14 个经验包，29 个抉择")
+        self.assertLess(results.first.bounding_box()["y"] - search.bounding_box()["y"], 400)
+        self.assertLess(results.last.bounding_box()["y"], packages.first.bounding_box()["y"])
+        title = results.first.locator("strong").inner_text()
+        expect(packages.filter(has_text="包含：" + title).first).to_be_visible()
+        self.page.get_by_role("button", name="查看全部 29 个情境").click()
+        expect(results).to_have_count(29)
+        self.page.get_by_role("button", name="收起至 3 个情境").click()
+        expect(results).to_have_count(3)
         search.fill("重修")
         search.press("Enter")
         expect(search).to_be_visible()
@@ -2006,6 +2063,10 @@ class TrialTests(unittest.TestCase):
         self.action("entries").click()
         pack_title = "原专业越读越不合适"
         search.fill(pack_title)
+        exact = self.page.get_by_role("navigation", name="同名经验包").get_by_role("button")
+        expect(exact).to_contain_text(pack_title)
+        self.assertLess(exact.bounding_box()["y"], results.first.bounding_box()["y"])
+        expect(self.page.locator("[data-pack]")).to_have_count(1)
         expect(self.part("search-status")).to_have_text("找到 1 个经验包，1 个抉择")
         search.press("Enter")
         expect(self.part("question")).to_have_text(pack_title)

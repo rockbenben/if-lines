@@ -2,10 +2,11 @@
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
 import { ArrowDown, ArrowRight, Pause, Play, Search as SearchIcon, Shuffle, X } from '@lucide/vue';
 import DirectoryCard from './DirectoryCard.vue';
+import DirectoryPackCard from './DirectoryPackCard.vue';
 import ExperienceSearch from './ExperienceSearch.vue';
 import SceneImage from './SceneImage.vue';
-import { entryGroups, experiencePacks, scenes } from './data.ts';
-import { entryById, exactEntries, exactPacks, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
+import { entryGroups, scenes } from './data.ts';
+import { exactEntries, exactPacks, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
 
 const props = defineProps<{ active: boolean; seenScenes: ReadonlySet<string> }>();
 const emit = defineEmits<{
@@ -20,7 +21,16 @@ const input = ref<HTMLInputElement>();
 const library = ref<HTMLElement>();
 const query = computed(() => searchText.value.trim());
 const matches = computed(() => query.value ? findEntries(query.value) : []);
-const matchingPacks = computed(() => query.value ? findPacks(query.value, matches.value) : packIds);
+const matchingPacks = computed(() => findPacks(query.value, matches.value));
+const exactPackIds = computed(() => query.value ? exactPacks(query.value) : []);
+const showAllMatches = ref(false);
+const publicSearchOpen = ref(false);
+const directoryEmpty = computed(() => !!query.value && !matchingPacks.value.size && !matches.value.length);
+
+watch(query, () => {
+  showAllMatches.value = false;
+  publicSearchOpen.value = false;
+});
 
 function openRandomScene(trigger: HTMLElement) {
   const unseen = openingCandidates.filter(({ id }) => !props.seenScenes.has(id));
@@ -105,31 +115,6 @@ function pauseOnKeyboardEntry(event: FocusEvent) {
   if (event.relatedTarget instanceof Node && hero.value?.contains(event.relatedTarget)) return;
   rotating.value = false;
 }
-const packOpenings: Record<string, string> = {
-  campus: '准室友和你坐同一班车，家里却想把你送到学校。',
-  childcare: '产假结束要返岗。找人接手、请长辈帮忙，还是自己带？',
-  college: '重修和必修课撞在一起，想转系又有资格门槛。',
-};
-
-const packCoverScenes: Record<string, string> = {
-  campus: 'campusRideFromStation',
-  childcare: 'grandparentsFirst',
-  pickup: 'waitAtSchoolGate',
-  access: 'readHandout',
-  college: 'coordinateClashingRetakes',
-  campusMoney: 'canteenJob',
-  firstJob: 'graduateWork',
-  creation: 'tryModel',
-  holiday: 'holiday',
-  renting: 'stayInSharedRoom',
-  moveForCommute: 'walkFromCloserRoom',
-  commute: 'rail',
-  care: 'rehabAfterStroke',
-  retirement: 'cubeRace',
-  elder: 'careHomeRoom',
-  goodbye: 'sortKeepsakes',
-};
-
 const packsByStage = entryGroups
   .map(([title]) => ({
     title,
@@ -138,7 +123,10 @@ const packsByStage = entryGroups
   .filter(group => group.ids.length > 0);
 
 const packGroups = computed(() => {
-  if (query.value) return [{ title: '', ids: matchingPacks.value }];
+  if (query.value) {
+    const ids = [...matchingPacks.value.keys()].filter(id => !exactPackIds.value.includes(id));
+    return ids.length ? [{ title: '', ids }] : [];
+  }
   if (selectedPackStage.value) {
     return packsByStage.filter(group => group.title === selectedPackStage.value);
   }
@@ -179,21 +167,18 @@ function searchKeydown(event: KeyboardEvent) {
 function submitSearch() {
   if (!query.value || !input.value) return;
   const exact = exactEntries(query.value);
-  const packs = exactPacks(query.value);
+  const packs = exactPackIds.value;
   if (exact.length === 1) {
     emit('scene', exact[0].id, input.value);
   } else if (!exact.length && packs.length === 1) {
     emit('pack', packs[0], input.value);
-  } else if (matches.value.length + matchingPacks.value.length === 1) {
+  } else if (matches.value.length + matchingPacks.value.size === 1) {
     const [entry] = matches.value;
     if (entry) emit('scene', entry.id, input.value);
-    else emit('pack', matchingPacks.value[0], input.value);
+    else emit('pack', [...matchingPacks.value.keys()][0], input.value);
   }
 }
 
-function packDetail(id: string) {
-  return packOpenings[id] ?? experiencePacks[id].tracks.slice(0, 2).map(([, label]) => label).join(' · ');
-}
 </script>
 
 <template>
@@ -275,45 +260,59 @@ function packDetail(id: string) {
           </div>
         </form>
       </search>
-      <p class="text-muted search-status" data-part="search-status" role="status" :hidden="!query">
-        {{ matchingPacks.length || matches.length
-          ? '找到 ' + matchingPacks.length + ' 个经验包，' + matches.length + ' 个抉择'
-          : '目录里没有找到相关经验包或抉择。试试更短的关键词，如「转专业」。' }}
+      <p class="text-muted search-status" data-part="search-status" role="status" :hidden="!query || publicSearchOpen">
+        {{ matchingPacks.size || matches.length
+          ? '找到 ' + matchingPacks.size + ' 个经验包，' + matches.length + ' 个抉择'
+          : '目录里没有找到相关经验包或抉择。' }}
       </p>
-      <ExperienceSearch :active="active" :query="query" />
+      <ExperienceSearch v-model:expanded="publicSearchOpen" :active="active" :query="query" :directory-empty="directoryEmpty" />
     </section>
 
-    <div v-if="!query" class="directory-filters" role="group" aria-label="按人生阶段筛选经验包">
-      <button class="filter-pill" type="button" :aria-pressed="selectedPackStage === ''"
-        @click="selectedPackStage = ''">全部</button>
-      <button v-for="item in packsByStage" :key="item.title" class="filter-pill" type="button"
-        :aria-pressed="selectedPackStage === item.title"
-        @click="selectedPackStage = selectedPackStage === item.title ? '' : item.title">{{ item.title }}</button>
-    </div>
-
-    <nav v-if="!query || matchingPacks.length" data-part="packages" class="packages-nav"
-      aria-label="人生经验包">
-      <h3 v-if="query" class="directory-result-title">经验包</h3>
-      <section v-for="group in packGroups" :key="group.title || 'results'" class="pack-group">
-        <header v-if="group.title" class="pack-group-head">
-          <h3>{{ group.title }}</h3>
-        </header>
-        <div v-if="group.ids.length" class="pack-list">
-          <DirectoryCard v-for="id in group.ids" :key="id" :data-pack="id"
-            :scene-id="packCoverScenes[id] ?? experiencePacks[id].tracks[0][0]" :label="experiencePacks[id].title" :detail="packDetail(id)" pack-cover
+    <template v-if="!publicSearchOpen">
+      <nav v-if="exactPackIds.length" aria-label="同名经验包" class="packages-nav">
+        <h3 class="directory-result-title">同名经验包</h3>
+        <div class="pack-list">
+          <DirectoryPackCard v-for="id in exactPackIds" :id="id" :key="id"
             @click="emit('pack', id, $event.currentTarget as HTMLElement)" />
         </div>
-      </section>
-    </nav>
-    <nav v-if="query && matches.length" class="entry-list" aria-label="单个抉择">
-      <h3 class="directory-result-title">相关情境</h3>
-      <ul data-part="search-results">
-        <li v-for="entry in matches" :key="entry.id">
-          <DirectoryCard class="directory-story-card--compact" :data-entry="entry.id" :scene-id="entry.id"
-            :label="scenes[entry.id].play?.title ?? scenes[entry.id].title" :detail="entry.condition ?? entry.stage"
-            @click="emit('scene', entry.id, $event.currentTarget as HTMLElement)" />
-        </li>
-      </ul>
-    </nav>
+      </nav>
+      <nav v-if="query && matches.length" class="entry-list" aria-label="单个抉择">
+        <header class="directory-matches-head">
+          <h3 class="directory-result-title">相关情境</h3>
+          <button v-if="matches.length > 3" type="button" class="btn-link" aria-controls="directory-scenes"
+            :aria-expanded="showAllMatches" @click="showAllMatches = !showAllMatches">
+            {{ showAllMatches ? '收起至 3 个情境' : '查看全部 ' + matches.length + ' 个情境' }}
+          </button>
+        </header>
+        <ul id="directory-scenes" data-part="search-results">
+          <li v-for="entry in (showAllMatches ? matches : matches.slice(0, 3))" :key="entry.id">
+            <DirectoryCard class="directory-story-card--compact" :data-entry="entry.id" :scene-id="entry.id"
+              :label="scenes[entry.id].play?.title ?? scenes[entry.id].title" :detail="entry.condition ?? entry.stage"
+              @click="emit('scene', entry.id, $event.currentTarget as HTMLElement)" />
+          </li>
+        </ul>
+      </nav>
+      <div v-if="!query" class="directory-filters" role="group" aria-label="按人生阶段筛选经验包">
+        <button class="filter-pill" type="button" :aria-pressed="selectedPackStage === ''"
+          @click="selectedPackStage = ''">全部</button>
+        <button v-for="item in packsByStage" :key="item.title" class="filter-pill" type="button"
+          :aria-pressed="selectedPackStage === item.title"
+          @click="selectedPackStage = selectedPackStage === item.title ? '' : item.title">{{ item.title }}</button>
+      </div>
+
+      <nav v-if="packGroups.length" data-part="packages" class="packages-nav"
+        aria-label="人生经验包">
+        <h3 v-if="query" class="directory-result-title">经验包</h3>
+        <section v-for="group in packGroups" :key="group.title || 'results'" class="pack-group">
+          <header v-if="group.title" class="pack-group-head">
+            <h3>{{ group.title }}</h3>
+          </header>
+          <div v-if="group.ids.length" class="pack-list">
+            <DirectoryPackCard v-for="id in group.ids" :id="id" :key="id" :match-scene="matchingPacks.get(id)"
+              @click="emit('pack', id, $event.currentTarget as HTMLElement)" />
+          </div>
+        </section>
+      </nav>
+    </template>
   </div>
 </template>

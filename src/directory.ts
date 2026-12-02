@@ -263,8 +263,10 @@ export function findEntries(query: string) {
 
 const packSearchIndex = packIds.map(id => {
   const { title, tracks } = experiencePacks[id];
-  const descriptions = tracks.flatMap(([, label, detail]) => [normalizeSearch(label), normalizeSearch(detail)]);
-  return { id, title: normalizeSearch(title), descriptions };
+  const openings = tracks.map(([sceneId, label, detail]) => ({
+    sceneId, label: normalizeSearch(label), detail: normalizeSearch(detail),
+  }));
+  return { id, title: normalizeSearch(title), openings };
 });
 
 export function exactPacks(query: string) {
@@ -274,9 +276,13 @@ export function exactPacks(query: string) {
 
 export function findPacks(query: string, matches: ReturnType<typeof findEntries>) {
   const term = normalizeSearch(query);
-  const ids = new Set(matches.map(entry => entry.id));
-  return packSearchIndex.filter(({ id, title, descriptions }) => {
-    const named = term && (title.includes(term) || descriptions.some(text => text.includes(term)));
-    return named || [...packageScenes.get(id)!].some(sceneId => ids.has(sceneId));
-  }).map(pack => pack.id);
+  const packs = new Map<string, string | undefined>();
+  if (!term) return packs;
+  for (const { id, title, openings } of packSearchIndex) {
+    const contained = packageScenes.get(id)!;
+    const sceneId = matches.find(entry => contained.has(entry.id))?.id
+      ?? openings.find(track => track.label.includes(term) || track.detail.includes(term))?.sceneId;
+    if (sceneId || title.includes(term)) packs.set(id, sceneId);
+  }
+  return packs;
 }

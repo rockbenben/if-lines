@@ -21,3 +21,8 @@ export function saveCredential(secret: string) {
 export function zhihuSearch(secret: string) {
   return createZhihuSearch({ secret, skill });
 }
+
+export function sourceSite(address: string) {
+  const host = new URL(address).hostname;
+  return host === 'zhihu.com' || host.endsWith('.zhihu.com') ? '知乎' : host.replace(/^www\./, '');
+}

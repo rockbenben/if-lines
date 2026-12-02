@@ -5,9 +5,10 @@ export interface SearchSource {
   author: string;
   url: string;
   text: string;
+  highlights: string[];
 }
 
-export interface PublicExperience extends Omit<SearchSource, 'text'> {
+export interface PublicExperience extends Pick<SearchSource, 'title' | 'author' | 'url'> {
   situation: string;
   action: string;
   outcome: string | null;

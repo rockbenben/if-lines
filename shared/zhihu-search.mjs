@@ -11,7 +11,9 @@ function sourceFromItem(item) {
   const author = cleanText(item.AuthorName).slice(0, 100);
   const text = cleanText(item.ContentText);
   if (url.protocol !== 'https:' || url.username || url.password || !title || !text) return null;
-  return { url: url.href, title, author, text };
+  const highlights = [...new Set(Array.from(item.ContentText.matchAll(/<em>([^<>]+)<\/em>/gi),
+    match => cleanText(match[1])).filter(Boolean))];
+  return { url: url.href, title, author, text, highlights };
 }
 
 function sourceKey(address) {

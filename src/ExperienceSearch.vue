@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ChevronDown, KeyRound, Search } from '@lucide/vue';
-import { credentialStorageKey, readCredential, saveCredential, zhihuSearch } from './experienceSearch.ts';
+import { credentialStorageKey, readCredential, saveCredential, sourceSite, zhihuSearch } from './experienceSearch.ts';
+import SearchSourceCard from './SearchSourceCard.vue';
 import type { PublicExperience, SearchEndpoint, SearchSource } from '../shared/zhihu-search.mjs';
 
-const props = defineProps<{ active: boolean; query: string }>();
-const expanded = ref(false);
+const props = defineProps<{ active: boolean; query: string; directoryEmpty: boolean }>();
+const expanded = defineModel<boolean>('expanded', { required: true });
 const credentialOpen = ref(false);
 let savedSecret = readCredential();
 const secret = ref(savedSecret);
@@ -17,6 +18,12 @@ const pending = ref(false);
 const message = ref('');
 const records = ref<PublicExperience[]>([]);
 const sources = ref<SearchSource[]>([]);
+const resultHeading = computed(() => {
+  if (records.value.length) return '公开亲历（' + records.value.length + ' 段）';
+  if (sources.value.length) return '搜索来源（' + sources.value.length + ' 条）';
+  return '';
+});
+let lastDirectoryQuery = '';
 let current: AbortController | undefined;
 
 function cancelSearch() {
@@ -36,7 +43,11 @@ function resetResults() {
 
 watch([mode, situation, secret], resetResults, { flush: 'sync' });
 watch(secret, () => { credentialMessage.value = ''; }, { flush: 'sync' });
-watch(() => expanded.value && props.active, visible => { if (!visible) cancelSearch(); });
+watch(() => expanded.value && props.active, visible => {
+  if (visible) return;
+  cancelSearch();
+  credentialOpen.value = false;
+});
 
 function syncCredential(event: StorageEvent) {
   if ((event.key !== credentialStorageKey && event.key !== null) || event.storageArea !== localStorage) return;
@@ -64,9 +75,19 @@ function storeCredential(value: string) {
 }
 
 function togglePanel() {
-  expanded.value = !expanded.value;
-  if (!expanded.value) return;
-  if (!situation.value) situation.value = props.query.slice(0, 600);
+  if (expanded.value) {
+    expanded.value = false;
+    return;
+  }
+  expanded.value = true;
+  const newDirectoryQuery = props.query !== lastDirectoryQuery;
+  if (props.query && (props.directoryEmpty || newDirectoryQuery)) {
+    situation.value = props.query.slice(0, 600);
+    if (props.directoryEmpty && newDirectoryQuery) {
+      mode.value = situation.value.length >= 8 ? 'similar' : 'zhihu_search';
+    }
+  }
+  lastDirectoryQuery = props.query;
   if (!secret.value) credentialOpen.value = true;
 }
 
@@ -97,13 +118,13 @@ async function submit() {
       const result = await client.findExperiences(query, controller.signal);
       if (current !== controller) return;
       records.value = result.experiences;
-      message.value = (records.value.length ? '找到 ' + records.value.length + ' 段公开亲历。' : '本次没有找到能核对处境和行动的亲历。')
-        + (result.partial ? '部分来源暂时不可用。' : '');
+      message.value = records.value.length ? '' : '本次没有找到能核对处境和行动的亲历。';
+      if (result.partial) message.value += '部分来源暂时不可用。';
     } else {
       const result = await client.search(mode.value, query, controller.signal);
       if (current !== controller) return;
       sources.value = result;
-      message.value = result.length ? '找到 ' + result.length + ' 条来源。' : '没有找到相关来源，可以换个关键词。';
+      message.value = result.length ? '' : '没有找到相关来源，可以换个关键词。';
     }
   } catch (error) {
     if (current !== controller) return;
@@ -126,7 +147,9 @@ async function submit() {
 <template>
   <div class="experience-search">
     <button class="btn-link search-toggle" type="button" :aria-expanded="expanded" aria-controls="experience-search-panel" @click="togglePanel">
-      <Search :size="16" aria-hidden="true" /> 找公开经历 <ChevronDown :size="14" aria-hidden="true" />
+      <Search :size="16" aria-hidden="true" />
+      {{ expanded ? '返回目录' : directoryEmpty ? '用这句话找公开经历' : '找公开经历' }}
+      <ChevronDown :size="14" aria-hidden="true" />
     </button>
     <button class="btn-link" type="button" :aria-expanded="credentialOpen" aria-controls="zhihu-credential" @click="credentialOpen = !credentialOpen">
       <KeyRound :size="16" aria-hidden="true" /> 知乎凭证
@@ -160,21 +183,18 @@ async function submit() {
           <button v-if="pending" class="btn" type="button" @click="cancelSearch">取消搜索</button>
         </div>
       </form>
-      <p class="search-feedback" role="status">{{ message }}</p>
+      <p class="search-feedback" role="status"><span class="visually-hidden">{{ resultHeading }}</span>{{ message }}</p>
+      <h4 v-if="resultHeading" class="result-heading">{{ resultHeading }}</h4>
       <article v-for="record in records" :key="record.url" class="public-experience">
-        <h4><a :href="record.url" target="_blank" rel="noopener noreferrer">{{ record.title }}</a></h4>
-        <p>{{ record.author }}</p>
+        <h5><a :href="record.url" target="_blank" rel="noopener noreferrer">{{ record.title }}</a></h5>
+        <p>{{ record.author }} · {{ sourceSite(record.url) }}</p>
         <dl>
           <dt>当时的处境</dt><dd>{{ record.situation }}</dd>
-          <dt>做过的事</dt><dd>{{ record.action }}</dd>
+          <dt>做过的事</dt><dd><strong>{{ record.action }}</strong></dd>
           <dt>后续</dt><dd>{{ record.outcome ?? '本次未能从摘要中核实后续。' }}</dd>
         </dl>
       </article>
-      <article v-for="source in sources" :key="source.url" class="public-experience">
-        <h4><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a></h4>
-        <p>{{ source.author || '来源未署名' }} · 搜索摘要</p>
-        <div>{{ source.text }}</div>
-      </article>
+      <SearchSourceCard v-for="source in sources" :key="source.url" :source="source" :query="situation" />
     </div>
   </div>
 </template>
@@ -193,9 +213,10 @@ async function submit() {
 }
 .search-label textarea { resize: vertical; }
 .experience-form p, .search-feedback, .public-experience p { margin: 0; font-size: .88rem; color: var(--ink-muted); }
-.search-feedback:not(:empty) { margin-block: .6rem; }
+.search-feedback { margin-block-start: .6rem; }
+.result-heading { margin: 1rem 0 .35rem; font-size: 1.05rem; }
 .public-experience { padding-block: .75rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
-.public-experience h4 { margin: 0; }
+.public-experience h5 { margin: 0; font-size: 1rem; }
 .public-experience a { color: var(--accent); }
 .public-experience dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; margin: .6rem 0 0; }
 .public-experience dt { font-weight: 600; }

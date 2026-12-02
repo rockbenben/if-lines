@@ -1255,7 +1255,11 @@ details[open] > summary .drawer-chevron {
   font-size: 1rem;
 }
 
-.entry-list .directory-result-title {
+.directory-matches-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
   margin-block-end: .75rem;
 }
 
