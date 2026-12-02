@@ -428,11 +428,11 @@ class TrialTests(unittest.TestCase):
                                for scene in featured_scenes[1:])
         expect(self.part("packages").locator("[data-pack]").last.locator("img")).to_have_count(0)
         self.assertTrue(featured_images.issubset(requests), requests)
-        ai_search = self.page.get_by_role("button", name="AI 找相似经历")
-        expect(ai_search).to_have_attribute("aria-expanded", "false")
+        public_search = self.page.get_by_role("button", name="找公开经历")
+        expect(public_search).to_have_attribute("aria-expanded", "false")
         self.page.get_by_role("searchbox").fill("不存在的目录词")
         expect(self.part("search-status")).to_contain_text("目录里没有找到")
-        expect(ai_search).to_have_attribute("aria-expanded", "false")
+        expect(public_search).to_have_attribute("aria-expanded", "false")
         self.assertFalse(any("/api/similar-experiences" in url for url in requests))
         self.open_entry("大学与深造", "majorTalk")
         picture = self.part("scene-image").get_by_role("img")
@@ -1827,125 +1827,111 @@ class TrialTests(unittest.TestCase):
         expect(clear).to_have_css("outline-style", "solid")
         expect(field).to_have_css("border-color", idle_border)
 
-    def test_personal_model_search_opens_a_catalog_scene_from_the_static_site(self):
+    def test_static_zhihu_search_uses_the_visitors_credential(self):
         page = self.page
-        situation = "学校的专业不适合我，想改学别的方向。"
-        title = self.scene_titles["majorTalk"]
-        requests = []
+        calls = []
+        item = {"Title": "返乡照护记录", "AuthorName": "记录者", "Url": "https://example.org/interview",
+                "ContentText": "回乡照护母亲期间，<em>我在家接单工作</em>。"}
 
-        def model(route):
-            body = route.request.post_data_json
-            requests.append(body)
-            expected_auth = "Bearer test-model-key" if len(requests) <= 3 else None
-            self.assertEqual(route.request.headers.get("authorization"), expected_auth)
-            self.assertEqual(body["model"], "test-model")
-            data = json.loads(body["messages"][1]["content"])
-            self.assertEqual(data["situation"], situation)
-            candidate = next(i for i, _, name in data["catalog"] if name == title)
-            if len(requests) == 1:
+        def official(route):
+            request = route.request
+            url = urlsplit(request.url)
+            calls.append(url.path)
+            self.assertEqual(url.hostname, "developer.zhihu.com")
+            self.assertEqual(request.method, "GET")
+            self.assertEqual(parse_qs(url.query)["Query"], ["返乡 & 照护"])
+            self.assertEqual(request.headers["authorization"], "Bearer visitor-test")
+            self.assertRegex(request.headers["x-request-timestamp"], r"^\d+$")
+            self.assertNotIn("content-type", request.headers)
+            if len(calls) == 1:
                 route.fulfill(status=401, json={})
             else:
-                content = json.dumps({"matches": [999999, candidate, candidate]})
-                route.fulfill(json={"choices": [{"message": {"content": content}}]})
+                route.fulfill(json={"Code": 0, "Data": {"Items": [item, dict(item, Url="javascript:void(0)")]}})
 
-        page.route("https://model.example/v1/chat/completions", model)
+        page.route("https://developer.zhihu.com/**", official)
         page.set_viewport_size({"width": 320, "height": 740})
         page.goto(PAGE)
-        page.get_by_role("searchbox").fill(situation)
-        page.get_by_role("button", name="AI 找相似经历").click()
-        expect(page.get_by_label("你遇到了什么选择？")).to_have_value(situation)
-        expect(page.get_by_label("知乎与公开网页")).to_have_count(0)
-        page.get_by_role("button", name="AI 接口设置").click()
-        endpoint = page.get_by_label("接口地址")
-        endpoint.fill("https://model.example/v1/")
-        page.get_by_label("模型 ID").fill("test-model")
-        page.get_by_label("API Key").fill("test-model-key")
+        page.evaluate("localStorage.setItem('if-lines:search-model', JSON.stringify({apiKey:'retired-key'}))")
+        page.reload()
+        self.assertIsNone(page.evaluate("localStorage.getItem('if-lines:search-model')"))
+        page.get_by_role("searchbox").fill("返乡 & 照护")
+        page.get_by_role("button", name="找公开经历").click()
+        expect(page.get_by_label("你遇到了什么选择？")).to_have_value("返乡 & 照护")
+        page.get_by_label("知乎站内").check()
         submit = page.get_by_role("button", name="开始搜索")
         submit.click()
-        expect(page.get_by_role("status").filter(has_text="接口拒绝了请求")).to_be_visible()
+        credential = page.get_by_label("知乎 Access Secret")
+        expect(credential).to_be_focused()
+        self.assertEqual(calls, [])
+        credential.fill("visitor-test")
         submit.click()
-        results = page.get_by_role("list", name="AI 匹配的站内情境")
-        expect(results.get_by_role("button")).to_have_count(1)
-        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
-        results.get_by_role("button", name=re.compile(re.escape(title))).click()
-        expect(self.part("question")).to_have_text(title)
-        self.action("entries").click()
-        expect(results.get_by_role("button")).to_be_focused()
-        endpoint.fill("https://other.example/v1")
-        expect(page.get_by_label("API Key")).to_have_value("")
-        self.assertNotIn("test-model-key", page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)"))
-        page.reload()
-        page.get_by_role("button", name="AI 接口设置").click()
-        expect(endpoint).to_have_value("https://model.example/v1/")
-        expect(page.get_by_label("模型 ID")).to_have_value("test-model")
-        expect(page.get_by_label("API Key")).to_have_value("")
-        page.get_by_label("API Key").fill("test-model-key")
+        expect(page.get_by_role("status").filter(has_text="知乎凭证无效")).to_be_visible()
+        submit.click()
+        link = page.get_by_role("link", name=item["Title"])
+        expect(link).to_have_count(1)
+        expect(link).to_have_attribute("href", item["Url"])
+        expect(page.get_by_role("article").filter(has=link)).to_contain_text("我在家接单工作")
+        self.assertNotIn("visitor-test", page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)"))
         page.get_by_role("button", name="保存到此浏览器").click()
-        expect(page.get_by_text("已保存到此浏览器。")).to_be_visible()
         page.reload()
-        page.get_by_role("button", name="AI 找相似经历").click()
-        page.get_by_label("你遇到了什么选择？").fill(situation)
+        page.get_by_role("button", name="找公开经历").click()
+        page.get_by_label("全网搜索").check()
+        page.get_by_label("搜索词").fill("返乡 & 照护")
         submit.click()
-        expect(results.get_by_role("button")).to_have_count(1)
-        page.get_by_role("button", name="AI 接口设置").click()
-        expect(page.get_by_label("API Key")).to_have_value("test-model-key")
-        page.get_by_role("button", name="清除设置").click()
-        expect(page.get_by_label("API Key")).to_have_value("")
+        expect(link).to_be_visible()
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+        self.assertEqual([path.split("/")[-1] for path in calls], ["zhihu_search", "zhihu_search", "global_search"])
+        page.get_by_role("button", name="知乎凭证", exact=True).click()
+        page.get_by_role("button", name="清除凭证").click()
         page.reload()
-        page.get_by_role("button", name="AI 接口设置").click()
-        expect(endpoint).to_have_value("")
-        expect(page.get_by_label("模型 ID")).to_have_value("")
-        expect(page.get_by_label("API Key")).to_have_value("")
-        endpoint.fill("https://model.example/v1")
-        page.get_by_label("模型 ID").fill("test-model")
-        page.get_by_role("button", name="AI 找相似经历").click()
-        page.get_by_label("你遇到了什么选择？").fill(situation)
-        submit.click()
-        expect(results.get_by_role("button")).to_have_count(1)
-        self.assertEqual(len(requests), 4)
+        page.get_by_role("button", name="知乎凭证", exact=True).click()
+        expect(credential).to_have_value("")
 
-    def test_public_experience_search_shows_attributed_excerpts_and_partial_results(self):
+    def test_static_similar_experiences_use_zhida_and_grounded_sources(self):
         page = self.page
         calls = []
         situation = "在外地工作，父母刚出院需要人照顾。"
-        record = {"title": "周末回家照顾父母", "author": "受访者", "url": "https://example.org/interview",
-                  "situation": situation, "action": "每周五下班坐晚车回家。", "outcome": None}
+        action = "每周五下班坐晚车回家。"
+        item = {"Title": "周末回家照顾父母", "AuthorName": "受访者", "Url": "https://example.org/interview",
+                "ContentText": situation + action}
 
-        def service(route):
-            calls.append(route.request.method)
-            self.assertNotIn("authorization", route.request.headers)
-            if route.request.method == "HEAD":
-                route.fulfill(status=204, headers={"X-Experience-Search": "enabled"})
-                return
-            self.assertEqual(route.request.post_data_json, {"situation": situation})
-            route.fulfill(json={"partial": True, "experiences": [dict(record, url="javascript:void(0)"), record]})
+        def official(route):
+            request = route.request
+            self.assertEqual(request.headers.get("authorization"), "Bearer visitor-test")
+            path = urlsplit(request.url).path
+            calls.append(path.split("/")[-1])
+            if path.endswith("/chat/completions"):
+                self.assertEqual(request.method, "POST")
+                self.assertIn(situation, request.post_data_json["messages"][0]["content"])
+                content = {"zhihu": "照护父母", "web": "照护 采访"} if len(calls) == 1 else {"experiences": [
+                    {"id": 1, "situation": situation, "action": action, "outcome": "来源未提及的推测"}]}
+                route.fulfill(json={"choices": [{"message": {"content": json.dumps(content, ensure_ascii=False)}}]})
+            elif path.endswith("/zhihu_search"):
+                route.fulfill(json={"Code": 0, "Data": {"Items": [item]}})
+            else:
+                route.fulfill(status=429, json={})
 
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=DIST)) as server:
             worker = Thread(target=server.serve_forever)
             worker.start()
             try:
-                page.route("**/api/similar-experiences", service)
+                page.route("https://developer.zhihu.com/**", official)
+                requests = []
+                page.on("request", lambda req: requests.append(req.url))
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
+                page.get_by_role("button", name="找公开经历").click()
                 self.assertEqual(calls, [])
-                page.get_by_role("button", name="AI 接口设置").click()
-                page.get_by_label("接口地址").fill("https://model.example/v1")
-                page.get_by_label("模型 ID").fill("test-model")
-                page.get_by_label("API Key").fill("personal-model-key")
-                page.get_by_role("button", name="保存到此浏览器").click()
-                page.reload()
-                page.get_by_role("button", name="AI 找相似经历").click()
-                expect(page.get_by_label("知乎与公开网页")).to_be_checked()
+                page.get_by_label("知乎 Access Secret").fill("visitor-test")
                 page.get_by_label("你遇到了什么选择？").fill(situation)
-                expect(page.get_by_label("API Key")).to_have_count(0)
                 page.get_by_role("button", name="开始搜索").click()
-                link = page.get_by_role("link", name=record["title"])
-                expect(link).to_have_count(1)
-                expect(link).to_have_attribute("href", record["url"])
+                link = page.get_by_role("link", name=item["Title"])
+                expect(link).to_have_attribute("href", item["Url"])
                 article = page.get_by_role("article").filter(has=link)
-                for excerpt in [record["author"], record["situation"], record["action"], "原文摘要未交代后续"]:
+                for excerpt in [item["AuthorName"], situation, action, "原文摘要未交代后续"]:
                     expect(article).to_contain_text(excerpt)
                 expect(page.get_by_role("status").filter(has_text="部分来源暂时不可用")).to_be_visible()
-                self.assertEqual(calls, ["HEAD", "POST"])
+                self.assertEqual(calls, ["completions", "zhihu_search", "global_search", "completions"])
+                self.assertFalse(any("/api/similar-experiences" in url or "visitor-test" in url for url in requests))
             finally:
                 server.shutdown()
                 worker.join()

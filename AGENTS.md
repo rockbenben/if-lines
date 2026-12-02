@@ -4,7 +4,7 @@
 
 ## 技术栈与文件职责
 
-前端使用 Vue 3、TypeScript、Vite 和原生 CSS。开发需要 Node.js 22.18 或更新版本。先在 Vue 源码中实现功能，再由 Vite 构建到 `dist/`。试玩站静态部署，支持目录关键词搜索和玩家自带 AI 接口匹配内置情境。公开亲历检索需要启用同源服务。
+前端使用 Vue 3、TypeScript、Vite 和原生 CSS。开发需要 Node.js 22.18 或更新版本。先在 Vue 源码中实现功能，再由 Vite 构建到 `dist/`。试玩站静态部署，支持离线目录搜索。玩家填入自己的知乎凭证后，静态页面直连知乎官方接口检索公开经历。
 
 | 文件 | 职责 |
 | --- | --- |
@@ -12,9 +12,9 @@
 | `src/catalog.json`、`src/data.ts`、`src/types.ts` | 场景、人物、经验包、出处和数据结构 |
 | `src/routes.ts`、`src/directory.ts` | 路线计算、行动可选性、目录和搜索 |
 | `src/storage.ts` | 浏览器与宿主的当前格式存档。旧格式打开首页 |
-| `src/ExperienceSearch.vue`、`src/experienceSearch.ts` | 处境搜索界面、个人模型接口、公开检索结果展示 |
-| `server/similar-experiences/` | 知乎与公开网页检索、摘录校验 |
-| `tools/research/`、`server/zhihu-open-platform.mjs` | 开发取材命令、内容清单与共用的知乎请求逻辑 |
+| `src/ExperienceSearch.vue`、`src/experienceSearch.ts` | 公开检索界面、浏览器端知乎凭证和结果展示 |
+| `shared/`、`server/similar-experiences/` | 知乎官方请求、搜索与摘录校验，以及既有 Node 接口适配 |
+| `tools/research/`、`server/zhihu-open-platform.mjs` | 开发取材命令、内容清单与本地凭证读取 |
 | `vite.config.ts`、`dist/` | 构建配置和生成产物。改动写入源码，由构建重新生成产物 |
 
 ## 内容改动与验证
@@ -33,7 +33,7 @@
 - [`reference/`](reference/README.md) 提供官方参考入口。本机赛事下载包、原始取材和历史资料放在 Git 忽略的 `reference/local/`。
 - 仓库自用的 Skill 放在 `.agents/skills/<skill-name>/SKILL.md`，同一 Skill 所需的脚本和资料放在自己的目录里。
 - 公开亲历取材、补走法和出处复核使用 [`$zhihu-story-research`](.agents/skills/zhihu-story-research/SKILL.md)。
-- [`server/skills/`](server/skills/similar-experiences/SKILL.md) 放服务端代码读取的提示词。
+- [`server/skills/`](server/skills/similar-experiences/SKILL.md) 放公开亲历检索共用的提示词。
 
 ## 知乎只读取材
 

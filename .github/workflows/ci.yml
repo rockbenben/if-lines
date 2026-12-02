@@ -68,8 +68,8 @@ jobs:
             TrialTests.test_directory_previews_open_the_selected_scene_offline \
             TrialTests.test_directory_rotation_pauses_for_hover_and_keyboard_entry \
             TrialTests.test_directory_loads_story_card_artwork_on_approach \
-            TrialTests.test_personal_model_search_opens_a_catalog_scene_from_the_static_site \
-            TrialTests.test_public_experience_search_shows_attributed_excerpts_and_partial_results \
+            TrialTests.test_static_zhihu_search_uses_the_visitors_credential \
+            TrialTests.test_static_similar_experiences_use_zhida_and_grounded_sources \
             TrialTests.test_search_submit_prefers_unique_exact_title_and_leaves_ambiguous_results \
             TrialTests.test_search_finds_and_opens_the_displayed_story_title \
             TrialTests.test_search_finds_conditions_and_shows_why_they_match \
