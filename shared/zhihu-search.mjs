@@ -4,6 +4,11 @@ function cleanText(value) {
   return typeof value === 'string' ? value.replace(/<\/?em>/gi, '').replace(/\s+/g, ' ').trim() : '';
 }
 
+export function preparePublicSearchQuery(input) {
+  const query = cleanText(input);
+  return { query, describeSituation: query.length >= 8 };
+}
+
 function summaryByline(text, hostname) {
   const opening = text.slice(0, 260);
   const bylines = opening.matchAll(/(?:^|[\s。])(?:(?:作者|记者|通讯员)\s*[:：]|[\p{Script=Han}]{1,10}报记者)\s*([\p{Script=Han}]{2,4})(?=$|[\s，,。；;])/gu);
@@ -212,11 +217,10 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
   }
 
   async function searchPublicExperiences(query, signal, { onStage } = {}) {
-    const cleaned = cleanText(query);
+    const { query: cleaned, describeSituation } = preparePublicSearchQuery(query);
     const keyword = cleaned.slice(0, 80).trim();
     let queries = { zhihu: keyword, web: keyword };
     let summaryUnavailable = false;
-    const describeSituation = cleaned.length >= 8;
     if (describeSituation) {
       onStage?.('queries');
       try {

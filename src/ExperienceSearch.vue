@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowUpRight, ChevronDown, Eye, EyeOff, KeyRound, LoaderCircle, Search } from '@lucide/vue';
 import { credentialStorageKey, readCredential, saveCredential, sourceSite, zhihuSearch } from './experienceSearch.ts';
 import SearchSourceCard from './SearchSourceCard.vue';
+import { preparePublicSearchQuery } from '../shared/zhihu-search.mjs';
 import type { PublicExperience, SearchSource, SearchStage } from '../shared/zhihu-search.mjs';
 
 const props = defineProps<{ active: boolean; query: string; directoryEmpty: boolean }>();
@@ -27,9 +28,9 @@ const credentialState = computed<'saved' | 'temporary' | 'empty'>(() =>
   !secret.value ? 'empty' : secret.value === savedSecret.value ? 'saved' : 'temporary');
 const credentialStatusLabel = computed(() =>
   credentialState.value === 'saved' ? '已保存' : credentialState.value === 'temporary' ? '仅本页使用' : '未填写');
-const queryLength = computed(() => situation.value.trim().length);
+const preparedQuery = computed(() => preparePublicSearchQuery(situation.value));
 const modeHint = computed(() =>
-  queryLength.value >= 8
+  preparedQuery.value.describeSituation
     ? '处境模式：提炼检索词并核对公开亲历'
     : '关键词模式：直查知乎与全网来源（8 字以上可整理亲历）');
 const stageMessages: Record<SearchStage, string> = {
@@ -64,8 +65,8 @@ watch(secret, () => { credentialMessage.value = ''; }, { flush: 'sync' });
 watch(credentialOpen, open => {
   if (!open) showSecret.value = false;
 });
-watch(() => expanded.value && props.active, visible => {
-  if (visible) return;
+watch([expanded, () => props.active], ([open, active]) => {
+  if (open && active) return;
   cancelSearch();
   credentialOpen.value = false;
   showSecret.value = false;
@@ -74,6 +75,8 @@ watch(() => expanded.value && props.active, visible => {
 function syncCredential(event: StorageEvent) {
   if ((event.key !== credentialStorageKey && event.key !== null) || event.storageArea !== localStorage) return;
   const latest = readCredential();
+  if (latest === savedSecret.value) return;
+  showSecret.value = false;
   // Only tabs using the saved value should follow changes from another tab.
   if (secret.value === savedSecret.value) secret.value = latest;
   savedSecret.value = latest;
@@ -133,7 +136,7 @@ function handleSituationKeydown(event: KeyboardEvent) {
 async function submit() {
   if (pending.value) return;
   resetResults();
-  const query = situation.value.trim();
+  const { query, describeSituation } = preparedQuery.value;
   if (!query) {
     message.value = '请输入处境或关键词。';
     statusTone.value = 'warning';
@@ -155,7 +158,7 @@ async function submit() {
   statusTone.value = 'loading';
   const timer = window.setTimeout(() => controller.abort(), 45000);
   try {
-    const result = await zhihuSearch(secret.value).searchPublicExperiences(query, controller.signal, {
+    const result = await zhihuSearch(secret.value).searchPublicExperiences(situation.value, controller.signal, {
       onStage(stage) {
         if (current === controller) message.value = stageMessages[stage];
       },
@@ -171,7 +174,7 @@ async function submit() {
     } else if (result.summaryUnavailable) {
       message.value = '暂时无法整理亲历，已显示原始搜索来源。';
       statusTone.value = 'warning';
-    } else if (query.length >= 8 && !records.value.length) {
+    } else if (describeSituation && !records.value.length) {
       message.value = '本次没有找到能核对处境和行动的亲历。';
       statusTone.value = 'warning';
     }

@@ -15,6 +15,8 @@ export interface PublicExperience extends Pick<SearchSource, 'title' | 'author' 
   outcome: string | null;
 }
 
+export function preparePublicSearchQuery(input: string): { query: string; describeSituation: boolean };
+
 export function createZhihuSearch(options: { secret: string; skill: string; fetcher?: typeof fetch }): {
   search(endpoint: SearchEndpoint, query: string, signal: AbortSignal): Promise<SearchSource[]>;
   findExperiences(situation: string, signal: AbortSignal): Promise<{ experiences: PublicExperience[]; partial: boolean }>;
