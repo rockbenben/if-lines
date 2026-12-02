@@ -4,13 +4,29 @@ function cleanText(value) {
   return typeof value === 'string' ? value.replace(/<\/?em>/gi, '').replace(/\s+/g, ' ').trim() : '';
 }
 
+function summaryByline(text, hostname) {
+  const opening = text.slice(0, 260);
+  const bylines = opening.matchAll(/(?:^|[\s。])(?:(?:作者|记者|通讯员)\s*[:：]|[\p{Script=Han}]{1,10}报记者)\s*([\p{Script=Han}]{2,4})(?=$|[\s，,。；;])/gu);
+  for (const [, byline] of bylines) {
+    if (!byline.endsWith('摄')) return byline;
+  }
+
+  // Some government reports sign off with names in parentheses at the end of the body.
+  if (hostname.endsWith('.gov.cn')) {
+    return text.match(/[。！？]\s*[（(]([\p{Script=Han}]{2,4}(?:、[\p{Script=Han}]{2,4}){1,3})[）)]$/u)?.[1] ?? '';
+  }
+  return '';
+}
+
 function sourceFromItem(item) {
   if (typeof item?.Url !== 'string' || !URL.canParse(item.Url)) return null;
   const url = new URL(item.Url);
   const title = cleanText(item.Title).slice(0, 180);
-  const author = cleanText(item.AuthorName).slice(0, 100);
   const text = cleanText(item.ContentText);
   if (url.protocol !== 'https:' || url.username || url.password || !title || !text) return null;
+  const providerAuthor = cleanText(item.AuthorName);
+  const author = providerAuthor && !/^发布于\s*\S+$/.test(providerAuthor)
+    ? providerAuthor.slice(0, 100) : summaryByline(text, url.hostname);
   const highlights = [...new Set(Array.from(item.ContentText.matchAll(/<em>([^<>]+)<\/em>/gi),
     match => cleanText(match[1])).filter(Boolean))];
   return { url: url.href, title, author, text, highlights };
@@ -28,9 +44,27 @@ function sourceKey(address) {
   return url.href;
 }
 
-function evidenceIn(value, text) {
-  const evidence = typeof value === 'string' ? value.trim() : '';
-  return evidence.length >= 8 && evidence.length <= 75 && text.includes(evidence) ? evidence : null;
+function numberedExcerpts(text) {
+  const sentences = text.slice(0, 2400).match(/[^。！？!?；;]*[。！？!?；;]+[”’」』】）"']*|[^。！？!?；;]+$/g) ?? [];
+  return sentences.map((text, index) => ({ index: index + 1, text }));
+}
+
+function articleSentences(excerpts) {
+  return new Set(excerpts.map(({ text }) => text.normalize('NFKC').replace(/[\s\p{P}]/gu, ''))
+    .filter(text => text.length >= 24));
+}
+
+function attributed(source) {
+  return !!source.author && !source.author.startsWith('知乎用户');
+}
+
+function evidenceIn(range, excerpts) {
+  if (!Array.isArray(range) || range.length !== 2) return null;
+  const [first, last] = range;
+  if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first
+      || last > excerpts.length || last - first > 2) return null;
+  const evidence = excerpts.slice(first - 1, last).map(({ text }) => text).join('').trim();
+  return evidence.length >= 8 && evidence.length <= 180 ? evidence : null;
 }
 
 function groundedExperiences(output, sources) {
@@ -40,10 +74,10 @@ function groundedExperiences(output, sources) {
   for (const match of output.experiences) {
     const source = sources.find(({ id }) => id === match?.id);
     if (!source || seen.has(source.id)) continue;
-    const { url, title, author, text } = source;
-    const situation = evidenceIn(match.situation, text);
-    const action = evidenceIn(match.action, text);
-    const outcome = evidenceIn(match.outcome, text);
+    const { url, title, author, excerpts } = source;
+    const situation = evidenceIn(match.situation, excerpts);
+    const action = evidenceIn(match.action, excerpts);
+    const outcome = evidenceIn(match.outcome, excerpts);
     if (!situation || !action || situation === action) continue;
     experiences.push({ url, title, author, situation, action, outcome: outcome === action || outcome === situation ? null : outcome });
     seen.add(source.id);
@@ -101,11 +135,19 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
       signal.throwIfAborted();
       try {
         for (const source of await search(endpoint, query, signal, 6)) {
-          if (!source.author) continue;
           const key = sourceKey(source.url);
           if (seen.has(key)) continue;
           seen.add(key);
-          sources.push({ ...source, id: sources.length + 1, text: source.text.slice(0, 2400) });
+          const site = new URL(source.url).hostname;
+          const byline = summaryByline(source.text, site);
+          const excerpts = numberedExcerpts(source.text);
+          const sentences = articleSentences(excerpts);
+          const duplicate = sources.find(entry => [...sentences].filter(text => entry.sentences.has(text)).length >= 2);
+          if (duplicate) {
+            if (attributed(source) && !attributed(duplicate)) Object.assign(duplicate, source, { site, byline, excerpts, sentences });
+            continue;
+          }
+          sources.push({ ...source, id: 'source-' + String(sources.length + 1).padStart(2, '0'), site, byline, excerpts, sentences });
         }
       } catch (error) {
         failures.push(error);
@@ -116,7 +158,8 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
     if (!sources.length) return { experiences: [], partial: false };
     const output = await runSkill('experiences', {
       situation,
-      sources: sources.map(({ id, title, text }) => ({ id, title, text })),
+      sources: sources.sort((left, right) => Number(!!right.byline) - Number(!!left.byline))
+        .map(({ id, title, site, author, excerpts }) => ({ id, title, site, author, excerpts })),
     }, signal);
     return { experiences: groundedExperiences(output, sources), partial: failures.length > 0 };
   }

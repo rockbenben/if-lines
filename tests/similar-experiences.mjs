@@ -50,15 +50,15 @@ test('accepts only source-backed evidence and keeps original author and link', a
         ] } });
       }
       const prompt = JSON.parse(options.body).messages[0].content;
-      assert.match(prompt, /从 sources 的 text 筛选/);
+      assert.match(prompt, /每个来源的 excerpts/);
       assert.equal(prompt.includes('长摘要的末尾。'), false);
-      assert.equal(prompt.includes('"id":2'), false);
+      assert.equal(prompt.includes('"id":"source-02"'), false);
       assert.equal(prompt.includes(record.Url), false);
       const content = JSON.stringify({ experiences: [
-        { id: 1, situation: '没有在来源中出现的处境', action: '我改乘周五晚上的火车回家' },
-        { id: 2, situation: '母亲出院后仍需要有人在家照料', action: '我改乘周五晚上的火车回家' },
-        { id: 1, url: 'https://other.example/', situation: '母亲出院后仍需要有人在家照料',
-          action: '我改乘周五晚上的火车回家', outcome: '模型补写的结果会被剔除' },
+        { id: "source-01", situation: [0, 0], action: [2, 2] },
+        { id: "source-02", situation: [1, 1], action: [2, 2] },
+        { id: "source-01", url: 'https://other.example/', situation: [1, 1],
+          action: [2, 2], outcome: [900, 900] },
       ] });
       return Response.json({ choices: [{ message: { content } }] });
     },
@@ -77,8 +77,8 @@ test('accepts only source-backed evidence and keeps original author and link', a
     partial: false,
     experiences: [{
       url: record.Url, title: record.Title, author: record.AuthorName,
-      situation: '母亲出院后仍需要有人在家照料',
-      action: '我改乘周五晚上的火车回家', outcome: null,
+      situation: '母亲出院后仍需要有人在家照料。',
+      action: '我改乘周五晚上的火车回家，周一早上再回公司。', outcome: null,
     }],
   });
   assert.deepEqual(calls, ['/v1/chat/completions', '/api/v1/content/zhihu_search',
@@ -97,4 +97,49 @@ test('reports unavailable configuration and provider limits', async t => {
     fetcher: async () => Response.json({ Code: 30001 }),
   }));
   assert.equal((await busy.post({ situation })).status, 429);
+});
+
+test('uses the article byline when available and sends unsigned articles for extraction too', async t => {
+  const examples = [
+    { Title: '辞工返乡照料家人', Url: 'https://county.gov.cn/1', AuthorName: '',
+      ContentText: '母亲骨折出院后还无法独自活动，需要别人帮忙洗漱和进食。他辞去外地的仓库工作，从省城回乡专职照料母亲的起居。老人的精神状态日渐好转。（周小芳、张小明）',
+      byline: '周小芳、张小明', range: [1, 1] },
+    { Title: '在家照顾失能父母', Url: 'https://news.example/2', AuthorName: '',
+      ContentText: '本报记者张小明摄 齐鲁晚报记者陈小文 父母双双失能，家里雇不起护工。他辞去工厂的工作回家照料父母。此后全家靠父母的退休金生活。',
+      byline: '陈小文', range: [1, 1] },
+    { Title: '周末坐火车返家', Url: 'https://news.example/3', AuthorName: '发布于山东',
+      ContentText: '记者了解到，老人出院后还需家人照料。她每周五下班后坐火车回家。后来她的弟弟开始和她轮班。',
+      byline: '', range: [1, 1] },
+  ];
+  const { post } = await start(t, experienceApi({
+    secret: 'test-secret',
+    fetcher: async (url, options) => {
+      if (url.pathname.endsWith('/zhihu_search')) {
+        const { ContentText } = examples[0];
+        return Response.json({ Code: 0, Data: { Items: [{
+          AuthorName: '知乎用户123', Title: '转载报道', Url: 'https://zhuanlan.zhihu.com/p/1',
+          ContentText: ContentText.replace('（周小芳、张小明）', ''),
+        }] } });
+      }
+      if (url.pathname.endsWith('/global_search')) return Response.json({ Code: 0, Data: { Items: examples } });
+      const prompt = JSON.parse(options.body).messages[0].content;
+      const input = JSON.parse(prompt.split('以下是待处理的 JSON 数据。\n')[1].split('\n\n严格按上面的格式')[0]);
+      if (!input.sources) return Response.json({ choices: [{ message: { content: '{"zhihu":"照顾父母","web":"照护 采访"}' } }] });
+      assert.deepEqual(input.sources.map(({ author }) => author), examples.map(({ byline }) => byline));
+      const experiences = input.sources.map(({ id }, index) => {
+        const range = examples[index].range;
+        const last = range[1];
+        return { id, situation: range, action: [last + 1, last + 1], outcome: [last + 2, last + 2] };
+      });
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ experiences }) } }] });
+    },
+  }));
+  const response = await post({ situation });
+  assert.equal(response.status, 200);
+  const { experiences } = await response.json();
+  assert.deepEqual(experiences.map(({ url }) => url), examples.map(({ Url }) => Url));
+  assert.deepEqual(experiences.map(({ author, url }) => [author, url]), examples.map(({ byline, Url }) => [byline, Url]));
+  assert.equal(experiences[0].outcome, '老人的精神状态日渐好转。');
+  assert.equal(experiences[1].action, '他辞去工厂的工作回家照料父母。');
+  assert.equal(experiences[2].outcome, '后来她的弟弟开始和她轮班。');
 });

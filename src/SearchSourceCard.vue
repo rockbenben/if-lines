@@ -44,7 +44,7 @@ watch([summary, excerpt, expanded], ([element], _, onCleanup) => {
 <template>
   <article class="source-card">
     <h5><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a></h5>
-    <p class="source-byline">{{ source.author || '来源未署名' }} · {{ sourceSite(source.url) }}</p>
+    <p class="source-byline">{{ source.author || '作者未识别' }} · {{ sourceSite(source.url) }}</p>
     <p :id="summaryId" ref="summary" class="source-summary" :class="{ 'is-collapsed': !expanded }">
       <template v-for="(part, index) in parts" :key="index">
         <mark v-if="index % 2">{{ part }}</mark><template v-else>{{ part }}</template>

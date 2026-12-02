@@ -1879,7 +1879,7 @@ class TrialTests(unittest.TestCase):
         expect(page.get_by_role("heading", name="搜索来源（2 条）")).to_be_visible()
         expect(article).to_contain_text("记录者 · example.org")
         short_card = page.get_by_role("article").filter(has_text="交班记录")
-        expect(short_card).to_contain_text("来源未署名 · 知乎")
+        expect(short_card).to_contain_text("作者未识别 · 知乎")
         expect(short_card.get_by_role("button")).to_have_count(0)
         expected_text = excerpt.replace("<em>", "").replace("</em>", "")
 
@@ -1982,7 +1982,7 @@ class TrialTests(unittest.TestCase):
                 self.assertEqual(request.method, "POST")
                 self.assertIn(situation, request.post_data_json["messages"][0]["content"])
                 content = {"zhihu": "照护父母", "web": "照护 采访"} if len(calls) == 1 else {"experiences": [
-                    {"id": 1, "situation": situation, "action": action, "outcome": "来源未提及的推测"}]}
+                    {"id": "source-01", "situation": [1, 1], "action": [2, 2], "outcome": [12, 12]}]}
                 route.fulfill(json={"choices": [{"message": {"content": json.dumps(content, ensure_ascii=False)}}]})
             elif path.endswith("/zhihu_search"):
                 route.fulfill(json={"Code": 0, "Data": {"Items": [item]}})

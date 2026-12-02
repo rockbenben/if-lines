@@ -187,7 +187,7 @@ async function submit() {
       <h4 v-if="resultHeading" class="result-heading">{{ resultHeading }}</h4>
       <article v-for="record in records" :key="record.url" class="public-experience">
         <h5><a :href="record.url" target="_blank" rel="noopener noreferrer">{{ record.title }}</a></h5>
-        <p>{{ record.author }} · {{ sourceSite(record.url) }}</p>
+        <p>{{ record.author || '作者未识别' }} · {{ sourceSite(record.url) }}</p>
         <dl>
           <dt>当时的处境</dt><dd>{{ record.situation }}</dd>
           <dt>做过的事</dt><dd><strong>{{ record.action }}</strong></dd>
