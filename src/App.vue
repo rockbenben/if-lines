@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, toRaw, watch, watchEffect } from 'vue';
 import {
   ArrowLeft,
   ArrowRight,
@@ -606,7 +606,7 @@ function updateRoute() {
   navigationOpen.value = false;
   comparisonOpen.value = false;
   journalOpen.value = false;
-  save(state);
+  save(toRaw(state));
   void nextTick(() => {
     if (!canvasMapOpen.value) heading.value?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -614,9 +614,9 @@ function updateRoute() {
 }
 
 function recordCanvasVisit(chosen = false) {
-  const path = [...state.path];
-  const previousPath = path.length <= (chosen ? 2 : 1) ? state.completed.at(-1)?.path : undefined;
-  const visit: CanvasVisit = { path, ...(previousPath ? { previousPath: [...previousPath] } : {}) };
+  const { path, completed } = toRaw(state);
+  const previousPath = path.length <= (chosen ? 2 : 1) ? completed.at(-1)?.path : undefined;
+  const visit: CanvasVisit = { path, ...(previousPath ? { previousPath } : {}) };
   if (chosen) {
     visit.chosen = true;
     const lastVisit = state.visits.at(-1);
@@ -736,7 +736,7 @@ function browseDirectory(open: boolean) {
 function choose(pick: number) {
   canvasFocus.value = null;
   if (!canvasMapOpen.value) triggerFlow('forward');
-  state.path.push({ pick });
+  state.path = [...state.path, { pick }];
   recordCanvasVisit(true);
   updateRoute();
 }
@@ -773,7 +773,7 @@ function back() {
   if (!canStepBack.value) return;
   canvasMapOpen.value = false;
   triggerFlow('backward');
-  state.path.pop();
+  state.path = state.path.slice(0, -1);
   if (!state.path.length || (state.alternateRoute && route.value.steps.length < state.alternateRoute.fork)) {
     state.alternateRoute = null;
   }
@@ -790,9 +790,9 @@ function back() {
 
 function copyExperience({ path, pack, alternateRoute, endsPack }: Experience): Experience {
   return {
-    path: [...path],
+    path,
     pack,
-    alternateRoute: alternateRoute && { ...alternateRoute, path: [...alternateRoute.path] },
+    alternateRoute: alternateRoute && { ...alternateRoute },
     ...(endsPack ? { endsPack } : {}),
   };
 }
@@ -824,7 +824,7 @@ function parkComparisonRoute() {
   const alternate = state.alternateRoute;
   if (!alternate) return;
   parkProgress(nextRouteId(), {
-    ...captureProgress(), path: [...alternate.path], closed: alternate.closed, alternateRoute: null,
+    ...captureProgress(), path: alternate.path, closed: alternate.closed, alternateRoute: null,
   });
 }
 
@@ -881,7 +881,7 @@ function openEarlierScene(path: RoutePath, packId: string | null, completed: Exp
 function enterRecordedVisit(index: number) {
   const visit = state.visits[index];
   if (!visit) return;
-  const path = visit.chosen ? visit.path.slice(0, -1) : [...visit.path];
+  const path = visit.chosen ? visit.path.slice(0, -1) : visit.path;
   if (!locate(path).id) return;
   const prefixKey = JSON.stringify(path);
   const chapters = chaptersBeforeVisit(state.visits, index);
@@ -901,7 +901,7 @@ function enterRecordedVisit(index: number) {
     const ending = locate(chapter).steps.at(-1)!;
     const next = (chapters[position + 1] ?? path)[0]?.jump;
     const endsPack = afterEndScene(ending.id, ending.pick) !== next;
-    return { path: [...chapter], pack: null, alternateRoute: null, ...(endsPack ? { endsPack: true } : {}) };
+    return { path: chapter, pack: null, alternateRoute: null, ...(endsPack ? { endsPack: true } : {}) };
   });
   openEarlierScene(path, knownProgress?.pack ?? null, completed);
 }
@@ -943,7 +943,7 @@ function archiveJourney() {
   const paths = journeyPaths.value;
   const key = JSON.stringify(paths);
   if (!state.archivedJourneys.some(journey => JSON.stringify(journey) === key)) {
-    state.archivedJourneys.push(paths.map(path => [...path]));
+    state.archivedJourneys.push(paths);
   }
 }
 

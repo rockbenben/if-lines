@@ -79,6 +79,7 @@ jobs:
             TrialTests.test_starting_another_route_keeps_first_unfinished_progress_after_reload \
             TrialTests.test_numeric_shortcut_works_after_closing_the_stage_menu \
             TrialTests.test_finished_experience_pack_stays_together_and_downloads_offline \
+            TrialTests.test_rewinding_and_rechoosing_leave_the_finished_journal_intact \
             TrialTests.test_three_routes_resume_independently_after_direct_changes \
             TrialTests.test_full_host_restores_main_and_comparison \
             TrialTests.test_touch_directory_restores_its_position_and_keeps_story_controls_reachable \

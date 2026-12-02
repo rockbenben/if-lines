@@ -34,7 +34,10 @@ export interface Pack {
   related?: string[];
 }
 
-export type RoutePath = ({ jump: string; pick?: never } | { pick: number; jump?: never; choiceId?: string })[];
+export type RouteEntry =
+  | { readonly jump: string; readonly pick?: never }
+  | { readonly pick: number; readonly jump?: never; readonly choiceId?: string };
+export type RoutePath = readonly RouteEntry[];
 
 export interface CanvasVisit {
   path: RoutePath;

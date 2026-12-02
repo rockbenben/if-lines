@@ -1,7 +1,7 @@
 import { entryGroups, experiencePacks, scenes } from './data.ts';
 import { entries } from './directory.ts';
 import { canvasVisitScene, locate, nextScene, pickFromLegacyIndex, restorePath, visitsFromPaths } from './routes.ts';
-import type { AlternateRoute, CanvasVisit, Experience, JourneyProgress, Playthrough, RoutePath, SavedRoute } from './types.ts';
+import type { AlternateRoute, CanvasVisit, Experience, JourneyProgress, Playthrough, RouteEntry, RoutePath, SavedRoute } from './types.ts';
 
 const storageKey = 'ling-zou-yi-cheng:playthrough';
 const storageVersion = 3;
@@ -48,7 +48,7 @@ export function widgetHost() {
 }
 
 function savePath(path: RoutePath, steps = locate(path).steps): RoutePath {
-  let saved: RoutePath | undefined;
+  let saved: RouteEntry[] | undefined;
   for (const { id, pick, position } of steps) {
     const choiceId = scenes[id].choiceIds?.[pick];
     if (choiceId === undefined) continue;
@@ -203,7 +203,7 @@ export function restore(snapshot?: Snapshot) {
   function restoreCompleted(savedCompleted: Experience[] | undefined) {
     const completed: Experience[] = [];
     if (!Array.isArray(savedCompleted)) return completed;
-    for (const entry of savedCompleted.slice(0, entries.length)) {
+    for (const entry of savedCompleted) {
       if (!Array.isArray(entry?.path)) continue;
       const restored = restoreExperience(entry, legacy, previousCollegeTime, previousGameRoute);
       const { id, steps } = locate(restored.path);

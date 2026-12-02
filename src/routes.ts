@@ -1,6 +1,6 @@
 import { continuationContexts } from './continuationContexts.ts';
 import { choiceConditions, followupContexts, scenes } from './data.ts';
-import type { CanvasVisit, RoutePath, Scene, Step } from './types.ts';
+import type { CanvasVisit, RouteEntry, RoutePath, Scene, Step } from './types.ts';
 
 export function choicePerson(scene: Scene, pick: number) {
   return scene.choices[pick][3] ?? scene.who;
@@ -103,7 +103,7 @@ export function pickFromLegacyIndex(scene: Scene, pick: number) {
 export function restorePath(savedPath: readonly { jump?: unknown; pick?: number; choiceId?: string }[], labels?: string[]) {
   const start = savedPath[0]?.jump;
   if (typeof start !== 'string' || !Object.hasOwn(scenes, start)) return [];
-  const route: RoutePath = [{ jump: start }];
+  const route: RouteEntry[] = [{ jump: start }];
   for (let position = 1; position < savedPath.length; position++) {
     const entry = savedPath[position];
     const { id, steps, picks } = locate(route);

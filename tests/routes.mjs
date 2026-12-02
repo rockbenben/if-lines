@@ -548,6 +548,18 @@ const archiveWithoutActiveStory = {
 };
 assert.deepEqual(restore(archiveWithoutActiveStory).archivedPaths, [archivedCampus]);
 
+// A journey can revisit openings across many packs, including on a parked branch.
+{
+  const chapter = { path: archivedCampus, pack: 'campus', alternateRoute: null, endsPack: true };
+  const recent = { path: [{ jump: 'uniform' }, { pick: 1 }], pack: 'schoolLife', alternateRoute: null };
+  const completed = [...Array(entries.length).fill(chapter), recent];
+  const progress = { ...savedStation, completed, closed: false };
+  const saved = { ...progress, playerChoices: true, savedRoutes: [{ id: 1, progress }] };
+  const restored = restore({ privateContent: saved });
+  assert.deepEqual(restored.completed, completed);
+  assert.deepEqual(restored.savedRoutes[0].progress.completed, completed);
+}
+
 const housingPrefix = [{ jump: 'family' }, { pick: 0 }, { pick: 0 }];
 const oldHousing = [...housingPrefix, { pick: 0 }];
 const archivedHousing = [{ jump: 'settle' }, { pick: 0 }];
