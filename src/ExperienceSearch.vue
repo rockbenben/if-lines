@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ChevronDown, KeyRound, Search } from '@lucide/vue';
-import { readCredential, saveCredential, zhihuSearch } from './experienceSearch.ts';
+import { credentialStorageKey, readCredential, saveCredential, zhihuSearch } from './experienceSearch.ts';
 import type { PublicExperience, SearchEndpoint, SearchSource } from '../shared/zhihu-search.mjs';
 
 const props = defineProps<{ active: boolean; query: string }>();
 const expanded = ref(false);
 const credentialOpen = ref(false);
-const secret = ref(readCredential());
+let savedSecret = readCredential();
+const secret = ref(savedSecret);
 const credentialInput = ref<HTMLInputElement>();
 const credentialMessage = ref('');
 const situation = ref('');
@@ -36,12 +37,26 @@ function resetResults() {
 watch([mode, situation, secret], resetResults, { flush: 'sync' });
 watch(secret, () => { credentialMessage.value = ''; }, { flush: 'sync' });
 watch(() => expanded.value && props.active, visible => { if (!visible) cancelSearch(); });
-onBeforeUnmount(cancelSearch);
+
+function syncCredential(event: StorageEvent) {
+  if ((event.key !== credentialStorageKey && event.key !== null) || event.storageArea !== localStorage) return;
+  const latest = readCredential();
+  // Only tabs using the saved value should follow changes from another tab.
+  if (secret.value === savedSecret) secret.value = latest;
+  savedSecret = latest;
+}
+
+onMounted(() => window.addEventListener('storage', syncCredential));
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', syncCredential);
+  cancelSearch();
+});
 
 function storeCredential(value: string) {
   secret.value = value.trim();
   try {
     saveCredential(secret.value);
+    savedSecret = secret.value;
     credentialMessage.value = secret.value ? '知乎凭证已保存到此浏览器。' : '知乎凭证已清除。';
   } catch {
     credentialMessage.value = secret.value ? '浏览器未允许保存，本页仍可使用。' : '已清空本页凭证。浏览器存储暂时无法访问。';
@@ -152,7 +167,7 @@ async function submit() {
         <dl>
           <dt>当时的处境</dt><dd>{{ record.situation }}</dd>
           <dt>做过的事</dt><dd>{{ record.action }}</dd>
-          <dt>后续</dt><dd>{{ record.outcome ?? '原文摘要未交代后续。' }}</dd>
+          <dt>后续</dt><dd>{{ record.outcome ?? '本次未能从摘要中核实后续。' }}</dd>
         </dl>
       </article>
       <article v-for="source in sources" :key="source.url" class="public-experience">

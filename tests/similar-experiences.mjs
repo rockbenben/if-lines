@@ -39,7 +39,8 @@ test('accepts only source-backed evidence and keeps original author and link', a
       }
       if (url.pathname.endsWith('/zhihu_search')) {
         assert.equal(url.searchParams.get('Query'), '异地 照顾父母');
-        return Response.json({ Code: 0, Data: { Items: [record] } });
+        const longSummary = record.ContentText + '照料记录。'.repeat(500) + '长摘要的末尾。';
+        return Response.json({ Code: 0, Data: { Items: [{ ...record, ContentText: longSummary }] } });
       }
       if (url.pathname.endsWith('/global_search')) {
         assert.equal(url.searchParams.get('Query'), '照护 采访');
@@ -50,6 +51,7 @@ test('accepts only source-backed evidence and keeps original author and link', a
       }
       const prompt = JSON.parse(options.body).messages[0].content;
       assert.match(prompt, /从 sources 的 text 筛选/);
+      assert.equal(prompt.includes('长摘要的末尾。'), false);
       assert.equal(prompt.includes('"id":2'), false);
       assert.equal(prompt.includes(record.Url), false);
       const content = JSON.stringify({ experiences: [

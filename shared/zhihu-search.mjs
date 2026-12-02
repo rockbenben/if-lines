@@ -9,7 +9,7 @@ function sourceFromItem(item) {
   const url = new URL(item.Url);
   const title = cleanText(item.Title).slice(0, 180);
   const author = cleanText(item.AuthorName).slice(0, 100);
-  const text = cleanText(item.ContentText).slice(0, 2400);
+  const text = cleanText(item.ContentText);
   if (url.protocol !== 'https:' || url.username || url.password || !title || !text) return null;
   return { url: url.href, title, author, text };
 }
@@ -103,7 +103,7 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
           const key = sourceKey(source.url);
           if (seen.has(key)) continue;
           seen.add(key);
-          sources.push({ ...source, id: sources.length + 1 });
+          sources.push({ ...source, id: sources.length + 1, text: source.text.slice(0, 2400) });
         }
       } catch (error) {
         failures.push(error);

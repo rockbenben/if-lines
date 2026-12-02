@@ -1830,8 +1830,9 @@ class TrialTests(unittest.TestCase):
     def test_static_zhihu_search_uses_the_visitors_credential(self):
         page = self.page
         calls = []
+        excerpt = "回乡照护母亲期间，<em>我在家接单工作</em>。" + "这段时间由我照看。" * 300 + "后来弟弟开始轮着接班。"
         item = {"Title": "返乡照护记录", "AuthorName": "记录者", "Url": "https://example.org/interview",
-                "ContentText": "回乡照护母亲期间，<em>我在家接单工作</em>。"}
+                "ContentText": excerpt}
 
         def official(route):
             request = route.request
@@ -1870,7 +1871,9 @@ class TrialTests(unittest.TestCase):
         link = page.get_by_role("link", name=item["Title"])
         expect(link).to_have_count(1)
         expect(link).to_have_attribute("href", item["Url"])
-        expect(page.get_by_role("article").filter(has=link)).to_contain_text("我在家接单工作")
+        summary = page.get_by_role("article").filter(has=link).locator("div")
+        expected_text = excerpt.replace("<em>", "").replace("</em>", "")
+        expect(summary).to_have_text(expected_text)
         self.assertNotIn("visitor-test", page.evaluate("JSON.stringify(localStorage) + JSON.stringify(sessionStorage)"))
         page.get_by_role("button", name="保存到此浏览器").click()
         page.reload()
@@ -1879,6 +1882,7 @@ class TrialTests(unittest.TestCase):
         page.get_by_label("搜索词").fill("返乡 & 照护")
         submit.click()
         expect(link).to_be_visible()
+        expect(summary).to_have_text(expected_text)
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
         self.assertEqual([path.split("/")[-1] for path in calls], ["zhihu_search", "zhihu_search", "global_search"])
         page.get_by_role("button", name="知乎凭证", exact=True).click()
@@ -1887,13 +1891,63 @@ class TrialTests(unittest.TestCase):
         page.get_by_role("button", name="知乎凭证", exact=True).click()
         expect(credential).to_have_value("")
 
+    def test_saved_search_credential_changes_across_tabs(self):
+        with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=DIST)) as server:
+            worker = Thread(target=server.serve_forever)
+            worker.start()
+            try:
+                with self.browser.new_context() as context:
+                    requests = []
+                    context.route("https://developer.zhihu.com/**", lambda route: requests.append(route))
+                    url = f"http://127.0.0.1:{server.server_port}/"
+                    owner = context.new_page()
+                    owner.goto(url)
+                    owner.get_by_role("button", name="知乎凭证", exact=True).click()
+                    owner_key = owner.get_by_label("知乎 Access Secret")
+                    save = owner.get_by_role("button", name="保存到此浏览器")
+                    clear = owner.get_by_role("button", name="清除凭证")
+                    owner_key.fill("first-test")
+                    save.click()
+
+                    peer = context.new_page()
+                    peer.goto(url)
+                    peer.get_by_role("button", name="知乎凭证", exact=True).click()
+                    peer_key = peer.get_by_label("知乎 Access Secret")
+                    expect(peer_key).to_have_value("first-test")
+                    owner_key.fill("replacement-test")
+                    save.click()
+                    expect(peer_key).to_have_value("replacement-test")
+
+                    peer.get_by_role("button", name="找公开经历").click()
+                    peer.get_by_label("你遇到了什么选择？").fill("在外地工作，周末回家照顾父母。")
+                    with peer.expect_request("**/chat/completions"):
+                        peer.get_by_role("button", name="开始搜索").click()
+                    expect(peer.get_by_role("button", name="取消搜索")).to_be_visible()
+                    clear.click()
+                    expect(peer_key).to_have_value("")
+                    requests[0].fulfill(json={"choices": [{"message": {"content": '{"zhihu":"照护","web":"采访"}'}}]})
+                    submit = peer.get_by_role("button", name="开始搜索")
+                    expect(submit).to_be_enabled()
+                    submit.click()
+                    expect(peer_key).to_be_focused()
+                    self.assertEqual(len(requests), 1)
+
+                    peer_key.fill("temporary-test")
+                    owner_key.fill("another-test")
+                    save.click()
+                    clear.click()
+                    expect(peer_key).to_have_value("temporary-test")
+            finally:
+                server.shutdown()
+                worker.join()
+
     def test_static_similar_experiences_use_zhida_and_grounded_sources(self):
         page = self.page
         calls = []
         situation = "在外地工作，父母刚出院需要人照顾。"
         action = "每周五下班坐晚车回家。"
         item = {"Title": "周末回家照顾父母", "AuthorName": "受访者", "Url": "https://example.org/interview",
-                "ContentText": situation + action}
+                "ContentText": situation + action + "后来弟弟开始轮着接班。"}
 
         def official(route):
             request = route.request
@@ -1927,7 +1981,7 @@ class TrialTests(unittest.TestCase):
                 link = page.get_by_role("link", name=item["Title"])
                 expect(link).to_have_attribute("href", item["Url"])
                 article = page.get_by_role("article").filter(has=link)
-                for excerpt in [item["AuthorName"], situation, action, "原文摘要未交代后续"]:
+                for excerpt in [item["AuthorName"], situation, action, "本次未能从摘要中核实后续。"]:
                     expect(article).to_contain_text(excerpt)
                 expect(page.get_by_role("status").filter(has_text="部分来源暂时不可用")).to_be_visible()
                 self.assertEqual(calls, ["completions", "zhihu_search", "global_search", "completions"])

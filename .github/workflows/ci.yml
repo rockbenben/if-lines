@@ -69,6 +69,7 @@ jobs:
             TrialTests.test_directory_rotation_pauses_for_hover_and_keyboard_entry \
             TrialTests.test_directory_loads_story_card_artwork_on_approach \
             TrialTests.test_static_zhihu_search_uses_the_visitors_credential \
+            TrialTests.test_saved_search_credential_changes_across_tabs \
             TrialTests.test_static_similar_experiences_use_zhida_and_grounded_sources \
             TrialTests.test_search_submit_prefers_unique_exact_title_and_leaves_ambiguous_results \
             TrialTests.test_search_finds_and_opens_the_displayed_story_title \
