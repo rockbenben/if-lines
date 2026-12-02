@@ -58,28 +58,41 @@ function attributed(source) {
   return !!source.author && !source.author.startsWith('知乎用户');
 }
 
-function evidenceIn(range, excerpts) {
+function evidenceIn(selection, excerpts) {
+  const range = Number.isInteger(selection) ? [selection, selection] : selection;
   if (!Array.isArray(range) || range.length !== 2) return null;
   const [first, last] = range;
   if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first
       || last > excerpts.length || last - first > 2) return null;
-  const evidence = excerpts.slice(first - 1, last).map(({ text }) => text).join('').trim();
-  return evidence.length >= 8 && evidence.length <= 180 ? evidence : null;
+  const text = excerpts.slice(first - 1, last).map(({ text }) => text).join('').trim();
+  return text.length >= 8 && text.length <= 180 ? { text, first, last } : null;
+}
+
+function proposedOutcome(selection, excerpts, situation, action) {
+  const outcome = evidenceIn(selection, excerpts);
+  if (!outcome) return null;
+  const { text, first, last } = outcome;
+  if (text === situation || text === action
+      || /[？?]|如果|假如|假设|假若|要是|倘若|万一|一旦|会不会|怎么办|恐怕|说不定|担心|担忧|预计|打算/u.test(text)) return null;
+  const context = excerpts.slice(Math.max(0, first - 2), last + 1).map(({ text }) => text).join('').trim();
+  return { text, context };
 }
 
 function groundedExperiences(output, sources) {
-  if (!Array.isArray(output?.experiences)) throw new ProviderError('upstream');
+  // Zhida may reuse the input's list name. Every item still needs valid evidence indices.
+  const matches = output?.experiences ?? output?.sources;
+  if (!Array.isArray(matches)) throw new ProviderError('upstream');
   const experiences = [];
   const seen = new Set();
-  for (const match of output.experiences) {
+  for (const match of matches) {
     const source = sources.find(({ id }) => id === match?.id);
     if (!source || seen.has(source.id)) continue;
     const { excerpts, source: { url, title, author } } = source;
-    const situation = evidenceIn(match.situation, excerpts);
-    const action = evidenceIn(match.action, excerpts);
-    const outcome = evidenceIn(match.outcome, excerpts);
+    const situation = evidenceIn(match.situation, excerpts)?.text;
+    const action = evidenceIn(match.action, excerpts)?.text;
     if (!situation || !action || situation === action) continue;
-    experiences.push({ url, title, author, situation, action, outcome: outcome === action || outcome === situation ? null : outcome });
+    const outcome = proposedOutcome(match.outcome, excerpts, situation, action);
+    experiences.push({ id: source.id, url, title, author, situation, action, outcome });
     seen.add(source.id);
     if (experiences.length === 3) break;
   }
@@ -171,7 +184,23 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
       sources: [...sources].sort((left, right) => Number(!!right.byline) - Number(!!left.byline))
         .map(({ id, site, excerpts, source: { title, author } }) => ({ id, title, site, author, excerpts })),
     }, signal);
-    return groundedExperiences(output, sources);
+    const grounded = groundedExperiences(output, sources);
+    const candidates = grounded.flatMap(({ id, situation, action, outcome }) => outcome
+      ? [{ id, situation, action, outcome: outcome.text, context: outcome.context }] : []);
+    let confirmed = new Set();
+    if (candidates.length) {
+      try {
+        const verificationSignal = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
+        const verification = await runSkill('outcomes', { candidates }, verificationSignal);
+        if (Array.isArray(verification?.confirmed)) confirmed = new Set(verification.confirmed);
+      } catch {
+        // The action and the raw source remain useful when follow-up could not be verified.
+        signal.throwIfAborted();
+      }
+    }
+    return grounded.map(({ id, outcome, ...experience }) => ({
+      ...experience, outcome: confirmed.has(id) ? outcome?.text ?? null : null,
+    }));
   }
 
   async function findExperiences(situation, signal) {

@@ -1,7 +1,20 @@
 import { strict as assert } from 'node:assert';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { experienceApi } from '../server/similar-experiences/api.mjs';
+import { createZhihuSearch } from '../shared/zhihu-search.mjs';
+
+const skill = readFileSync(new URL('../server/skills/similar-experiences/SKILL.md', import.meta.url), 'utf8');
+
+function skillInput(options) {
+  const prompt = JSON.parse(options.body).messages[0].content;
+  return JSON.parse(prompt.split('以下是待处理的 JSON 数据。\n')[1].split('\n\n严格按上面的格式')[0]);
+}
+
+function modelResponse(output) {
+  return Response.json({ choices: [{ message: { content: JSON.stringify(output) } }] });
+}
 
 const situation = '在外地上班，家里老人最近需要人照料。';
 const record = {
@@ -122,16 +135,16 @@ test('uses the article byline when available and sends unsigned articles for ext
         }] } });
       }
       if (url.pathname.endsWith('/global_search')) return Response.json({ Code: 0, Data: { Items: examples } });
-      const prompt = JSON.parse(options.body).messages[0].content;
-      const input = JSON.parse(prompt.split('以下是待处理的 JSON 数据。\n')[1].split('\n\n严格按上面的格式')[0]);
-      if (!input.sources) return Response.json({ choices: [{ message: { content: '{"zhihu":"照顾父母","web":"照护 采访"}' } }] });
+      const input = skillInput(options);
+      if (input.candidates) return modelResponse({ confirmed: input.candidates.map(({ id }) => id) });
+      if (!input.sources) return modelResponse({ zhihu: '照顾父母', web: '照护 采访' });
       assert.deepEqual(input.sources.map(({ author }) => author), examples.map(({ byline }) => byline));
       const experiences = input.sources.map(({ id }, index) => {
         const range = examples[index].range;
         const last = range[1];
         return { id, situation: range, action: [last + 1, last + 1], outcome: [last + 2, last + 2] };
       });
-      return Response.json({ choices: [{ message: { content: JSON.stringify({ experiences }) } }] });
+      return modelResponse({ experiences });
     },
   }));
   const response = await post({ situation });
@@ -142,4 +155,50 @@ test('uses the article byline when available and sends unsigned articles for ext
   assert.equal(experiences[0].outcome, '老人的精神状态日渐好转。');
   assert.equal(experiences[1].action, '他辞去工厂的工作回家照料父母。');
   assert.equal(experiences[2].outcome, '后来她的弟弟开始和她轮班。');
+});
+
+test('hides hypothetical, unconfirmed, and unavailable follow-ups while retaining actions', async () => {
+  const action = '周五下班后，她回家接替父亲照料母亲。';
+  const worry = '家里的存款见底了，我爸的药断了，那时候你怎么办。';
+  const plan = '下个月起，弟弟和她每隔一周轮班。';
+  const happened = '从上个月起，妹妹已经开始和她轮流照顾父母。';
+  const items = [worry, plan, happened].map((outcome, index) => ({
+    Title: '在职照料家人 ' + index, AuthorName: '受访者 ' + index, Url: 'https://news.example/' + index,
+    ContentText: '母亲出院后还需家人照料。' + action + outcome + '此事见于访谈中对照护分工的描述。',
+  }));
+  let verifierUnavailable = false;
+  let checks = 0;
+  const client = createZhihuSearch({
+    secret: 'test-secret',
+    skill,
+    fetcher: async (url, options) => {
+      if (url.pathname.endsWith('/zhihu_search')) return Response.json({ Code: 0, Data: { Items: [] } });
+      if (url.pathname.endsWith('/global_search')) return Response.json({ Code: 0, Data: { Items: items } });
+      const input = skillInput(options);
+      if (input.sources) {
+        return modelResponse({ sources: input.sources.map(({ id }) => ({
+          id, situation: 1, action: [2, 2], outcome: 3,
+        })) });
+      }
+      if (input.candidates) {
+        checks++;
+        assert.deepEqual(input.candidates.map(({ outcome }) => outcome), [plan, happened]);
+        assert.equal(input.candidates[1].context, action + happened + '此事见于访谈中对照护分工的描述。');
+        if (verifierUnavailable) return Response.json({}, { status: 429 });
+        return modelResponse({ confirmed: ['source-01', 'source-03'] });
+      }
+      return modelResponse({ zhihu: '照顾父母', web: '照护 采访' });
+    },
+  });
+  const search = () => client.searchPublicExperiences(situation, AbortSignal.timeout(5000));
+  const first = await search();
+  assert.deepEqual(first.experiences.map(({ outcome }) => outcome), [null, null, happened]);
+  assert.deepEqual(first.experiences.map(({ action }) => action), [action, action, action]);
+  assert.equal(first.sources.length, 3);
+
+  verifierUnavailable = true;
+  const second = await search();
+  assert.deepEqual(second.experiences.map(({ outcome }) => outcome), [null, null, null]);
+  assert.equal(second.sources.length, 3);
+  assert.equal(checks, 2);
 });

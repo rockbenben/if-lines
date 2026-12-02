@@ -1969,8 +1969,9 @@ class TrialTests(unittest.TestCase):
         calls = []
         situation = "在外地工作，父母刚出院需要人照顾。"
         action = "每周五下班坐晚车回家。"
+        hypothetical = "家里的存款见底了，我爸的药断了，那时候你怎么办。"
         item = {"Title": "周末回家照顾父母", "AuthorName": "受访者", "Url": "https://example.org/interview",
-                "ContentText": situation + action + "后来弟弟开始轮着接班。"}
+                "ContentText": situation + action + "后来弟弟开始轮着接班。" + hypothetical}
 
         def official(route):
             request = route.request
@@ -1986,7 +1987,7 @@ class TrialTests(unittest.TestCase):
                 content = {"zhihu": "照护父母", "web": "照护 采访"}
                 if len(calls) == 4:
                     content = {"experiences": [
-                        {"id": "source-01", "situation": [1, 1], "action": [2, 2], "outcome": [12, 12]}]}
+                        {"id": "source-01", "situation": [1, 1], "action": [2, 2], "outcome": [4, 4]}]}
                 elif len(calls) == 8:
                     content = {"experiences": []}
                 route.fulfill(json={"choices": [{"message": {"content": json.dumps(content, ensure_ascii=False)}}]})
@@ -2020,6 +2021,7 @@ class TrialTests(unittest.TestCase):
                 for excerpt in [item["AuthorName"], situation, action, "本次未能从摘要中核实后续。"]:
                     expect(article).to_contain_text(excerpt)
                 expect(article.locator("dd strong")).to_have_text(action)
+                expect(article).not_to_contain_text(hypothetical)
                 expect(page.get_by_role("heading", name="公开亲历（1 段）")).to_be_visible()
                 expect(self.part("search-status")).to_be_hidden()
                 expect(page.get_by_role("status").filter(has_text="部分来源暂时不可用")).to_be_visible()
