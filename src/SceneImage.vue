@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<{
   mode?: 'stage' | 'thumb' | 'cover';
   accented?: boolean;
   eager?: boolean;
+  sizes?: string;
   ending?: boolean;
   packCover?: boolean;
 }>(), {
@@ -29,21 +30,23 @@ const artwork = computed(() => {
 });
 const imageUrl = computed(() => artwork.value && imageUrls[`./assets/scenes/${artwork.value.file}.webp`]);
 const failed = ref(false);
-const compactFailed = ref(false);
+const resizedFailed = ref(false);
 const loaded = ref(false);
-const imageSources = computed(() => import.meta.env.PROD && imageUrl.value && !compactFailed.value
-  ? artworkSrcset(imageUrl.value) : undefined);
+const lazy = computed(() => props.mode === 'thumb' && !props.eager);
+const imageSizes = computed(() => props.sizes ?? (lazy.value ? 'auto, 100vw' : artworkSizes));
+const imageSources = computed(() => import.meta.env.PROD && imageUrl.value && !resizedFailed.value
+  ? artworkSrcset(imageUrl.value, props.mode === 'thumb') : undefined);
 
 watch(imageUrl, () => {
   failed.value = false;
-  compactFailed.value = false;
+  resizedFailed.value = false;
   loaded.value = false;
 });
 
 function handleImageError(event: Event) {
   const image = event.currentTarget as HTMLImageElement;
   if (imageSources.value && image.currentSrc && image.currentSrc !== image.src) {
-    compactFailed.value = true;
+    resizedFailed.value = true;
   } else {
     failed.value = true;
     emit('settled');
@@ -67,15 +70,16 @@ function handleImageLoad() {
     :data-part="mode === 'stage' ? 'scene-image' : undefined"
     :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
   >
+    <!-- Set lazy loading before srcset so the browser can use the rendered width for sizes="auto". -->
     <img
-      :sizes="imageSources ? artworkSizes : undefined"
+      :loading="lazy ? 'lazy' : undefined"
+      :sizes="imageSources ? imageSizes : undefined"
       :srcset="imageSources"
       :src="imageUrl"
       :alt="artwork.alt"
       width="1080"
       height="720"
       :fetchpriority="mode !== 'thumb' ? 'high' : undefined"
-      :loading="mode === 'thumb' && !eager ? 'lazy' : undefined"
       decoding="async"
       @load="handleImageLoad"
       @error="handleImageError"

@@ -68,6 +68,7 @@ jobs:
             TrialTests.test_directory_previews_open_the_selected_scene_offline \
             TrialTests.test_directory_rotation_pauses_for_hover_and_keyboard_entry \
             TrialTests.test_directory_loads_story_card_artwork_on_approach \
+            TrialTests.test_search_submit_prefers_unique_exact_title_and_leaves_ambiguous_results \
             TrialTests.test_search_finds_and_opens_the_displayed_story_title \
             TrialTests.test_search_finds_conditions_and_shows_why_they_match \
             TrialTests.test_offline_campus_route_comparison_and_reload \

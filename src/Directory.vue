@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, Pause, Play, Search as SearchIcon, Shuffle, X } 
 import DirectoryCard from './DirectoryCard.vue';
 import SceneImage from './SceneImage.vue';
 import { entryGroups, experiencePacks, scenes } from './data.ts';
-import { entryById, exactEntries, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
+import { entryById, exactEntries, exactPacks, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
 
 const props = defineProps<{ active: boolean; seenScenes: ReadonlySet<string> }>();
 const emit = defineEmits<{
@@ -178,8 +178,11 @@ function searchKeydown(event: KeyboardEvent) {
 function submitSearch() {
   if (!query.value || !input.value) return;
   const exact = exactEntries(query.value);
+  const packs = exactPacks(query.value);
   if (exact.length === 1) {
     emit('scene', exact[0].id, input.value);
+  } else if (!exact.length && packs.length === 1) {
+    emit('pack', packs[0], input.value);
   } else if (matches.value.length + matchingPacks.value.length === 1) {
     const [entry] = matches.value;
     if (entry) emit('scene', entry.id, input.value);
@@ -231,7 +234,8 @@ function packDetail(id: string) {
         <div class="directory-filmstrip" role="group" aria-label="预览真实经历">
           <button v-for="(frame, index) in featured" :key="frame.id" class="directory-frame" type="button"
             :aria-pressed="featuredIndex === index" :data-preview="frame.id" @click="featuredIndex = index">
-            <SceneImage :scene-id="frame.id" mode="thumb" eager aria-hidden="true" />
+            <SceneImage :scene-id="frame.id" mode="thumb" sizes="(max-width: 49rem) calc(33.33vw - 1rem), min(15vw, 12rem)"
+              eager aria-hidden="true" />
             <span>{{ frame.stage }}</span>
             <i v-if="rotationRunning && featuredIndex === index" class="directory-frame-progress" aria-hidden="true"></i>
           </button>

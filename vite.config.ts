@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import sharp from 'sharp';
 import { configuredExperienceApi } from './server/similar-experiences/api.mjs';
-import { artworkSizes, artworkWidth, compactArtworkQuality, compactArtworkSuffix, compactArtworkUrl, compactArtworkWidth } from './src/artworkSources.ts';
+import { artworkSizes, artworkWidth, compactArtworkWidth, resizedArtworkQuality, resizedArtworkSuffix, resizedArtworkUrl, thumbnailWidth } from './src/artworkSources.ts';
 import { openingCandidates } from './src/directory.ts';
 import { getSceneArtwork } from './src/sceneVisuals.ts';
 
@@ -60,9 +60,11 @@ export default defineConfig({
             .filter(asset => asset.fileName.startsWith('scenes/') && asset.fileName.endsWith('.webp'));
           for (let start = 0; start < sceneImages.length; start += 8) {
             await Promise.all(sceneImages.slice(start, start + 8).map(async asset => {
-              const source = await sharp(Buffer.from(asset.source)).resize({ width: compactArtworkWidth })
-                .webp({ quality: compactArtworkQuality }).toBuffer();
-              this.emitFile({ type: 'asset', fileName: compactArtworkUrl(asset.fileName), source });
+              const original = Buffer.from(asset.source);
+              for (const width of [compactArtworkWidth, thumbnailWidth]) {
+                const source = await sharp(original).resize({ width }).webp({ quality: resizedArtworkQuality }).toBuffer();
+                this.emitFile({ type: 'asset', fileName: resizedArtworkUrl(asset.fileName, width), source });
+              }
             }));
           }
           const images = new Map(sceneImages.flatMap(asset =>
@@ -89,7 +91,7 @@ export default defineConfig({
       link.type = 'image/webp';
       link.setAttribute('fetchpriority', 'high');
       link.imageSizes = ${JSON.stringify(artworkSizes)};
-      link.imageSrcset = cover + '${compactArtworkSuffix} ${compactArtworkWidth}w, ' + cover + '.webp ${artworkWidth}w';
+      link.imageSrcset = cover + '${resizedArtworkSuffix(compactArtworkWidth)} ${compactArtworkWidth}w, ' + cover + '.webp ${artworkWidth}w';
       document.head.append(link);
     }
   }

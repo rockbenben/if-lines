@@ -12,7 +12,7 @@ import unittest
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from scene_artwork import SceneArtworkTests, built_scene_images, compact_scene_filename
+from scene_artwork import SceneArtworkTests, built_scene_images, compact_scene_filename, thumbnail_scene_filename
 
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -423,9 +423,9 @@ class TrialTests(unittest.TestCase):
         self.assertTrue(any("/assets/index-" in url for url in requests), requests)
         self.assertFalse(any("/assets/offline-" in url or "/assets/FlowCanvasMap-" in url for url in requests), requests)
         self.assertEqual(len(featured_scenes), 3)
-        featured_images = {
-            f"{base}scenes/{compact_scene_filename(self.scene_images[scene].name)}" for scene in featured_scenes
-        }
+        featured_images = {f"{base}scenes/{compact_scene_filename(self.scene_images[featured_scenes[0]].name)}"}
+        featured_images.update(f"{base}scenes/{thumbnail_scene_filename(self.scene_images[scene].name)}"
+                               for scene in featured_scenes[1:])
         expect(self.part("packages").locator("[data-pack]").last.locator("img")).to_have_count(0)
         self.assertTrue(featured_images.issubset(requests), requests)
         expect(self.part("similar-experiences")).to_have_count(0)
@@ -1752,6 +1752,7 @@ class TrialTests(unittest.TestCase):
     def test_directory_loads_story_card_artwork_on_approach(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.emulate_media(reduced_motion="reduce")
+        self.page.add_init_script("Math.random = () => 0")
         self.page.goto(PAGE)
         card = self.part("packages").locator('[data-pack="campus"]')
         expect(card.locator("img")).to_have_count(0)
@@ -1759,6 +1760,8 @@ class TrialTests(unittest.TestCase):
         image = card.locator("img")
         expect(image).to_have_attribute("src", urljoin(PAGE, f"scenes/{self.scene_images['campusRideFromStation'].name}"))
         self.page.wait_for_function("image => image.complete && image.naturalWidth > 0", arg=image.element_handle())
+        thumbnail = thumbnail_scene_filename(self.scene_images["campusRideFromStation"].name)
+        self.assertEqual(image.evaluate("img => img.currentSrc"), urljoin(PAGE, f"scenes/{thumbnail}"))
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         card.press("Enter")
         expect(self.part("question")).to_have_text(self.scene_titles["firstCampusTrip"])
@@ -1811,6 +1814,14 @@ class TrialTests(unittest.TestCase):
         expect(self.part("search-status")).to_have_text("找到 2 个经验包，1 个抉择")
         search.press("Enter")
         expect(self.part("question")).to_have_text(title)
+
+        self.action("entries").click()
+        pack_title = "原专业越读越不合适"
+        search.fill(pack_title)
+        expect(self.part("search-status")).to_have_text("找到 1 个经验包，1 个抉择")
+        search.press("Enter")
+        expect(self.part("question")).to_have_text(pack_title)
+        expect(self.part("options").get_by_role("button")).to_have_count(5)
 
     def test_search_finds_conditions_and_shows_why_they_match(self):
         self.page.goto(PAGE)

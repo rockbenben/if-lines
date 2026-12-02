@@ -1,13 +1,18 @@
 export const artworkWidth = 1080;
 export const compactArtworkWidth = 832;
-export const compactArtworkQuality = 78;
+export const thumbnailWidth = 384;
+export const resizedArtworkQuality = 78;
 export const artworkSizes = '100vw';
-export const compactArtworkSuffix = `-w${compactArtworkWidth}-q${compactArtworkQuality}.webp`;
 
-export function compactArtworkUrl(url: string) {
-  return url.replace(/\.webp$/, compactArtworkSuffix);
+export function resizedArtworkSuffix(width: number) {
+  return `-w${width}-q${resizedArtworkQuality}.webp`;
 }
 
-export function artworkSrcset(url: string) {
-  return `${compactArtworkUrl(url)} ${compactArtworkWidth}w, ${url} ${artworkWidth}w`;
+export function resizedArtworkUrl(url: string, width: number) {
+  return url.replace(/\.webp$/, resizedArtworkSuffix(width));
+}
+
+export function artworkSrcset(url: string, thumbnail = false) {
+  const widths = thumbnail ? [thumbnailWidth, compactArtworkWidth] : [compactArtworkWidth];
+  return [...widths.map(width => `${resizedArtworkUrl(url, width)} ${width}w`), `${url} ${artworkWidth}w`].join(', ');
 }

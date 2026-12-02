@@ -17,16 +17,21 @@ DIST = ROOT / "dist"
 PAGE = (DIST / "index.html").as_uri()
 VIEWPORTS = (320, 1280)
 COMPACT_SUFFIX = "-w832-q78.webp"
+THUMBNAIL_SUFFIX = "-w384-q78.webp"
 
 
 def compact_scene_filename(original):
     return original.removesuffix(".webp") + COMPACT_SUFFIX
 
 
+def thumbnail_scene_filename(original):
+    return original.removesuffix(".webp") + THUMBNAIL_SUFFIX
+
+
 def built_scene_images():
     images = {}
     for path in (DIST / "scenes").glob("*.webp"):
-        if path.name.endswith(COMPACT_SUFFIX):
+        if path.name.endswith((COMPACT_SUFFIX, THUMBNAIL_SUFFIX)):
             continue
         name = re.fullmatch(r"(.+)-[A-Za-z0-9_-]{16}\.webp", path.name)
         if not name or name[1] in images:
@@ -64,6 +69,8 @@ class SceneArtworkTests(unittest.TestCase):
             self.assertEqual(source, original.read_bytes(), filename)
             compact = original.with_name(compact_scene_filename(original.name))
             self.assertLess(compact.stat().st_size, len(source), filename)
+            thumbnail = original.with_name(thumbnail_scene_filename(original.name))
+            self.assertLess(thumbnail.stat().st_size, compact.stat().st_size, filename)
             digest = hashlib.sha256(source).digest()
             self.assertNotIn(digest, digests, f"{filename} duplicates another scene image")
             digests.add(digest)

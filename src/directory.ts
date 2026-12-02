@@ -261,13 +261,22 @@ export function findEntries(query: string) {
   }).sort((a, b) => b.score - a.score).map(({ id, stage, condition }) => ({ id, stage, condition }));
 }
 
+const packSearchIndex = packIds.map(id => {
+  const { title, tracks } = experiencePacks[id];
+  const descriptions = tracks.flatMap(([, label, detail]) => [normalizeSearch(label), normalizeSearch(detail)]);
+  return { id, title: normalizeSearch(title), descriptions };
+});
+
+export function exactPacks(query: string) {
+  const title = normalizeSearch(query);
+  return packSearchIndex.filter(pack => pack.title === title).map(pack => pack.id);
+}
+
 export function findPacks(query: string, matches: ReturnType<typeof findEntries>) {
   const term = normalizeSearch(query);
   const ids = new Set(matches.map(entry => entry.id));
-  return packIds.filter(id => {
-    const { title, tracks } = experiencePacks[id];
-    const named = term && [title, ...tracks.flatMap(([, label, detail]) => [label, detail])]
-      .some(text => normalizeSearch(text).includes(term));
+  return packSearchIndex.filter(({ id, title, descriptions }) => {
+    const named = term && (title.includes(term) || descriptions.some(text => text.includes(term)));
     return named || [...packageScenes.get(id)!].some(sceneId => ids.has(sceneId));
-  });
+  }).map(pack => pack.id);
 }
