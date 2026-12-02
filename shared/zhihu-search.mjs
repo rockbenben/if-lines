@@ -74,7 +74,7 @@ function groundedExperiences(output, sources) {
   for (const match of output.experiences) {
     const source = sources.find(({ id }) => id === match?.id);
     if (!source || seen.has(source.id)) continue;
-    const { url, title, author, excerpts } = source;
+    const { excerpts, source: { url, title, author } } = source;
     const situation = evidenceIn(match.situation, excerpts);
     const action = evidenceIn(match.action, excerpts);
     const outcome = evidenceIn(match.outcome, excerpts);
@@ -123,15 +123,20 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
     return data.Data.Items.slice(0, count).map(sourceFromItem).filter(Boolean);
   }
 
-  async function findExperiences(situation, signal) {
-    const queries = await runSkill('queries', { situation }, signal);
+  async function experienceQueries(situation, signal) {
+    const result = await runSkill('queries', { situation }, signal);
+    const zhihu = cleanText(result?.zhihu);
+    const web = cleanText(result?.web);
+    if (!zhihu || !web || zhihu.length > 80 || web.length > 80) throw new ProviderError('upstream');
+    return { zhihu, web };
+  }
+
+  async function collectSources(queries, signal) {
     const seen = new Set();
     const sources = [];
     const failures = [];
-    const searches = [['zhihu_search', queries?.zhihu], ['global_search', queries?.web]];
-    for (const [endpoint, value] of searches) {
-      const query = cleanText(value);
-      if (!query || query.length > 80) throw new ProviderError('upstream');
+    const searches = [['zhihu_search', queries.zhihu], ['global_search', queries.web]];
+    for (const [endpoint, query] of searches) {
       signal.throwIfAborted();
       try {
         for (const source of await search(endpoint, query, signal, 6)) {
@@ -142,12 +147,13 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
           const byline = summaryByline(source.text, site);
           const excerpts = numberedExcerpts(source.text);
           const sentences = articleSentences(excerpts);
+          const entry = { source, site, byline, excerpts, sentences };
           const duplicate = sources.find(entry => [...sentences].filter(text => entry.sentences.has(text)).length >= 2);
           if (duplicate) {
-            if (attributed(source) && !attributed(duplicate)) Object.assign(duplicate, source, { site, byline, excerpts, sentences });
+            if (attributed(source) && !attributed(duplicate.source)) Object.assign(duplicate, entry);
             continue;
           }
-          sources.push({ ...source, id: 'source-' + String(sources.length + 1).padStart(2, '0'), site, byline, excerpts, sentences });
+          sources.push({ ...entry, id: 'source-' + String(sources.length + 1).padStart(2, '0') });
         }
       } catch (error) {
         failures.push(error);
@@ -155,14 +161,52 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
     }
     signal.throwIfAborted();
     if (!sources.length && failures.length) throw failures[0];
-    if (!sources.length) return { experiences: [], partial: false };
-    const output = await runSkill('experiences', {
-      situation,
-      sources: sources.sort((left, right) => Number(!!right.byline) - Number(!!left.byline))
-        .map(({ id, title, site, author, excerpts }) => ({ id, title, site, author, excerpts })),
-    }, signal);
-    return { experiences: groundedExperiences(output, sources), partial: failures.length > 0 };
+    return { sources, partial: failures.length > 0 };
   }
 
-  return { search, findExperiences };
+  async function extractExperiences(situation, sources, signal) {
+    if (!sources.length) return [];
+    const output = await runSkill('experiences', {
+      situation,
+      sources: [...sources].sort((left, right) => Number(!!right.byline) - Number(!!left.byline))
+        .map(({ id, site, excerpts, source: { title, author } }) => ({ id, title, site, author, excerpts })),
+    }, signal);
+    return groundedExperiences(output, sources);
+  }
+
+  async function findExperiences(situation, signal) {
+    const queries = await experienceQueries(situation, signal);
+    const { sources, partial } = await collectSources(queries, signal);
+    return { experiences: await extractExperiences(situation, sources, signal), partial };
+  }
+
+  async function searchPublicExperiences(query, signal) {
+    const keyword = cleanText(query).slice(0, 80).trim();
+    let queries = { zhihu: keyword, web: keyword };
+    let summaryUnavailable = false;
+    const describeSituation = query.length >= 8;
+    if (describeSituation) {
+      try {
+        queries = await experienceQueries(query, signal);
+      } catch (error) {
+        signal.throwIfAborted();
+        if (error?.code === 'auth') throw error;
+        summaryUnavailable = true;
+      }
+    }
+
+    const { sources, partial } = await collectSources(queries, signal);
+    let experiences = [];
+    if (describeSituation && !summaryUnavailable) {
+      try {
+        experiences = await extractExperiences(query, sources, signal);
+      } catch {
+        signal.throwIfAborted();
+        summaryUnavailable = true;
+      }
+    }
+    return { experiences, sources: sources.map(({ source }) => source), partial, summaryUnavailable };
+  }
+
+  return { search, findExperiences, searchPublicExperiences };
 }

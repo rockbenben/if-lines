@@ -1844,7 +1844,7 @@ class TrialTests(unittest.TestCase):
             self.assertEqual(request.headers["authorization"], "Bearer visitor-test")
             self.assertRegex(request.headers["x-request-timestamp"], r"^\d+$")
             self.assertNotIn("content-type", request.headers)
-            if len(calls) == 1:
+            if len(calls) <= 2:
                 route.fulfill(status=401, json={})
             else:
                 short_item = dict(item, Title="交班记录", Url="https://www.zhihu.com/question/1/answer/2",
@@ -1859,8 +1859,8 @@ class TrialTests(unittest.TestCase):
         self.assertIsNone(page.evaluate("localStorage.getItem('if-lines:search-model')"))
         page.get_by_role("searchbox").fill("返乡 & 照护")
         page.get_by_role("button", name="用这句话找公开经历").click()
-        expect(page.get_by_label("搜索词", exact=True)).to_have_value("返乡 & 照护")
-        expect(page.get_by_label("知乎站内")).to_be_checked()
+        expect(page.get_by_label("描述处境或输入关键词")).to_have_value("返乡 & 照护")
+        expect(page.locator("#experience-search-panel").get_by_role("radio")).to_have_count(0)
         expect(self.part("search-status")).to_be_hidden()
         submit = page.get_by_role("button", name="开始搜索")
         submit.click()
@@ -1901,14 +1901,13 @@ class TrialTests(unittest.TestCase):
         page.get_by_role("button", name="保存到此浏览器").click()
         page.reload()
         page.get_by_role("button", name="找公开经历").click()
-        page.get_by_label("全网搜索").check()
-        page.get_by_label("搜索词").fill("返乡 & 照护")
+        page.get_by_label("描述处境或输入关键词").fill("返乡 & 照护")
         submit.click()
         expect(link).to_be_visible()
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
         page.set_viewport_size({"width": 1280, "height": 900})
         verify_summary()
-        self.assertEqual([path.split("/")[-1] for path in calls], ["zhihu_search", "zhihu_search", "global_search"])
+        self.assertEqual([path.split("/")[-1] for path in calls], ["zhihu_search", "global_search"] * 3)
         page.get_by_role("button", name="知乎凭证", exact=True).click()
         page.get_by_role("button", name="清除凭证").click()
         page.reload()
@@ -1943,7 +1942,7 @@ class TrialTests(unittest.TestCase):
                     expect(peer_key).to_have_value("replacement-test")
 
                     peer.get_by_role("button", name="找公开经历").click()
-                    peer.get_by_label("你遇到了什么选择？").fill("在外地工作，周末回家照顾父母。")
+                    peer.get_by_label("描述处境或输入关键词").fill("在外地工作，周末回家照顾父母。")
                     with peer.expect_request("**/chat/completions"):
                         peer.get_by_role("button", name="开始搜索").click()
                     expect(peer.get_by_role("button", name="取消搜索")).to_be_visible()
@@ -1981,13 +1980,23 @@ class TrialTests(unittest.TestCase):
             if path.endswith("/chat/completions"):
                 self.assertEqual(request.method, "POST")
                 self.assertIn(situation, request.post_data_json["messages"][0]["content"])
-                content = {"zhihu": "照护父母", "web": "照护 采访"} if len(calls) == 1 else {"experiences": [
-                    {"id": "source-01", "situation": [1, 1], "action": [2, 2], "outcome": [12, 12]}]}
+                if len(calls) in (12, 13):
+                    route.fulfill(status=429, json={})
+                    return
+                content = {"zhihu": "照护父母", "web": "照护 采访"}
+                if len(calls) == 4:
+                    content = {"experiences": [
+                        {"id": "source-01", "situation": [1, 1], "action": [2, 2], "outcome": [12, 12]}]}
+                elif len(calls) == 8:
+                    content = {"experiences": []}
                 route.fulfill(json={"choices": [{"message": {"content": json.dumps(content, ensure_ascii=False)}}]})
-            elif path.endswith("/zhihu_search"):
-                route.fulfill(json={"Code": 0, "Data": {"Items": [item]}})
             else:
-                route.fulfill(status=429, json={})
+                if len(calls) in (14, 15):
+                    self.assertEqual(parse_qs(urlsplit(request.url).query)["Query"], [situation])
+                if path.endswith("/zhihu_search"):
+                    route.fulfill(json={"Code": 0, "Data": {"Items": [item]}})
+                else:
+                    route.fulfill(status=429, json={})
 
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=DIST)) as server:
             worker = Thread(target=server.serve_forever)
@@ -2001,7 +2010,7 @@ class TrialTests(unittest.TestCase):
                 handoff = page.get_by_role("button", name="用这句话找公开经历")
                 directory.fill(situation)
                 handoff.click()
-                expect(page.get_by_label("你遇到了什么选择？")).to_have_value(situation)
+                expect(page.get_by_label("描述处境或输入关键词")).to_have_value(situation)
                 self.assertEqual(calls, [])
                 page.get_by_label("知乎 Access Secret").fill("visitor-test")
                 page.get_by_role("button", name="开始搜索").click()
@@ -2015,19 +2024,41 @@ class TrialTests(unittest.TestCase):
                 expect(self.part("search-status")).to_be_hidden()
                 expect(page.get_by_role("status").filter(has_text="部分来源暂时不可用")).to_be_visible()
 
-                page.get_by_label("全网搜索").check()
+                raw_source = page.locator("article.source-card")
+                expect(raw_source).to_be_hidden()
+                page.get_by_text("查看搜索来源（1 条）", exact=True).click()
+                expect(raw_source).to_be_visible()
+                expect(raw_source.locator("a")).to_have_attribute("href", item["Url"])
+                self.assertEqual(calls, ["completions", "zhihu_search", "global_search", "completions"])
+
                 page.get_by_role("button", name="返回目录").click()
                 expect(self.part("search-status")).to_be_visible()
                 handoff.click()
-                expect(page.get_by_label("全网搜索")).to_be_checked()
+                expect(page.get_by_label("描述处境或输入关键词")).to_have_value(situation)
                 page.get_by_role("button", name="返回目录").click()
                 new_query = "想辞职照顾父母，但家里还需要我的收入"
                 directory.fill(new_query)
                 handoff.click()
-                expect(page.get_by_label("你遇到了什么选择？")).to_have_value(new_query)
+                expect(page.get_by_label("描述处境或输入关键词")).to_have_value(new_query)
                 expect(article).to_have_count(0)
                 expect(self.part("search-status")).to_be_hidden()
-                self.assertEqual(calls, ["completions", "zhihu_search", "global_search", "completions"])
+                description = page.get_by_label("描述处境或输入关键词")
+                description.fill(situation)
+                submit = page.get_by_role("button", name="开始搜索")
+                submit.click()
+                expect(page.get_by_role("heading", name="搜索来源（1 条）")).to_be_visible()
+                expect(page.get_by_role("status").filter(has_text="没有找到能核对处境和行动的亲历")).to_be_visible()
+                expect(raw_source).to_be_visible()
+                expect(page.locator("article.public-experience")).to_have_count(0)
+
+                submit.click()
+                expect(page.get_by_role("status").filter(has_text="暂时无法整理亲历")).to_be_visible()
+                expect(raw_source).to_be_visible()
+                submit.click()
+                expect(page.get_by_role("status").filter(has_text="暂时无法整理亲历")).to_be_visible()
+                expect(raw_source).to_be_visible()
+                self.assertEqual(calls, ["completions", "zhihu_search", "global_search", "completions"] * 3
+                                 + ["completions", "zhihu_search", "global_search"])
                 self.assertFalse(any("/api/similar-experiences" in url or "visitor-test" in url for url in requests))
             finally:
                 server.shutdown()
