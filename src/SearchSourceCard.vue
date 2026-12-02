@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
+import { ArrowUpRight } from '@lucide/vue';
 import type { SearchSource } from '../shared/zhihu-search.mjs';
 import { sourceSite } from './experienceSearch.ts';
 
@@ -8,6 +9,10 @@ const expanded = ref(false);
 const clipped = ref(false);
 const summary = ref<HTMLElement>();
 const summaryId = useId();
+
+watch(() => props.source.text, () => {
+  expanded.value = false;
+});
 
 const terms = computed(() => {
   const words = props.query.match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -43,14 +48,19 @@ watch([summary, excerpt, expanded], ([element], _, onCleanup) => {
 
 <template>
   <article class="source-card">
-    <h5><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a></h5>
+    <h5>
+      <a :href="source.url" target="_blank" rel="noopener noreferrer">
+        <span>{{ source.title }}</span>
+        <ArrowUpRight :size="14" aria-hidden="true" />
+      </a>
+    </h5>
     <p class="source-byline">{{ source.author || '作者未识别' }} · {{ sourceSite(source.url) }}</p>
     <p :id="summaryId" ref="summary" class="source-summary" :class="{ 'is-collapsed': !expanded }">
       <template v-for="(part, index) in parts" :key="index">
         <mark v-if="index % 2">{{ part }}</mark><template v-else>{{ part }}</template>
       </template>
     </p>
-    <button v-if="expanded || clipped || excerpt !== source.text" class="btn-link" type="button"
+    <button v-if="expanded || clipped || excerpt !== source.text" class="btn-link source-expand" type="button"
       :aria-expanded="expanded" :aria-controls="summaryId" @click="expanded = !expanded">
       {{ expanded ? '收起摘要' : '展开完整摘要' }}
     </button>
@@ -58,12 +68,86 @@ watch([summary, excerpt, expanded], ([element], _, onCleanup) => {
 </template>
 
 <style scoped>
-.source-card { padding-block: .8rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
-.source-card h5 { margin: 0; font-size: 1rem; }
-.source-card a { color: var(--accent); }
-.source-byline { margin: .15rem 0 .4rem; font-size: .85rem; color: var(--ink-muted); }
-.source-summary { margin: 0; line-height: 1.6; }
-.source-summary.is-collapsed { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.source-summary mark { background: color-mix(in srgb, var(--accent) 17%, var(--surface)); color: var(--ink); font-weight: 650; }
-.source-card .btn-link { margin-block-start: .2rem; }
+.source-card {
+  padding: .85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
+  transition: border-color 140ms ease;
+}
+
+.source-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.source-card h5 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.source-card a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .25rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.source-card a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.source-card a svg {
+  flex-shrink: 0;
+  transform: translateY(2px);
+}
+
+.source-byline {
+  margin: .2rem 0 .45rem;
+  font-size: .84rem;
+  color: var(--ink-muted);
+}
+
+.source-summary {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.source-summary.is-collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.source-summary mark {
+  border-radius: .2rem;
+  padding: .04em .18em;
+  background: color-mix(in srgb, var(--accent) 17%, var(--surface));
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.source-expand {
+  margin-block-start: .25rem;
+  padding-inline: 0;
+  color: var(--accent);
+  font-size: .88rem;
+}
+
+.source-expand:hover {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 30rem) {
+  .source-card {
+    padding: .75rem .85rem;
+  }
+}
 </style>

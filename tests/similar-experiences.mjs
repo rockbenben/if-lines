@@ -190,11 +190,23 @@ test('hides hypothetical, unconfirmed, and unavailable follow-ups while retainin
       return modelResponse({ zhihu: '照顾父母', web: '照护 采访' });
     },
   });
-  const search = () => client.searchPublicExperiences(situation, AbortSignal.timeout(5000));
+  const stages = [];
+  const search = () => client.searchPublicExperiences(situation, AbortSignal.timeout(5000), {
+    onStage: stage => stages.push(stage),
+  });
   const first = await search();
+  assert.deepEqual(stages, ['queries', 'sources', 'experiences', 'outcomes']);
   assert.deepEqual(first.experiences.map(({ outcome }) => outcome), [null, null, happened]);
   assert.deepEqual(first.experiences.map(({ action }) => action), [action, action, action]);
   assert.equal(first.sources.length, 3);
+
+  const keywordStages = [];
+  const keywordResult = await client.searchPublicExperiences('   照护   ', AbortSignal.timeout(5000), {
+    onStage: stage => keywordStages.push(stage),
+  });
+  assert.deepEqual(keywordStages, ['sources']);
+  assert.equal(keywordResult.experiences.length, 0);
+  assert.equal(keywordResult.sources.length, 3);
 
   verifierUnavailable = true;
   const second = await search();

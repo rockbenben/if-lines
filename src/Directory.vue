@@ -241,7 +241,8 @@ function submitSearch() {
       </div>
     </section>
 
-    <section id="directory-library" class="directory-library" aria-labelledby="directory-library-title">
+    <section id="directory-library" class="directory-library" :class="{ 'is-public-search': publicSearchOpen }"
+      aria-labelledby="directory-library-title">
       <div class="directory-library-heading">
         <h3 id="directory-library-title" ref="library" tabindex="-1">浏览真实经历</h3>
         <span>封面为情境插图</span>
@@ -254,13 +255,14 @@ function submitSearch() {
             <input id="directory-search" ref="input" v-model="searchText" type="search"
               placeholder="搜带娃、转专业等关键词" enterkeyhint="search" autocomplete="off" @keydown="searchKeydown">
             <button class="btn-icon" type="button" data-action="clear-search" aria-label="清除搜索"
-              :hidden="!query" @click="clearSearch">
+              :hidden="!searchText" @click="clearSearch">
               <X :size="16" aria-hidden="true" />
             </button>
           </div>
         </form>
       </search>
-      <p class="text-muted search-status" data-part="search-status" role="status" :hidden="!query || publicSearchOpen">
+      <p class="text-muted search-status" :class="{ 'is-empty': directoryEmpty }" data-part="search-status"
+        role="status" :hidden="!query || publicSearchOpen">
         {{ matchingPacks.size || matches.length
           ? '找到 ' + matchingPacks.size + ' 个经验包，' + matches.length + ' 个抉择'
           : '目录里没有找到相关经验包或抉择。' }}

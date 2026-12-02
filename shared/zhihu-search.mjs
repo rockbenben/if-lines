@@ -177,8 +177,9 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
     return { sources, partial: failures.length > 0 };
   }
 
-  async function extractExperiences(situation, sources, signal) {
+  async function extractExperiences(situation, sources, signal, onStage) {
     if (!sources.length) return [];
+    onStage?.('experiences');
     const output = await runSkill('experiences', {
       situation,
       sources: [...sources].sort((left, right) => Number(!!right.byline) - Number(!!left.byline))
@@ -189,6 +190,7 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
       ? [{ id, situation, action, outcome: outcome.text, context: outcome.context }] : []);
     let confirmed = new Set();
     if (candidates.length) {
+      onStage?.('outcomes');
       try {
         const verificationSignal = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
         const verification = await runSkill('outcomes', { candidates }, verificationSignal);
@@ -209,14 +211,16 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
     return { experiences: await extractExperiences(situation, sources, signal), partial };
   }
 
-  async function searchPublicExperiences(query, signal) {
-    const keyword = cleanText(query).slice(0, 80).trim();
+  async function searchPublicExperiences(query, signal, { onStage } = {}) {
+    const cleaned = cleanText(query);
+    const keyword = cleaned.slice(0, 80).trim();
     let queries = { zhihu: keyword, web: keyword };
     let summaryUnavailable = false;
-    const describeSituation = query.length >= 8;
+    const describeSituation = cleaned.length >= 8;
     if (describeSituation) {
+      onStage?.('queries');
       try {
-        queries = await experienceQueries(query, signal);
+        queries = await experienceQueries(cleaned, signal);
       } catch (error) {
         signal.throwIfAborted();
         if (error?.code === 'auth') throw error;
@@ -224,11 +228,12 @@ export function createZhihuSearch({ secret, skill, fetcher = fetch }) {
       }
     }
 
+    onStage?.('sources');
     const { sources, partial } = await collectSources(queries, signal);
     let experiences = [];
     if (describeSituation && !summaryUnavailable) {
       try {
-        experiences = await extractExperiences(query, sources, signal);
+        experiences = await extractExperiences(cleaned, sources, signal, onStage);
       } catch {
         signal.throwIfAborted();
         summaryUnavailable = true;
