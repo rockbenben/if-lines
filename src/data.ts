@@ -629,6 +629,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     compareAfter: ['shareSongjiangCar'],
     title: '常坐的 9 号线停运，等叫车还是马上改线？',
     text: '早上，9 号线有一段因为结冰停了。平时的路走不通，叫车软件上也已经排起队。',
+    chapterOpening: '上海松江的早高峰，9 号线有一段因为结冰停了。叫车软件上已经排起队，平时的路走不通，去公司的路线得重新想。',
     passages: {
       0: '看新闻晨报顾筝原报第 7 版前段，艾猛看到叫车队伍后改去徐泾东。',
       1: '看新闻晨报顾筝原报第 7 版开头，洞泾同事提醒艾猛后自己等车。'
@@ -1368,6 +1369,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'ty',
     title: '天气会打乱返程，你还等到原定时间吗？',
     text: '平时周一凌晨出发还能赶上打卡。有次大雪让原车停运，另一次暴雨打乱了已经开始的行程。',
+    chapterOpening: '周末在太原陪家人，周一一早还得回北京上班。平时凌晨出门来得及，遇到大雪或暴雨，原定的列车却可能停运。',
     resultTitles: { 0: '大雪停运，改为提前返京', 1: '暴雨耽搁，到北京已是下午四点' },
     passages: {
       0: '看九派新闻张先生口述末尾，从下雪造成列车停运到只能提前返程',

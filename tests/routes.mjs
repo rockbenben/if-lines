@@ -245,6 +245,15 @@ assert.equal(locate([...mountain, { pick: 2 }]).id, 'mountainBusAfterWalking');
 const mountainBus = locate([...mountain, { pick: 2 }, { pick: 0 }]);
 assert.equal(mountainBus.id, null);
 assert.deepEqual(mountainBus.steps.map(step => step.who), ['mountainChangeRoute', 'mountainChangeRoute']);
+const hikeEnding = mountainBus.steps.at(-1);
+const hikeScenes = new Set(mountainBus.steps.map(({ id }) => id));
+assert.equal(nextIndependentOpening(hikeEnding, hikeScenes, new Set())?.id, 'rerouteAfterSijingClosure');
+assert.equal(nextIndependentOpening(hikeEnding, hikeScenes, new Set(['rerouteAfterSijingClosure']))?.id, 'weather');
+assert.equal(nextIndependentOpening(hikeEnding, hikeScenes,
+  new Set(['rerouteAfterSijingClosure', 'weather', 'rail']))?.id, 'rerouteAfterSijingClosure');
+const refundEnding = locate([{ jump: 'courseRefund' }, { pick: 0 }]).steps.at(-1);
+assert.equal(nextIndependentOpening(refundEnding, new Set(['courseRefund']), new Set())?.id,
+  'respondToDaycareRefundTerms');
 const finances = [{ jump: 'acceptPartnerSalary' }];
 assert.deepEqual(locate(finances).picks, [0, 1]);
 assert.equal(locate([...finances, { pick: 0 }]).id, 'splitHouseholdCosts');

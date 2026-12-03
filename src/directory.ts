@@ -137,6 +137,16 @@ const themesByStandaloneScene: Partial<Record<string, string[]>> = {
   leaveDiscountedBagInFavorites: ['debt'],
 };
 
+const independentOpeningsByPack: Partial<Record<string, string[]>> = {
+  outing: ['rerouteAfterSijingClosure', 'weather', 'rail'],
+  courseRefund: ['respondToDaycareRefundTerms'],
+};
+
+function nearbyExperiencePacks(endingId: string, currentPacks: string[]) {
+  const themes = [...new Set([...packsForScene(endingId), ...currentPacks, ...(themesByStandaloneScene[endingId] ?? [])])];
+  return [...new Set([...themes, ...themes.flatMap(id => experiencePacks[id].related ?? [])])];
+}
+
 const choiceOpenings: Partial<Record<string, [id: string, picks: number[]]>> = {
   mountain: ['mountain', [0, 1, 2]],
   mountainBusAfterWalking: ['mountain', [0, 1]],
@@ -163,11 +173,20 @@ function canOpenAnotherExperience(id: string, who: string, played: Set<string>) 
 }
 
 export function nextIndependentOpening(
-  ending: Pick<Step, 'id' | 'who'>, played: Set<string>, visited: ReadonlySet<string>,
+  ending: Pick<Step, 'id' | 'who'>, played: Set<string>, visited: ReadonlySet<string>, currentPacks: string[] = [],
 ) {
   const stage = entryById.get(ending.id)?.stage;
-  const available = openingCandidates.filter(({ id }) => canOpenAnotherExperience(id, ending.who, played));
-  const next = available.find(candidate => candidate.stage === stage && !visited.has(candidate.id))
+  const canOpen = ({ id }: { id: string }) => canOpenAnotherExperience(id, ending.who, played);
+  const nearbyPacks = nearbyExperiencePacks(ending.id, currentPacks);
+  const authored = nearbyPacks.flatMap(pack => independentOpeningsByPack[pack] ?? [])
+    .map(id => ({ id, pack: packsForScene(id)[0] ?? null })).filter(canOpen);
+  const available = openingCandidates.filter(canOpen);
+  const nearby = nearbyPacks.flatMap(pack => available.filter(candidate => candidate.pack === pack));
+  const next = authored.find(candidate => !visited.has(candidate.id))
+    ?? nearby.find(candidate => !visited.has(candidate.id))
+    ?? authored[0]
+    ?? nearby[0]
+    ?? available.find(candidate => candidate.stage === stage && !visited.has(candidate.id))
     ?? available.find(candidate => !visited.has(candidate.id))
     ?? available.find(candidate => candidate.stage === stage)
     ?? available[0];
@@ -193,10 +212,8 @@ export function suggestedExperiences(
   if (unopened.length) return unopened;
   if (afterComparison) return revisit(authored);
 
-  const themes = [...new Set([...packsForScene(ending.id), ...currentPacks, ...(themesByStandaloneScene[ending.id] ?? [])])];
-  const nearbyPacks = new Set([...themes, ...themes.flatMap(id => experiencePacks[id].related ?? [])]);
   const options = new Map<string, SuggestedExperience>();
-  for (const packId of nearbyPacks) {
+  for (const packId of nearbyExperiencePacks(ending.id, currentPacks)) {
     for (const [id, label, detail] of experiencePacks[packId].tracks) {
       if (options.has(id) || !canOpen(id)) continue;
       options.set(id, { id, label, detail, packId });

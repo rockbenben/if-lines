@@ -470,7 +470,7 @@ const nextIndependent = computed(() => {
   if (!atEnd.value || state.closed || !ending || nextInJourney.value || relatedChapter.value
     || nextStories.value.some(option => option.pick === undefined)) return null;
   return storySuggestions.value.find(option => option.pick === undefined)
-    ?? nextIndependentOpening(ending, playedScenes.value, playHistory.value.chosenScenes);
+    ?? nextIndependentOpening(ending, playedScenes.value, playHistory.value.chosenScenes, currentPacks.value);
 });
 
 const canvasNext = computed(() => {

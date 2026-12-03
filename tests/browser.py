@@ -1439,6 +1439,22 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("索道")
         expect(self.part("previous-outcome")).to_have_count(0)
 
+    def test_hike_ending_can_open_on_a_similar_route_disruption(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("日常与关系", "mountain")
+        self.part("options").get_by_role("button", name="索道要等两小时").click()
+        self.choose(0)
+        next_story = self.part("next-independent")
+        expect(next_story).to_have_text("常坐的 9 号线停运，等叫车还是马上改线？")
+        next_story.click()
+        expect(self.part("context")).to_contain_text("上海松江的早高峰")
+        expect(self.part("previous-outcome")).to_have_count(0)
+        expect(self.part("options").get_by_role("button")).to_have_count(2)
+        self.page.reload()
+        expect(self.part("context")).to_contain_text("上海松江的早高峰")
+
     def test_related_scenario_is_available_even_after_it_has_been_played(self):
         self.page.goto(PAGE)
         self.open_entry("童年与小学", "uniform")
