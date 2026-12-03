@@ -157,14 +157,32 @@ interface SuggestedExperience {
   revisit?: true;
 }
 
+function canOpenAnotherExperience(id: string, who: string, played: Set<string>) {
+  const scene = scenes[id];
+  return scene.choices.every((_, pick) => choicePerson(scene, pick) !== who) && isUnplayedRoute(id, played);
+}
+
+export function nextIndependentOpening(
+  ending: Pick<Step, 'id' | 'who'>, played: Set<string>, visited: ReadonlySet<string>,
+) {
+  const stage = entryById.get(ending.id)?.stage;
+  const available = openingCandidates.filter(({ id }) => canOpenAnotherExperience(id, ending.who, played));
+  const next = available.find(candidate => candidate.stage === stage && !visited.has(candidate.id))
+    ?? available.find(candidate => !visited.has(candidate.id))
+    ?? available.find(candidate => candidate.stage === stage)
+    ?? available[0];
+  if (!next) return null;
+  const scene = scenes[next.id];
+  return { id: next.id, label: scene.play?.title ?? scene.title, packId: next.pack };
+}
+
 export function suggestedExperiences(
   ending: Pick<Step, 'id' | 'pick' | 'who'>, currentPacks: string[], played: Set<string>, visitedScenes: ReadonlySet<string>,
   playedChoices: ReadonlySet<string> = new Set(),
 ): SuggestedExperience[] {
   const canOpen = (id: string) => {
     const scene = scenes[id];
-    return scene.who !== ending.who && scene.choices.every((_, pick) => choicePerson(scene, pick) !== ending.who)
-      && isUnplayedRoute(id, played);
+    return scene.who !== ending.who && canOpenAnotherExperience(id, ending.who, played);
   };
   const afterComparison = openingsAfterComparison[ending.id];
   const authored = (afterComparison ?? nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canOpen).map(id => {

@@ -1433,6 +1433,10 @@ class TrialTests(unittest.TestCase):
         expect(icon).to_have_attribute("title", "已走过")
         option.click()
         expect(self.part("question")).to_have_text("校服穿小了，去哪里换一套？")
+        expect(self.page.locator(".chapter-cut")).to_have_count(1)
+        expect(self.part("previous-outcome")).to_have_count(0)
+        self.page.reload()
+        expect(self.part("question")).to_have_text("校服穿小了，去哪里换一套？")
 
     def test_related_scenario_remembers_a_choice_undone_before_leaving(self):
         self.page.goto(PAGE)
@@ -2343,6 +2347,7 @@ class TrialTests(unittest.TestCase):
         self.close_stage_menu()
         alternatives = self.part("ending-alternatives")
         expect(alternatives.get_by_role("button")).to_have_count(2)
+        expect(self.part("next-independent")).to_be_visible()
         alternatives.get_by_role("button", name="步行下去").click()
         expect(self.part("ending-alternatives").get_by_role("button", name="步行下去")).to_have_count(0)
         self.page.reload()

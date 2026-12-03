@@ -34,7 +34,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
-import { entryById, hasOpeningsAfterComparison, nextExperience, packIdsForExperience, packStages, relatedExperience, relatedScene, suggestedExperiences } from './directory.ts';
+import { entryById, hasOpeningsAfterComparison, nextExperience, nextIndependentOpening, packIdsForExperience, packStages, relatedExperience, relatedScene, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choiceDetail, choicePerson, choiceTransitionContext, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
@@ -306,8 +306,8 @@ const relatedOpening = computed(() => {
   const step = locate(previous.path).steps.at(-1);
   return step && relatedScene(step) === start.value ? step : undefined;
 });
-const chapterCut = computed(() => Boolean(relatedOpening.value
-  || (previousEnding.value && !samePersonBridge.value && state.path.length === 1)));
+const chapterCut = computed(() => state.path.length === 1
+  && (state.completed.at(-1)?.endsPack === true || Boolean(previousEnding.value && !samePersonBridge.value)));
 
 const context = computed(() => route.value.id
   ? narrativeForScene(route.value.id, last.value ?? previousEnding.value ?? relatedOpening.value, !last.value)
@@ -451,16 +451,27 @@ const relatedChapter = computed(() => {
   };
 });
 
-const nextStories = computed(() => {
+const storySuggestions = computed(() => {
   const ending = last.value;
   if (!atEnd.value || !ending || nextInJourney.value || relatedChapter.value) return [];
-  const fork = untriedEndingFork.value;
-  if (fork?.step.id === ending.id && hasOpeningsAfterComparison(ending.id)) return [];
   const { chosenScenes, choiceKeys } = playHistory.value;
-  const suggestions = suggestedExperiences(ending, currentPacks.value, playedScenes.value, chosenScenes, choiceKeys);
+  return suggestedExperiences(ending, currentPacks.value, playedScenes.value, chosenScenes, choiceKeys);
+});
+const nextStories = computed(() => {
+  const ending = last.value;
+  const fork = untriedEndingFork.value;
+  if (ending && fork?.step.id === ending.id && hasOpeningsAfterComparison(ending.id)) return [];
+  const suggestions = storySuggestions.value;
   if (fork && suggestions.every(option =>
     option.revisit || (option.pick !== undefined && option.id === fork.step.id))) return [];
   return suggestions;
+});
+const nextIndependent = computed(() => {
+  const ending = last.value;
+  if (!atEnd.value || state.closed || !ending || nextInJourney.value || relatedChapter.value
+    || nextStories.value.some(option => option.pick === undefined)) return null;
+  return storySuggestions.value.find(option => option.pick === undefined)
+    ?? nextIndependentOpening(ending, playedScenes.value, playHistory.value.chosenScenes);
 });
 
 const canvasNext = computed(() => {
@@ -473,8 +484,12 @@ const canvasNext = computed(() => {
     return [{ id: related.id, title: related.title, detail: '下一幕',
       advance: () => followSuggestedScene(related.packId, related.id) }];
   }
-  return nextStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
+  const others = nextStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
     advance: () => followSuggestedScene(option.packId, option.id, option.pick) }));
+  const independent = nextIndependent.value;
+  if (independent) others.unshift({ id: independent.id, title: independent.label, detail: '下一段经历',
+    advance: () => followSuggestedScene(independent.packId, independent.id) });
+  return others;
 });
 
 const savedComparison = computed(() => {
@@ -1345,6 +1360,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
                 </div>
               </section>
+              <button v-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
+                @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
+                <span>{{ nextIndependent.label }}</span>
+                <ArrowRight :size="15" aria-hidden="true" />
+              </button>
               <div v-if="atEnd && !state.closed" class="story-actions story-ending-tools viz-row"
                 :data-part="nextPreview ? undefined : 'journey-end'" role="group" aria-label="这段经历的资料">
                 <button v-if="resultStep" class="btn-icon story-secondary-action" type="button"

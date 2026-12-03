@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import catalog from '../src/catalog.json' with { type: 'json' };
 import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
-import { entries, nextExperience, packIdsForExperience, packsForScene, relatedExperience, suggestedExperiences } from '../src/directory.ts';
+import { entries, nextExperience, nextIndependentOpening, packIdsForExperience, packsForScene, relatedExperience, suggestedExperiences } from '../src/directory.ts';
 import { stepSources } from '../src/experience.ts';
 import { afterEndScene, choiceDetail, choicePerson, choiceTransitionContext, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore, save } from '../src/storage.ts';
@@ -147,6 +147,9 @@ function verifyJourneyOpenings(path, earlierSteps = [], pack = null) {
   const playedChoices = new Set(journey.map(step => step.id + ':' + step.pick));
   const unplayed = suggestedExperiences(ending, currentPacks, visited, new Set(), playedChoices);
   const exhausted = suggestedExperiences(ending, currentPacks, visited, directory, allChoices);
+  const fallback = nextIndependentOpening(ending, visited, directory);
+  assert.ok(fallback && !visited.has(fallback.id), 'No independent opening after ' + label);
+  assert.ok(scenes[fallback.id].choices.every((_, pick) => choicePerson(scenes[fallback.id], pick) !== ending.who));
   assert.ok(related || unplayed.length, 'No opening after ' + label);
   assert.ok(exhausted.length, 'No opening with previous history after ' + label);
   assert.ok(exhausted.every(option => option.revisit), label);
