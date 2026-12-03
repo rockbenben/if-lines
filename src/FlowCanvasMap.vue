@@ -11,7 +11,7 @@ import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
 import { entryById } from './directory.ts';
 import { actionLabel, canvasVisitScene, choiceDetail, choicePerson, choiceTransitionContext, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
-import type { AlternateRoute, CanvasVisit, RoutePath, SavedRoute, Step } from './types.ts';
+import type { AlternateRoute, CanvasVisit, RoutePath, SavedRoute, ScenePerspective, Step } from './types.ts';
 
 interface ChoicePreview {
   pick: number;
@@ -23,6 +23,7 @@ const props = defineProps<{
   completedSteps: Step[];
   currentSteps: Step[];
   currentSceneId: string | null;
+  currentPerspective?: ScenePerspective;
   currentTitle: string;
   currentChoices: ChoicePreview[];
   currentPicks: number[];
@@ -56,6 +57,7 @@ interface CanvasNode {
   x: number;
   y: number;
   sceneId: string;
+  artworkId?: string;
   title: string;
   subtitle: string;
   badge?: string;
@@ -162,14 +164,24 @@ function reviewForStep(step: Step, previous: Step | undefined, rewindIndex?: num
   return { id: step.id, picks: step.picks, step, previous, rewindIndex, startsSegment: step.position === 1 };
 }
 
+function reviewParagraphs({ id, step, previous, startsSegment }: ReviewTarget) {
+  const profile = step && scenes[id].perspectives?.[step.who];
+  return (profile?.opening ?? narrativeForScene(id, previous, startsSegment)).trim().split(/\n+/);
+}
+
+function nodeArtwork(node: CanvasNode) {
+  const step = node.review?.step;
+  return node.artworkId ?? (step && scenes[step.id].perspectives?.[step.who]?.artwork) ?? node.sceneId;
+}
+
 const review = computed(() => {
   const target = reviewing.value?.review;
   if (!target) return null;
-  const { id, picks, previous, startsSegment, step } = target;
+  const { id, picks, step } = target;
   const scene = scenes[id];
   return {
     title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
-    paragraphs: narrativeForScene(id, previous, startsSegment).trim().split(/\n+/),
+    paragraphs: reviewParagraphs(target),
     note: picks.length > 1 ? comparisonNotes[id] : undefined,
     rewindIndex: target.rewindIndex,
     choices: picks.map(pick => {
@@ -232,7 +244,7 @@ const routeGraph = computed(() => {
       sceneId: step.id,
       title: scene?.play?.title ?? scene?.title ?? step.label,
       subtitle: trimText(actionLabel(step.id, step.pick), 24),
-      badge: idx === 0 ? '起点' : undefined,
+      badge: scene.perspectives?.[step.who]?.name ?? (idx === 0 ? '起点' : undefined),
       hasArtwork: Boolean(getSceneArtwork(step.id)),
       atmoStyle: atmo.style,
       atmoPaths: atmo.paths,
@@ -258,6 +270,7 @@ const routeGraph = computed(() => {
         const bx = PAD_X + branchCol * (NODE_W + COL_GAP);
         const by = row * (NODE_H + ROW_GAP);
         const altLabel = actionLabel(step.id, altPick);
+        const profile = scene.perspectives?.[choicePerson(scene, altPick)];
         const nextSceneId = scene.choices[altPick]?.[1] ?? step.id;
         const branchAtmo = sceneAtmosphere(nextSceneId, stage);
 
@@ -269,8 +282,9 @@ const routeGraph = computed(() => {
           sceneId: nextSceneId,
           title: altLabel,
           subtitle: trimText(choiceDetail(step.id, altPick), 24),
-          badge: 'IF 分支',
-          hasArtwork: nextSceneId !== step.id && Boolean(getSceneArtwork(nextSceneId)),
+          badge: profile ? `${profile.name}的走法` : 'IF 分支',
+          artworkId: profile?.artwork,
+          hasArtwork: Boolean(profile || (nextSceneId !== step.id && getSceneArtwork(nextSceneId))),
           atmoStyle: branchAtmo.style,
           atmoPaths: branchAtmo.paths,
           branchTarget: { step, index: currentIndex, pick: altPick },
@@ -307,6 +321,7 @@ const routeGraph = computed(() => {
     x: activeX,
     y: activeY,
     sceneId: activeSceneId,
+    artworkId: props.currentPerspective?.artwork,
     title: props.currentTitle || activeScene?.title || '当前节点',
     subtitle: props.savedRoutes.length ? '' : props.atEnd ? '本段走法已落点' : props.closed ? '已在这里停驻' : '当前所在画面',
     badge: props.savedRoutes.length ? '当前' : props.atEnd ? '落点' : '当前画面',
@@ -381,6 +396,7 @@ const routeGraph = computed(() => {
       const cx = PAD_X + choiceCol * (NODE_W + COL_GAP);
       const cy = startOffset + idx * (NODE_H + ROW_GAP);
       const nextId = activeScene?.choices[choice.pick]?.[1] ?? activeSceneId;
+      const profile = activeScene?.perspectives?.[choicePerson(activeScene, choice.pick)];
       const choiceAtmo = sceneAtmosphere(nextId, activeStage);
 
       nodes.push({
@@ -391,7 +407,8 @@ const routeGraph = computed(() => {
         sceneId: nextId,
         title: choice.label,
         subtitle: trimText(choice.detail, 24),
-        hasArtwork: nextId !== activeSceneId && Boolean(getSceneArtwork(nextId)),
+        artworkId: profile?.artwork,
+        hasArtwork: Boolean(profile || (nextId !== activeSceneId && getSceneArtwork(nextId))),
         atmoStyle: choiceAtmo.style,
         atmoPaths: choiceAtmo.paths,
         actionPick: choice.pick,
@@ -698,10 +715,10 @@ const playbackStory = computed(() => {
   const node = playbackNode.value;
   const target = node?.review;
   if (!node || !target) return undefined;
-  const { id, previous, startsSegment, step } = target;
+  const { id, previous, step } = target;
   return {
     title: node.title,
-    paragraphs: narrativeForScene(id, previous, startsSegment).trim().split(/\n+/),
+    paragraphs: reviewParagraphs(target),
     action: step ? actionLabel(id, step.pick) : undefined,
     actionContext: step ? choiceTransitionContext(step, previous) : undefined,
     outcome: step?.consequence,
@@ -1498,7 +1515,7 @@ watch(
               <svg class="flow-node-contours" viewBox="0 0 1280 440" preserveAspectRatio="none" aria-hidden="true">
                 <path v-for="(d, idx) in node.atmoPaths" :key="idx" :d="d" />
               </svg>
-              <SceneImage v-if="node.hasArtwork" :scene-id="node.sceneId" mode="thumb"
+              <SceneImage v-if="node.hasArtwork" :scene-id="nodeArtwork(node)" mode="thumb"
                 :accented="node.key === accentedNodeKey" />
               <span v-if="node.badge && (playbackIndex === undefined || node.visitIndex === undefined)" class="flow-node-badge">{{ node.badge }}</span>
               <span v-if="node.relationship" class="flow-node-badge flow-node-relation">{{ node.relationship }}</span>

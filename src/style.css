@@ -1762,6 +1762,27 @@ details[open] > summary .drawer-chevron {
   color: var(--stage-accent, #82dcd0);
 }
 
+.scene-stage.scene-stage--cast:not(.scene-stage--closed) {
+  justify-content: center;
+  padding-top: max(4.7rem, 9dvh);
+  background: #10201f;
+}
+
+#commute-if .scene-stage.scene-stage--cast .story-title,
+#commute-if .scene-stage.scene-stage--epilogue .story-title {
+  color: #faf4e9;
+  font: 620 clamp(1.4rem, 3.4vw, 2.25rem)/1.36 var(--font-sans);
+  text-wrap: balance;
+}
+
+#commute-if .story-heading .story-byline {
+  margin: 0 0 .45rem;
+  font-size: .86rem;
+  font-weight: 600;
+  letter-spacing: .045em;
+  color: #efd4aa;
+}
+
 #commute-if .scene-stage .story-title {
   margin-block: 0 .5rem;
   font: 600 clamp(.94rem, .88rem + .28vw, 1.14rem)/1.5 var(--font-sans);

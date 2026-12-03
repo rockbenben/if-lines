@@ -13,6 +13,7 @@ interface Snapshot {
     path: RoutePath;
     pack: string | null;
     closed: boolean;
+    openingPerson?: string | null;
     stageName: string;
     alternateRoute: AlternateRoute | null;
     previousPacks?: string[];
@@ -76,7 +77,7 @@ export function save(state: Playthrough) {
     privateContent: {
       version: storageVersion,
       path: savePath(path, steps),
-      pack, closed, stageName: entryGroups[stage][0],
+      pack, closed, openingPerson: state.openingPerson ?? undefined, stageName: entryGroups[stage][0],
       alternateRoute: alternateRoute && { ...alternateRoute, path: savePath(alternateRoute.path) },
       previousPacks,
       completed: completed.map(saveExperience),
@@ -218,12 +219,19 @@ export function restore(snapshot?: Snapshot) {
     return completed;
   }
   const completed = experience.path.length ? restoreCompleted(saved.completed) : [];
+  function restoreOpeningPerson(path: RoutePath, person: unknown) {
+    const start = path[0]?.jump;
+    const cast = start && scenes[start].perspectives;
+    return path.length === 1 && cast && typeof person === 'string' && Object.hasOwn(cast, person)
+      ? person : null;
+  }
   function restoreProgress(progress?: JourneyProgress | null) {
     if (!Array.isArray(progress?.path)) return null;
     const restored = restoreExperience(progress, false, previousCollegeTime, previousGameRoute);
     if (!restored.path.length) return null;
     return {
       ...restored,
+      openingPerson: restoreOpeningPerson(restored.path, progress.openingPerson),
       closed: progress.closed === true && locate(restored.path).steps.length > 0,
       completed: restoreCompleted(progress.completed),
     };
@@ -297,7 +305,8 @@ export function restore(snapshot?: Snapshot) {
       collect([...progress.completed, progress].flatMap(entry => [entry.path, entry.alternateRoute?.path ?? []]));
     }
   }
-  return { ...experience, stage, closed, previousPacks, completed, archivedPaths, archivedJourneys, visits, savedRoutes, activeRouteId, lastRouteId };
+  return { ...experience, openingPerson: restoreOpeningPerson(experience.path, saved.openingPerson),
+    stage, closed, previousPacks, completed, archivedPaths, archivedJourneys, visits, savedRoutes, activeRouteId, lastRouteId };
 }
 
 export function snapshotFromEvent(event: Event) {

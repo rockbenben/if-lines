@@ -173,12 +173,20 @@ class SceneArtworkTests(unittest.TestCase):
         await page.goto(PAGE, wait_until="domcontentloaded")
         await page.get_by_role("searchbox").fill(case["title"])
         await page.locator(f'[data-entry="{case["id"]}"]:visible').click()
-        if pick == 0:
+        if profile := action.get("profile"):
+            await page.locator('[data-part="perspectives"]').get_by_role("button", name=re.compile(profile["name"])).click()
+            await self.check_image(page, profile["artwork"], "person opening")
+        elif pick == 0:
             await self.check_image(page, case["id"], "opening")
 
         options = page.locator('[data-part="options"]').get_by_role("button")
-        await expect(options).to_have_count(len(case["actions"]))
-        option = options.nth(pick)
+        if profile:
+            person_actions = [item for item in case["actions"] if item.get("profile") == profile]
+            await expect(options).to_have_count(len(person_actions))
+            option = options.nth(person_actions.index(action))
+        else:
+            await expect(options).to_have_count(len(case["actions"]))
+            option = options.nth(pick)
         await expect(option).to_contain_text(action["label"])
         await option.click()
         await expect(page.locator('[data-part="feedback-text"]')).to_have_text(action["outcome"])

@@ -2,10 +2,20 @@ export type Choice = [label: string, next: string | null, result: string, person
 export type Person = [label: string, url: string, ending: string, otherLinks?: [label: string, url: string][]];
 export type Track = [scene: string, label: string, detail: string];
 
+export interface ScenePerspective {
+  name: string;
+  setting: string;
+  teaser: string;
+  opening: string;
+  artwork: string;
+}
+
 export interface Scene {
   who: string;
   title: string;
   text: string;
+  perspectives?: Record<string, ScenePerspective>;
+  byline?: string;
   choices: Choice[];
   choiceIds?: string[];
   legacyChoiceIds?: string[];
@@ -71,6 +81,7 @@ export interface Experience {
 }
 
 export interface JourneyProgress extends Experience {
+  openingPerson?: string | null;
   closed: boolean;
   completed: Experience[];
 }

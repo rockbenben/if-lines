@@ -24,7 +24,7 @@
     "birthdayMessage": ["多年没联系 · 生日", "https://www.zhihu.com/en/answer/1712084737", "六年没联系，你怕贸然问近况，借生日发了消息，对方回你怎么才来。"],
     "weddingInvite": ["多年没联系 · 婚礼", "https://www.xinhuanet.com/politics/2015-04/13/c_127684295.htm", "毕业后同在一座城市却没联系。婚讯发出后，多位旧室友另开了群商量是否赴约。"],
     "videoHoliday": ["婚后过年 · 各回各家的林一安", "https://m.guokr.com/article/468595", "林一安和丈夫除夕各自陪父母，仍像恋爱时一样在睡前视频，托对方向长辈问好。"],
-    "oldPC": ["求学和家庭 · 借电脑学编程的受访者", "https://m.thepaper.cn/newsDetail_forward_2195345", "孩子外婆膝盖不好，伴侣工作较稳又能四点半下班。你辞去常加班出差的岗位，仍接部分工作。", [["孩子上二年级后录编程视频的采访", "https://www.jiemian.com/article/3544551.html"]]],
+    "oldPC": ["求学和家庭 · 借电脑学编程的周花卷", "https://m.thepaper.cn/newsDetail_forward_2195345", "孩子外婆膝盖不好，伴侣工作较稳又能四点半下班。你辞去常加班出差的岗位，仍接部分工作。", [["孩子上二年级后录编程视频的采访", "https://www.jiemian.com/article/3544551.html"]]],
     "waitForJob": ["接送排不开 · 等伴侣入职", "https://www.thepaper.cn/newsDetail_forward_25206559", "试过老人带、夫妻轮班等办法，约好等妻子入职。她开始培训当天，你才申请离职。"],
     "readingStudio": ["接送排不开 · 做书馆", "https://www.thepaper.cn/newsDetail_forward_30624330?commTag=true", "下一份工作要求早到，与送学冲突。你用教学经验和朋友开展书馆课程，她负责招生。"],
     "rehab": ["父亲失能后 · 继续上班的赵亮", "https://huacheng.gz-cmc.com/pages/2023/01/30/56243d54b85241dcacb7e3c9c7d2b67a.html", "赵亮保留工作，长期陪父亲做康复。父亲中风让早先的进展倒退，后来康复师调整了训练；受访前父亲已能借助助行器下床。"],
@@ -498,6 +498,7 @@
     },
     "signChildUpForLego": {
       "who": "oldPC",
+      "byline": "周花卷 · 上海 · 在家带孩子",
       "title": "孩子会敲代码了，怎么让他有东西可做？",
       "text": "辞掉常出差的工作后，你在家带孩子。儿子四岁时玩的是编程游戏，后来已经能在平板上用键盘写代码。\n他会写了，兴趣却一般。你想给他找点动手做的东西。",
       "closingTitle": "乐高课",
@@ -509,6 +510,7 @@
     },
     "recordChildsCodingLesson": {
       "who": "oldPC",
+      "byline": "周花卷 · 上海 · 儿子的暑假",
       "title": "儿子能独立做完编程练习了，要让他试着教别人吗？",
       "text": "孩子已经能自己完成平板上的编程练习。暑假里，软件更新了，他把以前的关卡重新做了一遍。\n你想让他试试把解题过程讲给别人听。",
       "closingTitle": "第一支编程教学视频",
@@ -760,6 +762,18 @@
     "borrowPC": {
       "who": "oldPC",
       "title": "家里没有电脑，去哪儿练编程？",
+      "perspectives": {
+        "oldPC": {
+          "name": "周花卷", "setting": "天津 · 童年", "artwork": "borrowPC",
+          "teaser": "表哥家有一台淘来的旧电脑。",
+          "opening": "每次去表哥家，你们都凑在那台旧电脑前玩。要是能借回去，看书看到一半，就能自己上机试一试。"
+        },
+        "schoolCodingLab": {
+          "name": "肖婷", "setting": "云南沧源 · 五年级", "artwork": "submitCodingCampGame",
+          "teaser": "每周五下午，学校的机房会开门。",
+          "opening": "你住在县城的伯母家。学校的陈老师办了创客小组，你想报名。爸妈最在意的是成绩，他们担心学编程会耽误功课。"
+        }
+      },
       "text": "想试试写程序，家里却没有电脑。哪里能找到一台可以经常用的电脑？",
       "chapterOpening": "想试试写程序，家里却没有电脑。两名学生都找到了能练习的地方。",
       "afterEnd": { "1": "submitCodingCampGame" },
@@ -771,27 +785,31 @@
     },
     "submitCodingCampGame": {
       "who": "schoolCodingLab",
+      "byline": "肖婷 · 云南沧源 · 五年级",
       "title": "用午休练了一阵，要拿作品去参赛吗？",
       "text": "老师得知追梦营开始招募参赛作品。白天机房开着，先完成作业、再练编程，你可以利用学校的电脑把游戏做出来。",
-      "closingTitle": "家人看见作品以后",
+      "closingTitle": "你做的游戏，爸妈也看到了",
       "passages": { "0": "看国际在线「学习编程 1+1 可能等于 N」一节的备赛、获奖和家人态度变化" },
       "choices": [
-        ["用机房电脑做捡金币游戏，参加追梦营", null, "你的游戏拿到了云南分营一等奖。原先担心影响成绩的家人看过作品后，也比以前更能接受你学编程。"]
+        ["用机房电脑做捡金币游戏，参加追梦营", null, "游戏里，玩家要捡起小偷掉下的金币。听说你拿了云南分营一等奖，爸妈起初还不敢相信。看过你的作品，他们对你学编程这件事也松了口。"]
       ]
     },
     "tryContest": {
       "who": "oldPC",
-      "title": "在家跟书练了一阵，要去参加信息学竞赛吗",
+      "byline": "周花卷 · 天津 · 初中",
+      "title": "在家跟书练了一阵，要去参加信息学竞赛吗？",
       "text": "你用借来的旧电脑练习，没有跟一个现成的编程班走。到了初中，第一次有机会在竞赛里看看自己学到了哪。",
+      "closingTitle": "天津赛区第一，还有一关",
       "ending": "你在天津赛区普及组拿到第一，后来没有进入标准组。",
       "afterEnd": { "0": "chooseLanguageStudiesAfterContest" },
       "passages": { "0": "看周花卷口述童年自学编程后的初中参赛段落" },
       "choices": [
-        ["去参加竞赛", null, "你在天津赛区普及组拿到第一。有机会再冲更高组别，但你没有进入标准组。"]
+        ["去参加竞赛", null, "普及组成绩出来，你在天津赛区拿了第一。前三名可以参加标准组选拔。你也去试了，这一次没能入选。"]
       ]
     },
     "chooseLanguageStudiesAfterContest": {
       "who": "oldPC",
+      "byline": "周花卷 · 从天津到上外",
       "title": "参加过信息学比赛，升学时走哪条路？",
       "text": "你在天津外国语大学附属中学念的是初高中一贯制。当时学校没有理科班，你参加过信息学竞赛，升大学时又有进入外语院校的机会。",
       "closingTitle": "读外语以后",

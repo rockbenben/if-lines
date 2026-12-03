@@ -28,6 +28,7 @@ import Directory from './Directory.vue';
 import DirectoryCard from './DirectoryCard.vue';
 import ExperiencePack from './ExperiencePack.vue';
 import FlowRibbon from './FlowRibbon.vue';
+import OpeningPerspectives from './OpeningPerspectives.vue';
 import RecordList, { type SavedRecord } from './RecordList.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
@@ -98,6 +99,27 @@ const scene = computed(() => {
   return ended?.play ? ended : null;
 });
 const mediaId = computed(() => visibleSceneId.value ?? last.value?.id);
+const openingPerspectives = computed(() => {
+  const { id, picks } = route.value;
+  if (!id || state.closed || state.path.length !== 1) return [];
+  const cast = scenes[id].perspectives;
+  if (!cast) return [];
+  return Object.entries(cast).map(([person, profile]) => {
+    const actions = picks.filter(pick => choicePerson(scenes[id], pick) === person);
+    return { ...profile, person, actions, revisit: actions.some(pick => playHistory.value.choiceKeys.has(`${id}:${pick}`)) };
+  }).filter(profile => profile.actions.length);
+});
+const selectedPerspective = computed(() => openingPerspectives.value.find(profile => profile.person === state.openingPerson));
+const choosingPerson = computed(() => openingPerspectives.value.length > 0 && !selectedPerspective.value);
+const displayedPerspective = computed(() => {
+  const step = last.value;
+  return selectedPerspective.value ?? (atEnd.value && step ? scenes[step.id].perspectives?.[step.who] : undefined);
+});
+const storyByline = computed(() => {
+  const profile = displayedPerspective.value;
+  return profile ? `${profile.name} · ${profile.setting}` : mediaId.value && scenes[mediaId.value].byline;
+});
+const artworkSceneId = computed(() => displayedPerspective.value?.artwork ?? mediaId.value);
 const activeVisualSceneId = computed(() => mediaId.value ?? start.value ?? '');
 const activeStage = computed(() => activeVisualSceneId.value ? entryById.get(activeVisualSceneId.value)?.stage : undefined);
 const stageAtmosphere = computed(() => sceneAtmosphere(activeVisualSceneId.value, activeStage.value));
@@ -108,8 +130,8 @@ const stageStyle = computed(() => ({
   '--stage-orb': stageAtmosphere.value.fluidColors.orbA,
   '--stage-wave': stageAtmosphere.value.fluidColors.waveB,
 }));
-const stageArtwork = computed(() => getSceneArtwork(mediaId.value, atEnd.value));
-const hasSceneArtwork = computed(() => Boolean(!state.closed && stageArtwork.value));
+const stageArtwork = computed(() => getSceneArtwork(artworkSceneId.value, atEnd.value));
+const hasSceneArtwork = computed(() => Boolean(!state.closed && !choosingPerson.value && stageArtwork.value));
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
 const canvasMapOpen = ref(false);
 const canvasFocus = ref<{ index: number } | null>(null);
@@ -118,7 +140,7 @@ const lastSavedRoute = computed(() => state.savedRoutes.find(({ id }) => id === 
 const canvasAlternateRoute = computed(() => {
   const alternate = state.alternateRoute;
   return alternate && !state.savedRoutes.some(({ progress }) => progressKey(progress) === progressKey({
-    ...state, path: alternate.path, closed: alternate.closed,
+    ...state, openingPerson: null, path: alternate.path, closed: alternate.closed,
   })) ? alternate : null;
 });
 const hasEarlierJourneys = computed(() => {
@@ -245,7 +267,7 @@ const question = computed(() => home.value ? '走进别人的生活'
   : trackPack.value ? trackPack.value.title
   : state.closed && !atEnd.value ? '在这里停一停'
   : atEnd.value ? resultCaption.value || (last.value ? actionLabel(last.value.id, last.value.pick) : '')
-  : (route.value.picks.length === 1 ? scene.value?.guidedTitle : undefined)
+  : selectedPerspective.value?.teaser ?? (route.value.picks.length === 1 ? scene.value?.guidedTitle : undefined)
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
 const canvasTitle = computed(() => state.closed && !atEnd.value
   ? scene.value?.play?.title ?? scene.value?.title ?? question.value : question.value);
@@ -253,6 +275,9 @@ const currentProgressTitle = computed(() => routeEndpointTitle(route.value) || p
 const resumeLabel = computed(() => {
   const saved = lastSavedRoute.value?.progress;
   if (!saved) return '';
+  const opening = saved.path[0]?.jump;
+  const profile = opening && saved.openingPerson && scenes[opening].perspectives?.[saved.openingPerson];
+  if (profile) return `继续 · ${profile.name}`;
   const endpoint = locate(saved.path);
   const title = routeEndpointTitle(endpoint);
   if (title !== routeEndpointTitle(route.value)) return `继续 · ${title}`;
@@ -331,7 +356,14 @@ const choices = computed(() => {
   }));
 });
 
-const openingParagraphs = computed(() => context.value ? context.value.trim().split(/\n+/) : []);
+const storyChoices = computed(() => {
+  const profile = selectedPerspective.value;
+  return profile ? choices.value.filter(choice => profile.actions.includes(choice.pick)) : choices.value;
+});
+const canvasChoices = computed(() => choosingPerson.value ? openingPerspectives.value.map(profile => ({
+  pick: profile.actions[0], label: profile.name, detail: profile.teaser, revisit: profile.revisit,
+})) : storyChoices.value);
+const openingParagraphs = computed(() => (selectedPerspective.value?.opening ?? context.value).trim().split(/\n+/));
 
 const endings = computed(() => {
   const { steps } = route.value;
@@ -590,7 +622,8 @@ function triggerFlow(direction: 'forward' | 'backward' | 'branch') {
   }, 780);
 }
 
-function updateRoute() {
+function updateRoute(openingPerson: string | null = null) {
+  state.openingPerson = openingPerson;
   const currentKey = progressKey(state);
   const matching = state.savedRoutes.find(({ progress }) => progressKey(progress) === currentKey);
   if (matching) {
@@ -633,7 +666,7 @@ function recordCanvasVisit(chosen = false) {
 
 function startRoute(id: string | null, startId: string, pick?: number, keepJourney = false) {
   const unfinishedProgress = (!atEnd.value || continuation.value !== null)
-    && (route.value.steps.length > 0 || state.completed.length > 0);
+    && (route.value.steps.length > 0 || state.completed.length > 0 || Boolean(state.openingPerson));
   if (keepJourney) {
     parkComparisonRoute();
   } else if (state.path.length && (unfinishedProgress || state.savedRoutes.length || state.alternateRoute)) {
@@ -741,15 +774,37 @@ function choose(pick: number) {
   updateRoute();
 }
 
+function selectPerspective(person: string | null) {
+  triggerFlow(person ? 'forward' : 'backward');
+  updateRoute(person);
+}
+
+function chooseFromCanvas(pick: number) {
+  const id = route.value.id;
+  if (choosingPerson.value && id) {
+    closeCanvasMap();
+    selectPerspective(choicePerson(scenes[id], pick));
+  } else {
+    choose(pick);
+  }
+}
+
 function chooseByKey(event: KeyboardEvent) {
   if (canvasMapOpen.value || stageDrawerRef.value?.open || event.defaultPrevented) return;
-  if (choices.value.length < 2 || event.repeat || event.isComposing || event.keyCode === 229
+  if (event.repeat || event.isComposing || event.keyCode === 229
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const target = event.target;
   if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
   if (!/^[1-9]$/.test(event.key)) return;
   const index = Number(event.key) - 1;
-  const choice = choices.value[index];
+  const profile = choosingPerson.value && openingPerspectives.value[index];
+  if (profile) {
+    event.preventDefault();
+    selectPerspective(profile.person);
+    return;
+  }
+  if (choosingPerson.value || storyChoices.value.length < 2) return;
+  const choice = storyChoices.value[index];
   if (!choice) return;
   event.preventDefault();
   choose(choice.pick);
@@ -798,15 +853,15 @@ function copyExperience({ path, pack, alternateRoute, endsPack }: Experience): E
 }
 
 function captureProgress(): JourneyProgress {
-  return { ...copyExperience(state), closed: state.closed, completed: state.completed.map(copyExperience) };
+  return { ...copyExperience(state), openingPerson: state.openingPerson, closed: state.closed, completed: state.completed.map(copyExperience) };
 }
 
 function nextRouteId() {
   return Math.max(state.activeRouteId, ...state.savedRoutes.map(({ id }) => id)) + 1;
 }
 
-function progressKey({ path, completed, closed }: JourneyProgress) {
-  return JSON.stringify([completed.map(chapter => chapter.path), path, closed]);
+function progressKey({ path, completed, closed, openingPerson }: JourneyProgress) {
+  return JSON.stringify([completed.map(chapter => chapter.path), path, closed, openingPerson ?? null]);
 }
 
 function parkProgress(id: number, progress: JourneyProgress) {
@@ -824,7 +879,7 @@ function parkComparisonRoute() {
   const alternate = state.alternateRoute;
   if (!alternate) return;
   parkProgress(nextRouteId(), {
-    ...captureProgress(), path: alternate.path, closed: alternate.closed, alternateRoute: null,
+    ...captureProgress(), path: alternate.path, openingPerson: null, closed: alternate.closed, alternateRoute: null,
   });
 }
 
@@ -919,7 +974,7 @@ function switchSavedProgress(id = lastSavedRoute.value?.id) {
   recordsDrawerOpen.value = false;
   canvasFocus.value = null;
   clearFlowMotion();
-  updateRoute();
+  updateRoute(point.progress.openingPerson);
 }
 
 function setClosed(closed: boolean) {
@@ -988,7 +1043,7 @@ function tryEndingChoice(step: Step, index: number, pick: number) {
 function switchRoute() {
   const previous = state.alternateRoute;
   if (!previous) return;
-  const key = progressKey({ ...state, path: previous.path, closed: previous.closed });
+  const key = progressKey({ ...state, openingPerson: null, path: previous.path, closed: previous.closed });
   const saved = state.savedRoutes.find(({ progress }) => progressKey(progress) === key);
   if (saved) {
     switchSavedProgress(saved.id);
@@ -1151,7 +1206,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       <div class="flow-viewport">
 
         <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
-          :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'story-page--related-opening': relatedOpening && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed }]"
+          :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'story-page--related-opening': relatedOpening && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed, 'scene-stage--cast': choosingPerson, 'scene-stage--epilogue': storyByline && atEnd && resultCaption && !state.closed }]"
           :style="stageStyle" aria-labelledby="story-title">
           <FluidBackdrop
             v-if="firstArtworkSettled || !hasSceneArtwork"
@@ -1161,8 +1216,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             :subtle="hasSceneArtwork"
             :active="!canvasMapOpen"
           />
-          <SceneImage v-if="mediaId && !state.closed" :key="stageArtwork?.file ?? mediaId"
-            :scene-id="mediaId" :ending="atEnd" @settled="firstArtworkSettled = true" />
+          <SceneImage v-if="artworkSceneId && hasSceneArtwork" :key="stageArtwork?.file"
+            :scene-id="artworkSceneId" :ending="atEnd" @settled="firstArtworkSettled = true" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
@@ -1178,25 +1233,27 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               </button>
             </aside>
             <div class="story-heading">
+              <p v-if="storyByline && !state.closed" id="story-byline" class="story-byline" data-part="story-byline">{{ storyByline }}</p>
               <p v-if="scene?.play && !state.closed" class="story-place">
                 <MapPin :size="14" aria-hidden="true" />
                 <span>{{ scene.play.place }}</span>
               </p>
               <h1 id="story-title" ref="heading" class="story-title"
                 :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
-                data-part="question" tabindex="-1">{{ question }}</h1>
+                data-part="question" :aria-describedby="storyByline && !state.closed ? 'story-byline' : undefined" tabindex="-1">{{ question }}</h1>
             </div>
             <div class="story-body">
               <p v-if="resultContext && atEnd" class="story-prose" data-part="result-context">{{ resultContext }}</p>
               <p v-if="resultStep && atEnd" class="story-prose" data-part="feedback-text"
                 aria-live="polite">{{ resultStep.consequence }}</p>
-              <div v-if="context && !state.closed" class="story-narration" data-part="context">
+              <OpeningPerspectives v-if="choosingPerson" :profiles="openingPerspectives" @select="selectPerspective" />
+              <div v-if="context && !state.closed && !choosingPerson" class="story-narration" data-part="context">
                 <p v-for="(paragraph, index) in openingParagraphs" :key="index" class="story-prose"
                   :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
               </div>
-              <p v-if="comparisonNote && !state.closed" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
+              <p v-if="comparisonNote && !state.closed && !openingPerspectives.length" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
               <div
-                v-if="choices.length"
+                v-if="storyChoices.length && !choosingPerson"
                 class="options story-options"
                 data-part="options"
                 role="group"
@@ -1204,21 +1261,24 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 @mouseenter="fluidBackdrop?.setHovering(true)"
                 @mouseleave="fluidBackdrop?.setHovering(false)"
               >
-                <button v-if="choices.length === 1" class="btn story-next" type="button" @click="choose(choices[0].pick)">
+                <button v-if="storyChoices.length === 1" class="btn story-next" type="button" @click="choose(storyChoices[0].pick)">
                   <span>
-                    {{ choices[0].label }}
-                    <span v-if="choices[0].revisit" class="option-visited" role="img" aria-label="已走过" title="已走过">
+                    {{ storyChoices[0].label }}
+                    <span v-if="storyChoices[0].revisit" class="option-visited" role="img" aria-label="已走过" title="已走过">
                       <History :size="13" aria-hidden="true" />
                     </span>
-                    <span v-if="choices[0].detail" class="option-detail">{{ choices[0].detail }}</span>
+                    <span v-if="storyChoices[0].detail && !selectedPerspective" class="option-detail">{{ storyChoices[0].detail }}</span>
                   </span>
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
                 <template v-else>
-                  <ChoiceCard v-for="(choice, index) in choices" :key="choice.pick" variant="choice" :label="choice.label"
+                  <ChoiceCard v-for="(choice, index) in storyChoices" :key="choice.pick" variant="choice" :label="choice.label"
                     :detail="choice.detail" :shortcut="index + 1" :revisit="choice.revisit" @click="choose(choice.pick)" />
                 </template>
               </div>
+              <button v-if="selectedPerspective" class="btn story-related-link" type="button" @click="selectPerspective(null)">
+                <ArrowLeft :size="15" aria-hidden="true" />重新选人
+              </button>
               <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
                 <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
                   <img :src="kanshanWave" width="54" height="72" alt="" />
@@ -1292,7 +1352,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           :current-steps="route.steps"
           :current-scene-id="activeVisualSceneId"
           :current-title="canvasTitle"
-          :current-choices="choices"
+          :current-perspective="displayedPerspective"
+          :current-choices="canvasChoices"
           :current-picks="route.picks"
           :continuations="canvasNext"
           :visits="state.visits"
@@ -1306,7 +1367,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           :at-end="atEnd"
           :closed="state.closed"
           @close="closeCanvasMap"
-          @choose="choose"
+          @choose="chooseFromCanvas"
           @advance="canvasNext[$event]?.advance()"
           @branch="switchChoice"
           @switch-route="switchRoute"

@@ -673,8 +673,6 @@ class TrialTests(unittest.TestCase):
 
     def test_short_routes_continue_with_the_same_person_and_stop_at_the_record(self):
         cases = (
-            ("童年与小学", "borrowPC", 1, "要拿作品去参赛吗", "云南分营一等奖",
-             "https://edu.cri.cn/2021-12-06/797d349d-8045-2d39-dac0-24d1947ff3ba.html"),
             ("伴侣与家庭", "flexShift", 1, "再找什么班", "流水线被裁撤",
              "https://static.nfnews.com/content/202306/22/c7819459.html"),
             ("工作与转向", "signPublisher", 1, "怎么把试玩版推进到正式发售", "在 2021 年上线",
@@ -2193,8 +2191,6 @@ class TrialTests(unittest.TestCase):
              "https://static.nfnews.com/content/202306/22/c7819459.html"),
             ("大学与深造", "sendGraduateAwardHome", "研究生国家奖学金", "几轮户外测试",
              "https://finance.sina.cn/2025-09-09/detail-infpvyaw0701396.d.html?wm=3049_0015"),
-            ("童年与小学", "borrowPC", "学校有机房", "常在中午去学校机房练习",
-             "https://edu.cri.cn/2021-12-06/797d349d-8045-2d39-dac0-24d1947ff3ba.html"),
             ("大学与深造", "readHandout", "提前联系授课老师", "胡子彤帮你",
              "https://news.fudan.edu.cn/2023/0112/c1247a133737/page.htm"),
             ("工作与转向", "publishNextGameAlone", "只有早期原型", "项目暂停",
@@ -2452,11 +2448,68 @@ class TrialTests(unittest.TestCase):
         self.open_tools()
         expect(self.part("ending")).to_contain_text("洞泾")
 
+    def test_coding_perspectives_resume_before_the_first_action(self):
+        self.page.set_viewport_size({"width": 320, "height": 720})
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("童年与小学", "borrowPC")
+        cards = self.part("perspectives").get_by_role("button")
+        expect(cards.nth(0)).to_contain_text("周花卷")
+        expect(cards.nth(1)).to_contain_text("肖婷")
+        expect(self.part("options")).to_have_count(0)
+        self.page.keyboard.press("1")
+        expect(self.part("story-byline")).to_contain_text("周花卷 · 天津")
+        expect(self.part("options").get_by_role("button")).to_have_text("把电脑借回家，跟着书学")
+        self.page.get_by_role("button", name="重新选人").click()
+        self.page.keyboard.press("2")
+        self.page.reload()
+        expect(self.part("story-byline")).to_have_text("肖婷 · 云南沧源 · 五年级")
+        expect(self.part("context")).to_contain_text("伯母家")
+        self.expect_scene_image("submitCodingCampGame")
+        snapshot = self.page.evaluate("key => JSON.parse(localStorage.getItem(key))", STORAGE_KEY)
+        self.assertEqual(snapshot["modelContent"]["choices"], [])
+        self.part("options").get_by_role("button", name="报名学校的编程小组，去机房练习").click()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("常在中午去学校机房练习")
+        expect(self.part("story-byline")).to_contain_text("肖婷")
+        self.action("step-evidence").click()
+        expect(self.part("step-links").get_by_role("link").first).to_have_attribute(
+            "href", "https://edu.cri.cn/2021-12-06/797d349d-8045-2d39-dac0-24d1947ff3ba.html")
+        self.advance()
+        expect(self.part("question")).to_contain_text("要拿作品去参赛吗")
+        self.choose(0)
+        expect(self.part("question")).to_contain_text("爸妈也看到了")
+        expect(self.part("feedback-text")).to_contain_text("云南分营一等奖")
+        self.action("close-ending").click()
+        expect(self.part("earned-pack")).to_contain_text("共 2 步。")
+
+    def test_coding_canvas_and_parked_routes_remember_the_person(self):
+        self.page.goto(PAGE)
+        self.open_entry("童年与小学", "borrowPC")
+        toggle_map = self.page.locator('[data-canvas-action="toggle-map"]')
+        toggle_map.click()
+        self.page.locator(".flow-node--choice").filter(has_text="肖婷").click()
+        expect(self.part("story-byline")).to_contain_text("肖婷")
+        self.action("entries").click()
+        self.open_entry("中学", "tryContest")
+        self.page.reload()
+        self.page.get_by_role("button", name="继续 · 肖婷").click()
+        expect(self.part("options").get_by_role("button")).to_have_text("报名学校的编程小组，去机房练习")
+        self.choose(0)
+        toggle_map.click()
+        expect(self.page.locator(".flow-node--branch")).to_contain_text("周花卷的走法")
+        walked = self.page.locator(".flow-node--visited").first
+        expect(walked).to_contain_text("肖婷")
+        self.review_canvas_node(walked)
+        expect(self.part("scene-review-context")).to_contain_text("伯母家")
+
     def test_programming_route_ends_at_the_recorded_life_stage(self):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="learning"]').click()
         self.choose(0)
+        self.part("perspectives").get_by_role("button", name=re.compile("周花卷")).click()
         self.choose(0)
+        expect(self.part("story-byline")).to_have_text("周花卷 · 天津 · 初中")
         self.choose(0)
         self.open_tools()
         expect(self.part("ending")).to_contain_text("天津赛区普及组拿到第一")
