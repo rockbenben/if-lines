@@ -429,7 +429,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     compareAfter: ['restartSearchAfterStaying'],
     title: '换到新团队，怎么上手现在的工作？',
     text: '到了新团队，手里的活已经开始。你得先弄明白这组人平时怎么做，才能接上手头这件事。',
-    chapterOpening: '在上海换到中台团队后，你打开飞书和 Git，想先弄清组里以前做过什么。要是新人已经排好了结对，跟带教一起做手头的小功能，也是一个能上手的办法。',
+    chapterOpening: '上海一个中台组的工作记录，还留在飞书和 Git 里。刚来的人可以先翻翻以前的项目。有安排结对的团队，新人也可以先跟着带教做个小功能。',
     passages: { 0: '看牛客自述九月到上海入职后翻看组内飞书和 Git 记录，至十二月岗位被裁撤的段落', 1: '看 Negin Melina S 自述「Current job and reflections」一节，结对、小功能及半年后的独立任务' },
     choices: [
       ['翻看团队留下的飞书和 Git 记录', 'searchAfterShanghaiLayoff', '你看到了此前有组员离职的记录。入职后花时间熟悉业务，到十一月中旬已基本能独立工作。十二月，公司裁撤了这个岗位。'],

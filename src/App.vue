@@ -34,7 +34,7 @@ import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
 import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
 import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
-import { entryById, hasOpeningsAfterComparison, nextExperience, nextIndependentOpening, packIdsForExperience, packStages, relatedExperience, relatedScene, suggestedExperiences } from './directory.ts';
+import { entryById, hasOpeningsAfterComparison, nextExperience, nextIndependentOpening, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choiceDetail, choicePerson, choiceTransitionContext, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
 import { getSceneArtwork, sceneAtmosphere } from './sceneVisuals.ts';
 import { readSnapshot, restore, save, snapshotFromEvent, widgetHost } from './storage.ts';
@@ -300,17 +300,16 @@ const resumeLabel = computed(() => {
 const comparisonNote = computed(() => route.value.id && route.value.picks.length > 1
   ? comparisonNotes[route.value.id] : undefined);
 
-const relatedOpening = computed(() => {
+const independentOpening = computed(() => {
   const previous = state.completed.at(-1);
   if (state.path.length !== 1 || !previous?.endsPack) return undefined;
-  const step = locate(previous.path).steps.at(-1);
-  return step && relatedScene(step) === start.value ? step : undefined;
+  return locate(previous.path).steps.at(-1);
 });
-const chapterCut = computed(() => state.path.length === 1
-  && (state.completed.at(-1)?.endsPack === true || Boolean(previousEnding.value && !samePersonBridge.value)));
+const openingChapter = computed(() => state.path.length === 1 && Boolean(independentOpening.value || previousEnding.value));
+const chapterCut = computed(() => openingChapter.value && !samePersonBridge.value);
 
 const context = computed(() => route.value.id
-  ? narrativeForScene(route.value.id, last.value ?? previousEnding.value ?? relatedOpening.value, !last.value)
+  ? narrativeForScene(route.value.id, last.value ?? previousEnding.value ?? independentOpening.value, !last.value)
   : '');
 
 const hideStoryTitle = computed(() => atEnd.value ? !resultCaption.value
@@ -1242,7 +1241,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       <div class="flow-viewport">
 
         <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
-          :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'story-page--related-opening': relatedOpening && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed, 'scene-stage--cast': choosingPerson, 'scene-stage--epilogue': storyByline && atEnd && resultCaption && !state.closed }]"
+          :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'story-page--chapter-opening': openingChapter && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed, 'scene-stage--cast': choosingPerson, 'scene-stage--epilogue': storyByline && atEnd && resultCaption && !state.closed }]"
           :style="stageStyle" aria-labelledby="story-title">
           <FluidBackdrop
             v-if="firstArtworkSettled || !hasSceneArtwork"

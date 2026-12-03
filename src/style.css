@@ -4219,7 +4219,7 @@ dialog.flow-review[open]::backdrop {
     padding-top: clamp(10rem, 29dvh, 16rem);
   }
 
-  .scene-stage--illustrated:is(.story-page--related-opening, .story-page--ended:has(.story-related-link)) {
+  .scene-stage--illustrated:is(.story-page--chapter-opening, .story-page--ended:has(.story-related-link)) {
     justify-content: flex-start;
     padding-top: calc(var(--scene-art-height) + .85rem);
   }
