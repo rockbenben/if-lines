@@ -371,8 +371,9 @@ const endings = computed(() => {
   const { steps } = route.value;
   const lastHandoff = steps.findLastIndex(step => step.following && step.who !== step.following);
   const results = new Map<string, string>();
-  for (const { id, who } of steps.slice(Math.max(0, lastHandoff))) {
-    results.set(who, scenes[id].ending ?? people[who][2]);
+  for (const { id, who, consequence } of steps.slice(Math.max(0, lastHandoff))) {
+    const scene = scenes[id];
+    results.set(who, scene.ending ?? (scene.perspectives?.[who] ? consequence : people[who][2]));
   }
   return results;
 });
