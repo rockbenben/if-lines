@@ -66,6 +66,12 @@ for (const [id, scene] of Object.entries(scenes)) {
     assert.ok(Object.hasOwn(scene.choices, pick), id);
     assert.equal(typeof passage, 'string', id);
   }
+  for (const [pick, url] of Object.entries(scene.passageSources ?? {})) {
+    const index = Number(pick);
+    assert.ok(scene.passages?.[index]?.trim(), `${id}:${pick} has no passage for its source override`);
+    const [source] = stepSources({ id, pick: index, who: choicePerson(scene, index) });
+    assert.equal(source.url, url, `${id}:${pick} passage source`);
+  }
 }
 assert.equal(continuationKeys.size, 0, [...continuationKeys].join(', '));
 

@@ -175,7 +175,8 @@ class TrialTests(unittest.TestCase):
         expect(self.part("feedback-text")).to_contain_text("学长给你们指出了回宿舍的路")
         self.open_tools()
         self.part("ending").locator("summary").click()
-        expect(self.part("ending").get_by_text("第二天离开", exact=False)).to_be_visible()
+        expect(self.part("ending").get_by_text("学长给你们指出了回宿舍的路", exact=False)).to_be_visible()
+        expect(self.part("ending")).not_to_contain_text("第二天离开")
         for text in self.part("feedback-text").all_text_contents():
             self.assertNotIn("青岛", text)
             self.assertNotIn("{{", text)
@@ -2599,7 +2600,38 @@ class TrialTests(unittest.TestCase):
         self.open_entry("伴侣与家庭", "careWork")
         self.choose(0)
         self.open_tools()
-        expect(self.part("ending")).to_contain_text("孩子外婆膝盖不好")
+        expect(self.part("ending")).to_contain_text("2015 年你辞职在家带娃")
+
+    def test_blind_student_chapters_show_their_own_time_and_first_source(self):
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("大学与深造", "accessibleGradExam")
+        self.choose(0)
+        for scene, source in (
+            ("找不到盲文论文", "https://www.tsinghua.edu.cn/info/1182/112576.htm"),
+            ("做了助盲培训后", "https://www.tsinghua.edu.cn/info/1182/127401.htm"),
+            ("博士开学", "https://kandian.sina.cn/article_2810373291_a782e4ab01902xvvm.html?from=edu"),
+        ):
+            self.advance()
+            expect(self.part("question")).to_contain_text(scene)
+            self.choose(0)
+            self.action("step-evidence").click()
+            expect(self.part("step-links").get_by_role("link").first).to_have_attribute("href", source)
+            self.close_stage_menu()
+        self.action("entries").click()
+        self.open_entry("大学与深造", "acceptDoctoralRoommate")
+        self.choose(0)
+        self.action("step-evidence").click()
+        expect(self.part("step-links").get_by_role("link").first).to_have_attribute(
+            "href", "https://www.whut.edu.cn/xxdt/202605/t20260522_1400198.shtm")
+        expect(self.part("ending")).not_to_contain_text("高数考了九十七分")
+        self.advance()
+        expect(self.part("context")).to_contain_text("考博候考时")
+        expect(self.part("context")).to_contain_text("2023 年 4 月")
+        self.choose(0)
+        self.action("step-evidence").click()
+        expect(self.part("step-links").get_by_role("link").first).to_have_attribute(
+            "href", "https://www.thepaper.cn/newsDetail_forward_29074543?commTag=true")
 
     def test_mobile_game_history_distinguishes_the_two_delistings(self):
         self.page.set_viewport_size({"width": 390, "height": 844})

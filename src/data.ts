@@ -177,6 +177,7 @@ export const scenesInDataFile: Record<string, Scene> = {
       0: '看附链华西都市报采访中何颖说与老师商量两门课分节去、再补内容，以及大三各科成绩的段落',
       1: '看曹子凉 2021 春课程原评开头，光学与原子物理撞课及用个性化选课进入朱老师班',
     },
+    passageSources: { 0: 'https://news.sina.com.cn/s/2018-06-24/doc-iheirxye9082888.shtml' },
     choices: [
       ['先和老师说好，两门课各去一节，落下的回去补', 'planAfterSchoolRetakes', '你在一些撞课时这样安排，大三各门课最后都在八十五分以上。这一年，你也开始考虑毕业后的去向。'],
       ['用个性化选课，选进朱老师的重修班', 'takeOpticsRetakeExams', '你走了当年的个性化选课流程，排进了能去上课的班。接下来还要准备两次考试。', 'opticsRetake']
@@ -191,6 +192,7 @@ export const scenesInDataFile: Record<string, Scene> = {
       0: '看附链华西都市报采访中何颖谈搬到校外备考，以及中国青年网采访里最初的报考目标',
       1: '看易宽自述开头，按专业和实习投硬件岗、拿到海尔与欣旺达的录用及在现场投产品岗',
     },
+    passageSources: { 0: 'https://news.sina.com.cn/s/2018-06-24/doc-iheirxye9082888.shtml' },
     choices: [
       ['决定考研，搬到学校附近复习', 'raiseGraduateExamTarget', '你搬进学校附近的出租屋，开始准备研究生考试。起初考虑的学校包括电子科技大学。'],
       ['参加秋招，先按专业和实习经历投硬件岗', 'considerProductRoleAtHiringFair', '你拿到海尔和欣旺达的录用。招聘现场还有一家在招产品经理，你想弄清这个岗位做什么。', 'campusHiringAfterRetakes']
@@ -659,6 +661,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     title: '护工到了家里，有些照护细节还不会怎么办？',
     text: '家里已经合买护工服务，保险公司的人每月还会上门回访。你平时也会遇到自己拿不准的护理细节。',
     passages: { 0: '看成都全搜索采访中陈江华谈每月回访和在家获得护理指导的段落' },
+    passageSources: { 0: 'https://www.sohu.com/a/242039695_120237' },
     choices: [
       ['跟上门回访人员学护理方法', null, '陈江华说，家里雇到护工后，回访人员还会给她一些护理指导。']
     ]
@@ -678,6 +681,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     title: '家人住进机构后，怎样继续见面？',
     text: '机构接手了日常照料。家里人还想常来看看，机构离家或单位远不远，影响探望能怎么安排。',
     passages: { 0: '看 2023 年 10 月 25 日《重庆日报》原版「就近探望 家属不再苦苦支撑」开头的游戏现场', 1: '看朱玲自述《转向社区养老院》中三处实地考察、预订、手续和搬迁' },
+    passageSources: { 0: 'https://epaper.cqrb.cn/cqrb/2023-10/25/011/cqrb20231025011.pdf' },
     choices: [
       ['去专区探望，陪母亲做游戏', 'keepNearbyCareVisits', '重庆日报记者到访时，看到儿子来探望，并和母亲一起做活动。'],
       ['重新考察，给父母换到更方便探望的社区养老院', 'visitAfterCloserCareMove', '你和弟弟看了三个社区院点，预订了亚运村那家的两个床位。家里办完手续，弟弟开车把父母接回北京。', 'closerCareHome']
@@ -1398,6 +1402,7 @@ export const scenesInDataFile: Record<string, Scene> = {
       0: '看九派新闻翠翠口述开头，从早晨分段接地铁到丈夫先下班后在翠翠公司碰头',
       2: '看论坛同帖全文里 MMACH 5 于 2014 年 1 月 8 日的回复，换工作后的距离、夫妻用车与周二周四的换乘安排',
     },
+    passageSources: { 2: 'https://www.bikeforums.net/commuting/929093-asking-too-much-just-matter-conditioning-printthread.html' },
     choices: [
       ['继续现在的工作，接驳地铁再碰头', null, '早上开到一方公司，另一方再接地铁。晚上先下班的人折回公司碰头，你们才一起开回惠州。'],
       ['换成能准时下班、离家路上更顺的岗位', null, '五点下班后，你能在公司楼下等车。回家用的时间少了，新工作的工资也少了一半。', 'ft'],
