@@ -2684,6 +2684,11 @@ dialog.stage-drawer[open]::backdrop {
   fill: var(--canvas-particle-branch);
 }
 
+.flow-map-edge--other-person {
+  --canvas-edge-branch: var(--canvas-muted);
+  --canvas-particle-branch: var(--canvas-muted);
+}
+
 .flow-map-edge--saved .flow-map-edge-bed,
 .flow-map-edge--saved .flow-map-edge-line {
   stroke: var(--canvas-edge-saved);

@@ -271,7 +271,9 @@ const question = computed(() => home.value ? '走进别人的生活'
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
 const canvasTitle = computed(() => state.closed && !atEnd.value
   ? scene.value?.play?.title ?? scene.value?.title ?? question.value : question.value);
-const currentProgressTitle = computed(() => routeEndpointTitle(route.value) || pack.value?.title);
+const currentProgressTitle = computed(() => selectedPerspective.value
+  ? `${selectedPerspective.value.name} · ${selectedPerspective.value.setting}`
+  : routeEndpointTitle(route.value) || pack.value?.title);
 const resumeLabel = computed(() => {
   const saved = lastSavedRoute.value?.progress;
   if (!saved) return '';
@@ -417,6 +419,13 @@ const currentPacks = computed(() => start.value ? packIdsForExperience(state.pac
 const nextInJourney = computed(() => {
   if (!atEnd.value || !last.value) return null;
   return nextExperience(last.value, currentPacks.value, playedScenes.value);
+});
+const endingPerspectiveFork = computed(() => {
+  if (!atEnd.value || state.closed || nextInJourney.value) return undefined;
+  const startIndex = completedSteps.value.length - packCompletedSteps.value.length;
+  const index = ribbonSteps.value.findLastIndex((step, i) =>
+    i >= startIndex && step.who === last.value?.who && Boolean(scenes[step.id].perspectives?.[step.who]));
+  return index >= 0 ? index : undefined;
 });
 const continuation = computed(() => state.closed ? null : nextInJourney.value);
 const nextPreview = computed(() => {
@@ -883,7 +892,7 @@ function parkComparisonRoute() {
   });
 }
 
-function rewindToChoice(index: number, onAlternate: boolean, savedId?: number) {
+function rewindToChoice(index: number, onAlternate: boolean, savedId?: number, openingPerson?: string) {
   const progress = savedId === undefined ? state : state.savedRoutes.find(({ id }) => id === savedId)?.progress;
   if (!progress) return;
   const alternate = onAlternate ? progress.alternateRoute : null;
@@ -907,11 +916,21 @@ function rewindToChoice(index: number, onAlternate: boolean, savedId?: number) {
   const prefix = sourcePath.slice(0, step.position);
   if (locate(prefix).id !== step.id) return;
 
-  openEarlierScene(prefix, experience.pack, progress.completed.slice(0, segment));
+  openEarlierScene(prefix, experience.pack, progress.completed.slice(0, segment), openingPerson);
 }
 
-function openEarlierScene(path: RoutePath, packId: string | null, completed: Experience[]) {
-  const next = { path, pack: packId, completed, closed: false, alternateRoute: null };
+function chooseCanvasBranch(step: Step, index: number, pick: number) {
+  const scene = scenes[step.id];
+  const person = choicePerson(scene, pick);
+  if (scene.perspectives?.[person]) {
+    rewindToChoice(index, false, undefined, person);
+  } else {
+    switchChoice(step, index - completedSteps.value.length, pick);
+  }
+}
+
+function openEarlierScene(path: RoutePath, packId: string | null, completed: Experience[], openingPerson?: string) {
+  const next = { path, pack: packId, completed, closed: false, alternateRoute: null, openingPerson };
   const key = progressKey(next);
   if (key === progressKey(state)) {
     closeCanvasMap();
@@ -930,7 +949,7 @@ function openEarlierScene(path: RoutePath, packId: string | null, completed: Exp
   Object.assign(state, next, { activeRouteId: nextRouteId() });
   canvasMapOpen.value = false;
   clearFlowMotion();
-  updateRoute();
+  updateRoute(openingPerson);
 }
 
 function enterRecordedVisit(index: number) {
@@ -1296,6 +1315,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                 </div>
               </div>
+              <button v-if="endingPerspectiveFork !== undefined" class="btn story-related-link" type="button"
+                data-action="compare-perspectives" @click="openCanvasAt(endingPerspectiveFork)">
+                对照两个人的走法<ArrowRight :size="15" aria-hidden="true" />
+              </button>
               <button v-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
                 @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
                 <span>{{ relatedChapter.title }}</span>
@@ -1354,7 +1377,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           :current-title="canvasTitle"
           :current-perspective="displayedPerspective"
           :current-choices="canvasChoices"
-          :current-picks="route.picks"
+          :current-picks="selectedPerspective?.actions ?? route.picks"
           :continuations="canvasNext"
           :visits="state.visits"
           :replay-visits="replayVisits"
@@ -1369,7 +1392,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           @close="closeCanvasMap"
           @choose="chooseFromCanvas"
           @advance="canvasNext[$event]?.advance()"
-          @branch="switchChoice"
+          @branch="chooseCanvasBranch"
           @switch-route="switchRoute"
           @rewind="rewindToChoice"
           @enter-visit="enterRecordedVisit"

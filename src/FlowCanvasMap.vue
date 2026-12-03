@@ -77,6 +77,7 @@ interface CanvasNode {
 interface ReviewTarget {
   id: string;
   picks: number[];
+  perspective?: ScenePerspective;
   previous?: Step;
   startsSegment: boolean;
   step?: Step;
@@ -92,6 +93,7 @@ interface CanvasEdge {
   visitIndex?: number;
   retained?: true;
   related?: true;
+  otherPerson?: boolean;
 }
 
 interface RetainedVisit {
@@ -164,8 +166,8 @@ function reviewForStep(step: Step, previous: Step | undefined, rewindIndex?: num
   return { id: step.id, picks: step.picks, step, previous, rewindIndex, startsSegment: step.position === 1 };
 }
 
-function reviewParagraphs({ id, step, previous, startsSegment }: ReviewTarget) {
-  const profile = step && scenes[id].perspectives?.[step.who];
+function reviewParagraphs({ id, step, previous, startsSegment, perspective }: ReviewTarget) {
+  const profile = perspective ?? (step && scenes[id].perspectives?.[step.who]);
   return (profile?.opening ?? narrativeForScene(id, previous, startsSegment)).trim().split(/\n+/);
 }
 
@@ -177,8 +179,10 @@ function nodeArtwork(node: CanvasNode) {
 const review = computed(() => {
   const target = reviewing.value?.review;
   if (!target) return null;
-  const { id, picks, step } = target;
+  const { id, step } = target;
   const scene = scenes[id];
+  const picks = step && scene.perspectives?.[step.who]
+    ? target.picks.filter(pick => choicePerson(scene, pick) === step.who) : target.picks;
   return {
     title: (picks.length === 1 ? scene.guidedTitle : undefined) ?? scene.play?.title ?? scene.title,
     paragraphs: reviewParagraphs(target),
@@ -207,7 +211,7 @@ const routeGraph = computed(() => {
   const edges: CanvasEdge[] = [];
   const completedCount = props.completedSteps.length;
   const allWalked = [...props.completedSteps, ...props.currentSteps];
-  const spineSlots: { x: number; y: number; step?: Step; currentIndex?: number }[] = [];
+  const spineSlots: { x: number; y: number; step?: Step }[] = [];
 
   let minRow = 0;
   let maxRow = 0;
@@ -232,7 +236,6 @@ const routeGraph = computed(() => {
     const scene = scenes[step.id];
     const stage = entryById.get(step.id)?.stage;
     const atmo = sceneAtmosphere(step.id, stage);
-    const currentIndex = idx >= completedCount ? idx - completedCount : undefined;
 
     nodes.push({
       key: `walked-${idx}-${step.id}`,
@@ -249,7 +252,7 @@ const routeGraph = computed(() => {
       atmoStyle: atmo.style,
       atmoPaths: atmo.paths,
     });
-    spineSlots.push({ x, y, step, currentIndex });
+    spineSlots.push({ x, y, step });
 
     if (idx > 0) {
       const prev = spineSlots[idx - 1];
@@ -262,20 +265,22 @@ const routeGraph = computed(() => {
       });
     }
 
-    if (currentIndex !== undefined && step.picks.length > 1) {
+    if ((idx >= completedCount || scene.perspectives) && step.picks.length > 1) {
       const altPicks = step.picks.filter(p => p !== step.pick);
       altPicks.forEach((altPick, altIdx) => {
+        const person = choicePerson(scene, altPick);
+        const profile = scene.perspectives?.[person];
+        if (idx < completedCount && !profile) return;
         const branchCol = col + 1;
         const row = reserveSlot(branchCol, altIdx + 1);
         const bx = PAD_X + branchCol * (NODE_W + COL_GAP);
         const by = row * (NODE_H + ROW_GAP);
         const altLabel = actionLabel(step.id, altPick);
-        const profile = scene.perspectives?.[choicePerson(scene, altPick)];
         const nextSceneId = scene.choices[altPick]?.[1] ?? step.id;
         const branchAtmo = sceneAtmosphere(nextSceneId, stage);
 
         nodes.push({
-          key: `branch-${currentIndex}-${altPick}`,
+          key: `branch-${idx}-${altPick}`,
           kind: 'branch',
           x: bx,
           y: by,
@@ -287,13 +292,14 @@ const routeGraph = computed(() => {
           hasArtwork: Boolean(profile || (nextSceneId !== step.id && getSceneArtwork(nextSceneId))),
           atmoStyle: branchAtmo.style,
           atmoPaths: branchAtmo.paths,
-          branchTarget: { step, index: currentIndex, pick: altPick },
+          branchTarget: { step, index: idx, pick: altPick },
         });
         edges.push({
-          key: `branch-edge-${currentIndex}-${altPick}`,
-          target: `branch-${currentIndex}-${altPick}`,
+          key: `branch-edge-${idx}-${altPick}`,
+          target: `branch-${idx}-${altPick}`,
           d: makeEdgePath(x + NODE_W, y + NODE_H / 2, bx, by + NODE_H / 2),
           kind: 'branch',
+          otherPerson: Boolean(profile && person !== step.who),
         });
       });
     }
@@ -311,6 +317,7 @@ const routeGraph = computed(() => {
     ? reviewForStep(last, allWalked.at(-2), allWalked.length - 1)
     : activeScene ? {
       id: activeSceneId, picks: props.currentPicks, previous: last, startsSegment: !props.currentSteps.length,
+      perspective: props.currentPerspective,
     } : undefined;
 
   nodes.push({
@@ -464,7 +471,10 @@ const routeGraph = computed(() => {
       const occupied = nodes.filter(node => node.x >= startX && node.x <= endX);
       let rowY = NODE_H + ROW_GAP;
       while (occupied.some(node => Math.abs(node.y - rowY) < NODE_H + ROW_GAP)) rowY += NODE_H + ROW_GAP;
-      const endpointTitle = routeEndpointTitle(savedRoute);
+      const endpointPerson = saved.openingPerson ?? (savedRoute.id ? undefined : ending?.who);
+      const endpointProfile = endpointPerson ? scenes[endpoint].perspectives?.[endpointPerson] : undefined;
+      const endpointTitle = saved.openingPerson && endpointProfile
+        ? `${endpointProfile.name} · ${endpointProfile.setting}` : routeEndpointTitle(savedRoute);
       const tail: (Step | undefined)[] = [...savedSteps.slice(shared), undefined];
       tail.forEach((step, index) => {
         const id = step?.id ?? endpoint;
@@ -483,6 +493,7 @@ const routeGraph = computed(() => {
           kind: step ? 'saved' : 'resume',
           savedId,
           x, y: rowY, sceneId: id,
+          artworkId: step ? undefined : endpointProfile?.artwork,
           title: step ? target.play?.title ?? target.title : endpointTitle ?? target.title,
           subtitle: step ? trimText(actionLabel(id, step.pick), 24) : '继续这条路线',
           badge: step ? undefined : '上次到这里',
@@ -806,6 +817,12 @@ const routeGroups = computed(() => {
 });
 const contextNode = computed(() => locatedNode.value
   ?? (showingHistory.value && timelineExpanded.value ? historyGraph.value.last : currentNode.value));
+const otherPerspectives = computed(() => {
+  const node = locatedNode.value;
+  if (node?.kind !== 'visited' || !scenes[node.sceneId].perspectives) return [];
+  return routeGraph.value.nodes.filter(candidate => candidate.kind === 'branch'
+    && candidate.branchTarget?.index === node.routeIndex);
+});
 const expandedHistory = computed(() => foldableSections.value.find(section =>
   section.key === expandedHistoryKey.value && section.graph));
 const nearbyFork = computed(() => {
@@ -1467,6 +1484,7 @@ watch(
                 'flow-map-edge--replay-pending': playbackIndex !== undefined && edge.visitIndex !== undefined && edge.visitIndex > playbackIndex,
                 'flow-map-edge--retained': edge.retained,
                 'flow-map-edge--related': edge.related,
+                'flow-map-edge--other-person': edge.otherPerson,
                 'flow-map-edge--replay-arrival': playbackIndex !== undefined && edge.visitIndex === playbackIndex,
                 'flow-map-edge--accented': edge.target === accentedNodeKey,
               },
@@ -1544,7 +1562,19 @@ watch(
           <FlowReplayStory :key="playbackIndex" v-bind="playbackStory" :phase="playbackPhase"
             :running="playingReplay" :duration="replayReadingTime()" />
         </div>
-        <nav v-if="playbackIndex === undefined && expandedHistory && expandedPreviewNodes.length"
+        <nav v-if="playbackIndex === undefined && otherPerspectives.length && locatedNode"
+          class="flow-map-nearby" aria-label="对照人物走法">
+          <button type="button" class="flow-map-scene-link flow-map-scene-link--active" @click="openReview(locatedNode)">
+            <span>回看{{ locatedNode.badge }}的走法</span>
+            <strong>{{ locatedNode.subtitle }}</strong>
+          </button>
+          <button v-for="person in otherPerspectives" :key="person.key" type="button"
+            class="flow-map-scene-link" @click="handleNodeClick(person)">
+            <span>去看{{ person.badge }}</span>
+            <strong>{{ person.title }}</strong>
+          </button>
+        </nav>
+        <nav v-else-if="playbackIndex === undefined && expandedHistory && expandedPreviewNodes.length"
           class="flow-map-expanded-preview" aria-label="刚展开的情境">
           <button v-for="node in expandedPreviewNodes" :key="node.key" type="button" class="flow-map-scene-link"
             :title="`在画布定位 · ${node.title}`" @click="locateScene(node)">

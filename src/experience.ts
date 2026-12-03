@@ -21,7 +21,7 @@ export function experiencePack(paths: RoutePath[]) {
     const scene = scenes[step.id];
     const follows = Boolean(index || (previous && afterEndScene(previous.id, previous.pick) === step.id));
     const followup = follows && previous?.who === step.who ? followupContexts[step.id] : undefined;
-    const context = followup ?? (scene.who === step.who ? scene.text : '');
+    const context = scene.perspectives?.[step.who]?.opening ?? followup ?? (scene.who === step.who ? scene.text : '');
     previous = step;
     return {
       ...step,
