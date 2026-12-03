@@ -1455,6 +1455,24 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         expect(self.part("context")).to_contain_text("上海松江的早高峰")
 
+    def test_followups_open_matching_situations_without_carrying_the_previous_result(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.context.set_offline(True)
+        for stage, opening, next_title, first_line in (
+            ("大学与深造", "filmScreenReaderWithRoommate", "博士开学，父亲要一起来陪读吗", "清华博士开学了"),
+            ("伴侣与家庭", "leaveAfterWedding", "工资到了，还款之前先留多少生活费", "工资到账，先得留下一千八交房租"),
+            ("伴侣与家庭", "settleNurseryRefundThroughMediation", "想退课，分期怎么办", "学费办的是分期"),
+        ):
+            with self.subTest(opening=opening):
+                self.page.goto(PAGE)
+                self.open_entry(stage, opening)
+                self.choose(0)
+                next_story = self.part("next-stories").get_by_role("button").first
+                expect(next_story).to_contain_text(next_title)
+                next_story.click()
+                expect(self.part("context")).to_contain_text(first_line)
+                expect(self.part("previous-outcome")).to_have_count(0)
+
     def test_related_scenario_is_available_even_after_it_has_been_played(self):
         self.page.goto(PAGE)
         self.open_entry("童年与小学", "uniform")
@@ -2215,6 +2233,7 @@ class TrialTests(unittest.TestCase):
         self.close_stage_menu()
         alternatives = self.part("ending-alternatives")
         expect(alternatives.get_by_role("heading")).to_have_text("遇到还没断奶的小猫，自己留下还是找领养？")
+        expect(self.part("next-independent")).to_contain_text("小猫难产")
         alternatives.get_by_role("button", name="接下小猫").click()
         expect(self.part("question")).to_contain_text("难产")
         self.open_drawer_section("comparison")

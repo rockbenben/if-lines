@@ -254,6 +254,19 @@ assert.equal(nextIndependentOpening(hikeEnding, hikeScenes,
 const refundEnding = locate([{ jump: 'courseRefund' }, { pick: 0 }]).steps.at(-1);
 assert.equal(nextIndependentOpening(refundEnding, new Set(['courseRefund']), new Set())?.id,
   'respondToDaycareRefundTerms');
+const fosterEnding = locate([{ jump: 'takeKitten' }, { pick: 1 }]).steps.at(-1);
+assert.equal(nextIndependentOpening(fosterEnding, new Set(['takeKitten']), new Set())?.id, 'catSurgery');
+for (const [scene, pick, next] of [
+  ['filmScreenReaderWithRoommate', 0, 'navigateCampusAfterDoctoralAdmission'],
+  ['navigateCampusAfterDoctoralAdmission', 0, 'acceptDoctoralRoommate'],
+  ['describeSignedDaycareTerms', 0, 'courseRefund'],
+  ['leaveAfterWedding', 0, 'dividePayForDebt'],
+  ['boardLineTwoAtXujing', 0, 'weather'],
+]) {
+  const ending = locate([{ jump: scene }, { pick }]).steps.at(-1);
+  const packs = packIdsForExperience(null, scene);
+  assert.equal(suggestedExperiences(ending, packs, new Set([scene]), new Set())[0]?.id, next, scene);
+}
 const finances = [{ jump: 'acceptPartnerSalary' }];
 assert.deepEqual(locate(finances).picks, [0, 1]);
 assert.equal(locate([...finances, { pick: 0 }]).id, 'splitHouseholdCosts');

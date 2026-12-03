@@ -162,6 +162,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'ruoqiHalfDayCare',
     title: '自己带了三个月，白天接下来怎么安排？',
     text: '你已经辞职亲自带孩子，家里也换成了钟点工。后来孩子有半托班可以上。',
+    chapterOpening: '辞职在家照顾孩子已经三个月，家里换成了钟点工帮忙。现在有了半托班，可以考虑把白天的一部分交给托班。',
     passages: { 0: '看三联读者微辰记录最后一段，三个月后送半托及开始规划创业' },
     choices: [
       ['把孩子送去上半托班', null, '孩子开始上半托。你也腾出一部分时间，开始考虑做点自己的事。']

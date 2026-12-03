@@ -87,7 +87,7 @@ const relatedAfter: Partial<Record<string, Partial<Record<number, string>>>> = {
   tryDailyFromZhangjiakou: { 0: 'visits' },
 };
 
-const authoredOpenings = {
+const authoredOpenings: Partial<Record<string, [label: string, detail: string]>> = {
   prepareForGraduateExamOnOneTry: ['毕业前，准备考研', '家里供不起再考一年，一名大三学生决定准备这一次考试。'],
   graduateWork: ['毕业后，找第一份工作', '第一份简历就要寄出去了。你会带上所学专业，还是上课之外做出的作品？'],
   changeAdvisor: ['读研后，遇到换导师的难题', '你想换组，新导师还没着落。你准备找学院沟通，还是再和原导师谈谈？'],
@@ -99,29 +99,49 @@ const authoredOpenings = {
   campusFirstMeal: ['报到第二天，和新同学一起吃饭？', '哥哥走了。昨晚一起打扑克的同学，也都是一个人来上学的。'],
   collegeTime: ['开学后，没课的时间怎么过？', '学校在招社团新人，宿舍里也能打游戏。晚上和周末都由你自己安排。'],
   uniform: ['天冷了，去哪里换一套合身的校服？', '原来的冬季校服穿小了。学校有循环驿站，同校家长也在群里转手。'],
-} satisfies Record<string, [label: string, detail: string]>;
+};
 
-type AuthoredOpening = keyof typeof authoredOpenings;
-const afterArrival: AuthoredOpening[] = ['campusParcelOfficeClosed', 'campusFirstMeal', 'collegeTime'];
-const afterAdmission: AuthoredOpening[] = ['changeAdvisor', 'sendGraduateAwardHome', 'graduateWork'];
-const afterFirstOffer: AuthoredOpening[] = ['learnNewJobFromRecords', 'gradExam'];
-const nextOpenings: Partial<Record<string, AuthoredOpening[]>> = {
+const afterArrival = ['campusParcelOfficeClosed', 'campusFirstMeal', 'collegeTime'];
+const afterAdmission = ['changeAdvisor', 'sendGraduateAwardHome', 'graduateWork'];
+const afterFirstOffer = ['learnNewJobFromRecords', 'gradExam'];
+const afterRouteDisruption = ['weather', 'rail'];
+const nextOpenings: Partial<Record<string, string[]>> = {
   'campusCheckInWithVolunteers:0': afterArrival,
   'undercut:0': ['uniform'],
   'chooseLiberalArtsCollege:0': ['prepareForGraduateExamOnOneTry', 'graduateWork'],
   'attendInstituteInterviews:0': afterAdmission,
   'extendStudy:0': afterAdmission,
   'reapplyAfterWorking:0': afterAdmission,
-  'navigateCampusAfterDoctoralAdmission:0': ['changeAdvisor', 'coverPhd'],
-  'filmScreenReaderWithRoommate:0': ['changeAdvisor', 'coverPhd'],
+  'navigateCampusAfterDoctoralAdmission:0': ['acceptDoctoralRoommate'],
+  'filmScreenReaderWithRoommate:0': ['navigateCampusAfterDoctoralAdmission'],
+  'seekMoreInterpretingSupport:0': ['readHandout', 'accessibleGradExam'],
+  'setDeliveryShiftLimit:0': ['canteenJob', 'applyLoan'],
   'graduateWork:0': afterFirstOffer,
-  'planMakeupStudyAfterSigning:0': afterFirstOffer,
+  'planMakeupStudyAfterSigning:0': ['tryModel', 'gradExam'],
   'planMakeupStudyAfterSigning:1': afterFirstOffer,
   'signProductRoleAfterInterview:0': afterFirstOffer,
   'weighOffersAfterRetakeExam:0': afterFirstOffer,
+  'firstLayoff:1': ['learnNewJobFromRecords', 'startWorkAfterOffer'],
+  'interviewWeekForShanghai:0': ['startWorkAfterOffer', 'learnNewJobFromRecords'],
+  'takeRenewedAuditOffer:0': ['startWorkAfterOffer', 'learnNewJobFromRecords'],
+  'askPeersAfterMentorLeaves:0': ['startWorkAfterOffer'],
+  'hometownIncome:1': ['writeAfterYogaTrial'],
+  'takeMediaRoleInHuizhou:0': ['writeAfterYogaTrial'],
+  'writePromotionForLocalRestaurant:0': ['writeAfterYogaTrial', 'hometownIncome'],
+  'hireAfterRestartingBusiness:0': ['startBrand'],
+  'leaveAfterWedding:0': ['dividePayForDebt', 'salesAfterDebt'],
+  'describeSignedDaycareTerms:0': ['courseRefund'],
+  'settleNurseryRefundThroughMediation:0': ['courseRefund'],
+  'askTeacherAfterNurseryPickup:0': ['takeChildHomeForNurseryNap'],
+  'takeChildHomeForNurseryNap:0': ['sendChildToHalfDayCare'],
+  'acceptAgencyJobAfterChildcare:0': ['hireAfterReturn'],
+  'returnSharedCare:0': ['splitDaycareDropoffAndPickup'],
+  'shareHomeAfterHospital:0': ['rentForThree'],
+  'boardLineTwoAtXujing:0': afterRouteDisruption,
+  'driveAfterDongjingWait:0': afterRouteDisruption,
 };
 
-const openingsAfterComparison: Partial<Record<string, AuthoredOpening[]>> = {
+const openingsAfterComparison: Partial<Record<string, string[]>> = {
   sendGraduateAwardHome: ['changeAdvisor', 'coverPhd', 'graduateWork'],
 };
 
@@ -140,6 +160,7 @@ const themesByStandaloneScene: Partial<Record<string, string[]>> = {
 const independentOpeningsByPack: Partial<Record<string, string[]>> = {
   outing: ['rerouteAfterSijingClosure', 'weather', 'rail'],
   courseRefund: ['respondToDaycareRefundTerms'],
+  pet: ['catSurgery'],
 };
 
 function nearbyExperiencePacks(endingId: string, currentPacks: string[]) {
@@ -205,7 +226,9 @@ export function suggestedExperiences(
   };
   const afterComparison = openingsAfterComparison[ending.id];
   const authored = (afterComparison ?? nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canOpen).map(id => {
-    const [label, detail] = authoredOpenings[id];
+    const scene = scenes[id];
+    const [label, detail] = authoredOpenings[id] ?? [scene.play?.title ?? scene.title,
+      (scene.chapterOpening ?? scene.text).split('\n')[0]];
     return { id, label, detail, packId: packsForScene(id)[0] ?? null };
   });
   const unopened = authored.filter(({ id }) => !visitedScenes.has(id));
