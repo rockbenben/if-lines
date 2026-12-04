@@ -18,6 +18,6 @@
   const script = document.createElement('script');
   const offline = location.protocol === 'file:';
   if (!offline) script.type = 'module';
-  script.src = offline ? './assets/offline-2cUkUUf2VjEthMV4.js' : './assets/index-BiJravjAQiUl0V7n.js';
+  script.src = offline ? './assets/offline-CEGe_7EU0AW9sIcl.js' : './assets/index-BewmNJln1947jS2x.js';
   document.head.append(script);
 })();
