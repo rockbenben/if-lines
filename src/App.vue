@@ -9,6 +9,7 @@ import {
   GitBranch,
   GitCompareArrows,
   History,
+  Keyboard,
   Library,
   MapPin,
   Moon,
@@ -1315,7 +1316,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           @return-to-progress="switchSavedProgress"
         />
         <button v-if="!canvasMapOpen" class="flow-ribbon-toggle flow-ribbon-more" type="button" data-action="stage-menu"
-          aria-label="更多操作" title="更多操作（Esc）" aria-keyshortcuts="Escape" :aria-expanded="stageDrawerOpen"
+          aria-label="更多操作" title="更多操作" aria-keyshortcuts="Escape" :aria-expanded="stageDrawerOpen"
           :aria-controls="stageDrawerOpen ? 'stage-drawer' : undefined"
           @click="stageDrawerOpen = !stageDrawerOpen">
           <Ellipsis :size="16" aria-hidden="true" />
@@ -1691,6 +1692,27 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             <div class="tool-content">
               <SourceList data-part="links" :steps="route.steps" />
             </div>
+          </details>
+          <details class="tool-section" data-part="key-guide">
+            <summary>
+              <span class="tool-summary-title">
+                <Keyboard class="tool-summary-icon" :size="15" aria-hidden="true" />
+                <span>按键说明</span>
+              </span>
+              <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
+            </summary>
+            <dl class="tool-content story-keys">
+              <dt>方向键</dt>
+              <dd>切换人物或行动选项</dd>
+              <dt><kbd>1</kbd>–<kbd>9</kbd></dt>
+              <dd>直接选择对应编号的选项</dd>
+              <dt><kbd>Enter</kbd> 或 <kbd>空格</kbd></dt>
+              <dd>确认选项。只有一个行动或有同一经历的下一幕时，可直接继续。</dd>
+              <dt><kbd>Backspace</kbd></dt>
+              <dd>退回上一幕</dd>
+              <dt><kbd>Esc</kbd></dt>
+              <dd>开关菜单</dd>
+            </dl>
           </details>
         </section>
 

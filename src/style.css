@@ -3881,6 +3881,27 @@ dialog.flow-review[open]::backdrop {
   padding-bottom: .85rem;
 }
 
+.story-keys {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .45rem .8rem;
+  margin: 0;
+  font-size: .9rem;
+}
+
+.story-keys dd {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.story-keys kbd {
+  padding: .08em .3em;
+  border: 1px solid var(--border-strong);
+  border-radius: .25rem;
+  background: var(--surface-muted);
+  font-size: .95em;
+}
+
 .ending-item {
   margin: 0 0 .75rem;
   line-height: 1.7;
