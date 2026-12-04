@@ -239,8 +239,7 @@ function submitSearch() {
       </div>
     </section>
 
-    <section id="directory-library" class="directory-library" :class="{ 'is-public-search': publicSearchOpen }"
-      aria-labelledby="directory-library-title">
+    <section id="directory-library" class="directory-library" aria-labelledby="directory-library-title">
       <div class="directory-library-heading">
         <h3 id="directory-library-title" ref="library" tabindex="-1">浏览真实经历</h3>
         <span>封面为情境插图</span>

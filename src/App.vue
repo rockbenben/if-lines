@@ -1591,7 +1591,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           </button>
         </div>
 
-        <section v-if="playing" class="drawer-tools" data-part="tools">
+        <section v-if="playing" data-part="tools">
           <details v-if="evidenceStep && !state.closed" ref="stepEvidenceRef" class="tool-section" data-part="step-evidence"
             :open="stepEvidenceOpen" @toggle="stepEvidenceOpen = ($event.currentTarget as HTMLDetailsElement).open">
             <summary>

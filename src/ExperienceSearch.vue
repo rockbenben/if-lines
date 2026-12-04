@@ -303,7 +303,7 @@ async function submit() {
           <ChevronDown class="drawer-chevron" :size="16" aria-hidden="true" />
         </summary>
         <h4 v-else class="result-heading">{{ sourceHeading }}</h4>
-        <div class="source-list">
+        <div class="search-source-list">
           <SearchSourceCard v-for="source in sources" :key="source.url" :source="source" :query="submittedQuery" />
         </div>
       </component>
@@ -393,11 +393,8 @@ async function submit() {
 
 .credential-card {
   margin-block: .45rem .25rem;
-  padding: .9rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  padding-block: .9rem;
+  border-block-start: 1px solid var(--border);
 }
 
 .credential-head {
@@ -595,17 +592,13 @@ async function submit() {
 }
 
 .experience-list,
-.source-list {
-  display: grid;
-  gap: .65rem;
+.search-source-list {
+  border-block-end: 1px solid var(--border);
 }
 
 .public-experience {
-  padding: .95rem 1.05rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  padding-block: .95rem;
+  border-block-start: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
 
@@ -727,11 +720,6 @@ async function submit() {
 }
 
 @media (max-width: 30rem) {
-  .credential-card,
-  .public-experience {
-    padding: .8rem .85rem;
-  }
-
   .experience-facts {
     grid-template-columns: minmax(0, 1fr);
     gap: .15rem;

@@ -69,17 +69,9 @@ watch([summary, excerpt, expanded], ([element], _, onCleanup) => {
 
 <style scoped>
 .source-card {
-  padding: .85rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  padding-block: .85rem;
+  border-block-start: 1px solid var(--border);
   overflow-wrap: anywhere;
-  transition: border-color 140ms ease;
-}
-
-.source-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
 }
 
 .source-card h5 {
@@ -145,9 +137,4 @@ watch([summary, excerpt, expanded], ([element], _, onCleanup) => {
   text-underline-offset: 3px;
 }
 
-@media (max-width: 30rem) {
-  .source-card {
-    padding: .75rem .85rem;
-  }
-}
 </style>
