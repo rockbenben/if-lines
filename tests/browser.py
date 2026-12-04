@@ -245,11 +245,31 @@ class TrialTests(unittest.TestCase):
         self.page.reload()
         expect(self.part("question")).to_have_text("没课的时候，你想做什么？")
 
+        self.action("entries").click()
+        self.page.reload()
+        masthead_actions = self.page.locator(".masthead-actions")
+        resume = masthead_actions.get_by_role("button", name="继续上次的情境", exact=True)
+        expect(masthead_actions.locator(".btn")).to_have_count(1)
+        expect(resume).to_have_accessible_description("没课的时候，你想做什么？")
+        resume.press("Enter")
+        expect(self.part("question")).to_have_text("没课的时候，你想做什么？")
+
         self.page.get_by_role("button", name="继续 · 出了站，怎么去学校？").click()
         expect(self.part("question")).to_have_text("出了站，怎么去学校？")
         expect(self.part("feedback-text")).to_contain_text("爸爸最终只送你到市区的高铁站")
         self.choose(0)
         expect(self.part("question")).to_have_text("到学校了")
+
+        self.page.evaluate("""key => {
+            const snapshot = JSON.parse(localStorage.getItem(key));
+            Object.assign(snapshot.privateContent, { pack: null, path: [] });
+            localStorage.setItem(key, JSON.stringify(snapshot));
+        }""", STORAGE_KEY)
+        self.page.goto(PAGE)
+        expect(masthead_actions.locator(".btn")).to_have_count(1)
+        expect(resume).to_have_accessible_description("没课的时候，你想做什么？")
+        resume.click()
+        expect(self.part("question")).to_have_text("没课的时候，你想做什么？")
 
     def test_numeric_shortcut_works_after_closing_the_stage_menu(self):
         self.page.goto(PAGE)
@@ -3177,21 +3197,16 @@ class TrialTests(unittest.TestCase):
         original_button = self.page.get_by_role("button", name="继续 · 和新同学坐到一桌", exact=True)
         expect(original_button).to_be_visible()
         self.action("entries").click()
-        expect(original_button).to_be_in_viewport(ratio=0.99)
-        resume_bounds = original_button.bounding_box()
-        return_bounds = self.action("return-to-story").bounding_box()
-        self.assertGreaterEqual(resume_bounds["y"], return_bounds["y"] + return_bounds["height"])
-        self.assertAlmostEqual(resume_bounds["width"], return_bounds["width"], delta=1)
-        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
-        self.page.set_viewport_size({"width": 641, "height": 844})
-        resume_bounds = original_button.bounding_box()
-        return_bounds = self.action("return-to-story").bounding_box()
-        self.assertAlmostEqual(resume_bounds["y"], return_bounds["y"], delta=1)
-        self.assertLessEqual(return_bounds["x"] + return_bounds["width"], resume_bounds["x"])
-        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        resume = self.action("return-to-story")
+        for width in (320, 641):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            expect(self.page.locator(".masthead-actions .btn")).to_have_count(1)
+            expect(resume).to_have_accessible_description("出了站，怎么去学校？")
+            expect(resume).to_be_in_viewport(ratio=0.99)
+            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         self.page.set_viewport_size({"width": 320, "height": 844})
-        self.action("return-to-story").click()
+        resume.click()
         original_button.click()
         expect(title).to_have_text("和新同学坐到一桌")
         expect(self.part("feedback-text")).to_contain_text("你们一起吃了饭")

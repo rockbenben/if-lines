@@ -424,11 +424,6 @@ body:has(#commute-if.is-playing) {
   min-inline-size: 0;
 }
 
-#commute-if .masthead-resume {
-  min-inline-size: 0;
-  border-radius: 999px;
-}
-
 #commute-if .masthead-actions .btn-primary {
   border-radius: 999px;
   padding-inline: 1rem;
@@ -436,6 +431,7 @@ body:has(#commute-if.is-playing) {
 
 #commute-if .masthead-return {
   flex-shrink: 0;
+  max-inline-size: 100%;
 }
 
 .masthead-return-copy {
@@ -453,12 +449,6 @@ body:has(#commute-if.is-playing) {
 
 .masthead-return svg {
   flex-shrink: 0;
-}
-
-#commute-if .masthead-resume span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 #commute-if .masthead-actions .btn-icon {
@@ -962,10 +952,6 @@ body:has(#commute-if.is-directory) {
   #commute-if.is-directory .masthead-return-copy > :first-child {
     white-space: nowrap;
   }
-
-  #commute-if.is-directory .masthead-resume {
-    max-inline-size: 14rem;
-  }
 }
 
 @media (max-width: 40rem) {
@@ -994,19 +980,6 @@ body:has(#commute-if.is-directory) {
     border-radius: var(--radius-sm);
     padding: .4rem .75rem;
     text-align: start;
-  }
-
-  #commute-if.is-directory .masthead-resume {
-    justify-content: start;
-    font-size: .85rem;
-  }
-
-  #commute-if.is-directory .masthead-resume span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-height: 1.2;
-    white-space: normal;
   }
 
   #commute-if.is-directory .masthead-return {
@@ -4105,12 +4078,6 @@ dialog.flow-review[open]::backdrop {
 
   #commute-if .masthead {
     margin-block-end: .95rem;
-  }
-
-  #commute-if:not(.is-directory) .masthead-actions:has(.masthead-resume) {
-    max-inline-size: 60vw;
-    flex-wrap: wrap;
-    justify-content: flex-end;
   }
 
   #commute-if:not(.is-directory) .masthead:has(.masthead-return) {

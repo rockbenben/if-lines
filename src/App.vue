@@ -55,6 +55,7 @@ const route = computed(() => storyRoute(state.path, state.closed));
 const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
 const start = computed(() => state.path[0]?.jump);
 const inStory = computed(() => Boolean(state.path.length));
+const hasCurrentProgress = computed(() => inStory.value || Boolean(state.pack));
 const browsingDirectory = ref(new URLSearchParams(window.location.search).get('view') !== STORY_VIEW);
 const previewPackId = ref<string | null>(null);
 const trackPackId = computed(() => previewPackId.value ?? (!inStory.value ? state.pack : null));
@@ -274,27 +275,31 @@ const canvasTitle = computed(() => state.closed && !atEnd.value
 const currentProgressTitle = computed(() => selectedPerspective.value
   ? `${selectedPerspective.value.name} · ${selectedPerspective.value.setting}`
   : routeEndpointTitle(route.value) || pack.value?.title);
-const resumeLabel = computed(() => {
+const savedProgressTitle = computed(() => {
   const saved = lastSavedRoute.value?.progress;
   if (!saved) return '';
   const opening = saved.path[0]?.jump;
   const profile = opening && saved.openingPerson && scenes[opening].perspectives?.[saved.openingPerson];
-  if (profile) return `继续 · ${profile.name}`;
+  if (profile) return profile.name;
   const endpoint = locate(saved.path);
   const title = routeEndpointTitle(endpoint);
-  if (title !== routeEndpointTitle(route.value)) return `继续 · ${title}`;
+  if (title !== routeEndpointTitle(route.value)) return title;
   const activeSteps = [...completedSteps.value, ...route.value.steps];
   const savedSteps = [...saved.completed.flatMap(({ path }) => locate(path).steps), ...endpoint.steps];
   const shared = sharedRouteSteps(activeSteps, savedSteps);
   const choice = savedSteps[shared];
-  if (choice && choice.id === activeSteps[shared]?.id) return `继续 · ${actionLabel(choice.id, choice.pick)}`;
+  if (choice && choice.id === activeSteps[shared]?.id) return actionLabel(choice.id, choice.pick);
   const previous = saved.completed.at(-1)?.path;
   const currentPrevious = state.completed.at(-1)?.path;
   if (JSON.stringify(previous) !== JSON.stringify(currentPrevious)) {
-    return previous ? `继续 · ${title}（接在「${routeEndpointTitle(locate(previous))}」之后）`
-      : `继续 · ${title}（独立开始）`;
+    return previous ? `${title}（接在「${routeEndpointTitle(locate(previous))}」之后）`
+      : `${title}（独立开始）`;
   }
-  return `继续 · ${title}`;
+  return title;
+});
+const mastheadProgressTitle = computed(() => {
+  if (!hasCurrentProgress.value) return savedProgressTitle.value;
+  return home.value ? currentProgressTitle.value : undefined;
 });
 
 const comparisonNote = computed(() => route.value.id && route.value.picks.length > 1
@@ -1163,14 +1168,15 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             <Moon v-else :size="17" aria-hidden="true" />
           </button>
         </div>
-        <button v-if="(browsingDirectory || previewPackId) && (inStory || state.pack)"
+        <button v-if="hasCurrentProgress ? (browsingDirectory || previewPackId) : lastSavedRoute"
           class="btn btn-primary masthead-return" type="button" data-action="return-to-story"
-          :aria-description="home ? currentProgressTitle : undefined" :title="home ? currentProgressTitle : undefined"
-          @click="browseDirectory(false)">
-          <template v-if="home">
+          :aria-describedby="mastheadProgressTitle ? 'masthead-progress-title' : undefined"
+          :title="mastheadProgressTitle" @click="hasCurrentProgress ? browseDirectory(false) : switchSavedProgress()">
+          <template v-if="home || !hasCurrentProgress">
             <span class="masthead-return-copy">
               <span>继续上次的情境</span>
-              <span v-if="currentProgressTitle" class="masthead-return-scene" aria-hidden="true">{{ currentProgressTitle }}</span>
+              <span v-if="mastheadProgressTitle" id="masthead-progress-title" class="masthead-return-scene"
+                aria-hidden="true">{{ mastheadProgressTitle }}</span>
             </span>
             <ArrowRight :size="15" aria-hidden="true" />
           </template>
@@ -1179,8 +1185,6 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             <span>返回情境</span>
           </template>
         </button>
-        <button v-if="lastSavedRoute" class="btn masthead-resume" :class="home && !inStory && !state.pack ? 'btn-primary' : 'btn-ghost'"
-          type="button" :title="resumeLabel" @click="switchSavedProgress()"><span>{{ resumeLabel }}</span></button>
       </div>
     </header>
 
@@ -1238,7 +1242,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           :at-end="atEnd"
           :map-open="canvasMapOpen"
           :has-alternate="Boolean(state.alternateRoute)"
-          :resume-label="lastSavedRoute ? resumeLabel : undefined"
+          :resume-label="lastSavedRoute ? `继续 · ${savedProgressTitle}` : undefined"
           @toggle-map="toggleCanvasMap"
           @open-map-at="openCanvasAt"
           @return-to-progress="switchSavedProgress"
