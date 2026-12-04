@@ -11,9 +11,9 @@ defineEmits<{ choose: [step: Step, index: number, pick: number] }>();
 </script>
 
 <template>
-  <section id="story-ending-alternatives" class="story-continuation story-related"
+  <section id="story-ending-alternatives" class="story-ending-alternatives"
     data-part="ending-alternatives" :aria-label="question ?? '如果当时换个选择'">
-    <h3 v-if="question" class="story-continuation-title">{{ question }}</h3>
+    <h3 v-if="question">{{ question }}</h3>
     <div class="options">
       <ChoiceCard v-for="pick in fork.picks" :key="pick" variant="choice" alternative
         :label="actionLabel(fork.step.id, pick)" :detail="choiceDetail(fork.step.id, pick)"

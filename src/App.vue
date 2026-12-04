@@ -1423,10 +1423,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               <button v-if="selectedPerspective" class="btn story-related-link" type="button" @click="selectPerspective(null)">
                 <ArrowLeft :size="15" aria-hidden="true" />重新选人
               </button>
-              <div v-if="nextPreview || relatedChapter || nextStories.length || nextIndependent || earlierFork"
+              <div v-if="nextPreview || relatedChapter || nextStories.length || nextIndependent || endingAlternative"
                 class="story-ending-links">
-                <div class="story-onward">
-                  <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
+                <div v-if="nextPreview || relatedChapter || nextStories.length || nextIndependent" class="story-onward">
+                  <div v-if="nextPreview">
                     <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
                       <img :src="kanshanWave" width="54" height="72" alt="" />
                       <div>
@@ -1434,14 +1434,12 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                         <p>再往前走就是大三了。家里供不起你再备考一年。</p>
                       </div>
                     </div>
-                    <div class="viz-row">
-                      <div data-part="continuation">
-                        <button class="btn story-next" type="button" data-ending-choice
-                          aria-keyshortcuts="Enter Space" @click="continueExperience">
-                          <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
-                          <ArrowRight :size="16" aria-hidden="true" />
-                        </button>
-                      </div>
+                    <div data-part="continuation">
+                      <button class="btn story-next" type="button" data-ending-choice
+                        aria-keyshortcuts="Enter Space" @click="continueExperience">
+                        <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
+                        <ArrowRight :size="16" aria-hidden="true" />
+                      </button>
                     </div>
                   </div>
                   <button v-else-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
@@ -1456,7 +1454,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     <span>{{ nextIndependent.label }}</span>
                     <ArrowRight :size="15" aria-hidden="true" />
                   </button>
-                  <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
+                  <section v-if="nextStories.length" data-part="next-stories"
                     aria-label="接下来可以体验的情境">
                     <div class="options">
                       <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
@@ -1471,10 +1469,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   aria-controls="story-ending-alternatives" @click="endingAlternativesOpen = !endingAlternativesOpen">
                   <Split :size="18" aria-hidden="true" />
                 </button>
+                <EndingAlternatives v-if="endingAlternative" v-show="!earlierFork || endingAlternativesOpen"
+                  :fork="endingAlternative" :question="earlierFork ? endingAlternative.question : undefined"
+                  @choose="tryEndingChoice" />
               </div>
-              <EndingAlternatives v-if="endingAlternative" v-show="!earlierFork || endingAlternativesOpen"
-                :fork="endingAlternative" :question="earlierFork ? endingAlternative.question : undefined"
-                @choose="tryEndingChoice" />
               <button v-if="endingPerspectiveFork !== undefined" class="btn story-related-link" type="button"
                 data-action="compare-perspectives" @click="openCanvasAt(endingPerspectiveFork)">
                 对照两个人的走法<ArrowRight :size="15" aria-hidden="true" />

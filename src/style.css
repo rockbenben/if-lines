@@ -1982,19 +1982,6 @@ details[open] > summary .drawer-chevron {
   color: #ffffff;
 }
 
-.story-continuation {
-  margin-top: .85rem;
-  padding: .85rem 1rem;
-  background: rgba(12, 22, 22, 0.56);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(154, 224, 214, 0.2);
-  border-radius: .85rem;
-}
-
-.story-guided-continuation {
-  margin-block-start: clamp(1rem, 3vh, 1.6rem);
-}
-
 .story-companion {
   display: flex;
   align-items: center;
@@ -2028,19 +2015,6 @@ details[open] > summary .drawer-chevron {
   font-weight: 650;
 }
 
-.story-continuation-title {
-  font-weight: 650;
-  margin-bottom: .35rem;
-}
-
-.story-related {
-  margin-block-start: .95rem;
-}
-
-.story-related h3 {
-  margin: 0 0 .45rem;
-}
-
 .scene-stage .story-related-link {
   margin-block-start: .65rem;
   padding: .5rem 0;
@@ -2064,22 +2038,85 @@ details[open] > summary .drawer-chevron {
 }
 
 .story-ending-links {
-  display: flex;
-  align-items: end;
-  gap: .65rem;
+  --ending-divider: rgba(174, 218, 210, 0.22);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-block-start: 1rem;
+  border: 1px solid var(--ending-divider);
+  border-radius: .85rem;
+  overflow: clip;
+  background: rgba(12, 22, 22, 0.82);
+  backdrop-filter: blur(16px);
 }
 
-.story-ending-links:has(.story-related) {
+.story-ending-alternatives {
+  grid-column: 1 / -1;
+}
+
+.story-ending-links .options {
+  gap: 0;
+  margin: 0;
+}
+
+.story-ending-links .story-companion {
+  margin: .55rem;
+}
+
+.story-ending-alternatives h3 {
+  margin: 0;
+  padding: .8rem 1rem 0;
+  font-size: .88rem;
+  font-weight: 650;
+  color: #c4d7d1;
+}
+
+.story-onward ~ .story-ending-alternatives,
+.story-onward > [data-ending-choice] + section {
+  border-block-start: 1px solid var(--ending-divider);
+}
+
+.scene-stage .story-ending-links [data-ending-choice] {
+  width: 100%;
+  margin: 0;
+  padding: .9rem 1rem;
+  justify-content: space-between;
   align-items: center;
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #f3f7f5;
+  text-align: start;
+  text-decoration: none;
+  transform: none;
 }
 
-.story-onward {
-  flex: 1;
-  min-width: 0;
+.scene-stage .story-ending-links .options > button + button {
+  border-block-start: 1px solid var(--ending-divider);
+}
+
+.scene-stage .story-ending-links [data-ending-choice]::before,
+.scene-stage .story-ending-links [data-ending-choice]::after {
+  content: none;
+}
+
+.scene-stage .story-ending-links [aria-keyshortcuts] {
+  background: rgba(154, 224, 214, 0.06);
+}
+
+.scene-stage .story-ending-links [data-ending-choice]:is(:hover, :focus-visible) {
+  background: rgba(154, 224, 214, 0.14);
+  outline-offset: -3px;
+}
+
+.story-ending-links [data-ending-choice] svg {
+  flex: none;
 }
 
 .scene-stage .story-ending-branch {
-  flex: none;
+  align-self: start;
+  margin: .4rem .5rem;
   border-color: #476861;
   border-radius: 999px;
   background: #122523;
@@ -4433,7 +4470,7 @@ dialog.flow-review[open]::backdrop {
   .story-result,
   .scene-stage .option-card--choice,
   .scene-stage .option-card--track,
-  .story-continuation,
+  .story-ending-links,
   .track-picker-hero {
     background: Canvas;
     color: CanvasText;
