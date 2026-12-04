@@ -2066,6 +2066,21 @@ details[open] > summary .drawer-chevron {
   flex: none;
 }
 
+.story-ending-links {
+  display: flex;
+  align-items: end;
+  gap: .3rem;
+}
+
+.story-ending-links > :is(.story-continuation, .story-guided-continuation) {
+  flex: 1;
+  min-width: 0;
+}
+
+.story-ending-links > .btn-icon {
+  flex: none;
+}
+
 .story-next {
   background: linear-gradient(135deg, #21736b, #175751);
   border-color: color-mix(in srgb, var(--stage-accent, #8ee4d8) 45%, transparent);

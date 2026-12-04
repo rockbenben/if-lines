@@ -166,7 +166,7 @@ class TrialTests(unittest.TestCase):
         self.page.keyboard.press("Escape")
         expect(self.part("stage-drawer")).to_have_count(0)
         self.revise_campus_route()
-        expect(self.part("question")).to_have_text("哪条路能回宿舍？")
+        expect(self.part("question")).to_have_text("跟哥哥在校园转了一圈，认不出回宿舍的路")
         self.expect_scene_image("askCampusDirections-brothers")
         expect(self.part("continuation")).to_have_count(0)
         expect(self.part("comparison")).to_have_count(0)
@@ -661,8 +661,8 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("打扑克")
         expect(self.part("feedback-text")).not_to_contain_text("选完以后")
-        expect(self.part("continuation")).to_have_text("哥哥走了，要不要和新同学一起吃饭？")
-        expect(self.part("continuation").get_by_role("button")).to_have_text("哥哥走了，要不要和新同学一起吃饭？")
+        expect(self.part("continuation")).to_have_text("哥哥走了，想起昨晚一起打扑克的同学")
+        expect(self.part("continuation").get_by_role("button")).to_have_text("哥哥走了，想起昨晚一起打扑克的同学")
         self.advance()
         self.expect_immersive_heading()
 
@@ -695,17 +695,17 @@ class TrialTests(unittest.TestCase):
 
     def test_short_routes_continue_with_the_same_person_and_stop_at_the_record(self):
         cases = (
-            ("伴侣与家庭", "flexShift", 1, "再找什么班", "流水线被裁撤",
+            ("伴侣与家庭", "flexShift", 1, "就业群里又有招聘", "流水线被裁撤",
              "https://static.nfnews.com/content/202306/22/c7819459.html"),
-            ("工作与转向", "signPublisher", 1, "怎么把试玩版推进到正式发售", "在 2021 年上线",
+            ("工作与转向", "signPublisher", 1, "发行合约签了，手里还有个试玩版", "在 2021 年上线",
              "https://www.pcgamer.com/games/fps/i-consider-it-a-millennial-shooter-the-fps-dev-making-hit-shooters-by-leaning-into-2007-core/"),
             ("大学与深造", "delayCourse", 0, "大四等不到开课，去找教务处", "只能接受延毕",
              "https://www.thepaper.cn/newsDetail_forward_23477321"),
-            ("安家与两地生活", "home", 0, "要试试天天回家吗", "已是第三年",
+            ("安家与两地生活", "home", 0, "工作日在北京租房，家人还在张家口", "已是第三年",
              "https://news.qq.com/rain/a/20250328A04ZME00"),
-            ("工作与转向", "payInternRent", 1, "正式上班后还住酒店吗", "每月三千元",
+            ("工作与转向", "payInternRent", 1, "实习结束回武汉", "每月三千元",
              "https://app.bjtitle.com/8816/newshow.php?did=867950049830928&mood=&newsid=6191347&typeid=13&uid=0"),
-            ("安家与两地生活", "settle", 0, "怎么和留在台州的家人多见面", "每月再排一次一家人的自驾游",
+            ("安家与两地生活", "settle", 0, "孩子住在上海，家人留在台州", "每月再排一次一家人的自驾游",
              "https://www.thepaper.cn/newsDetail_forward_26715288"),
         )
         for stage, entry, pick, title, outcome, source in cases:
@@ -739,8 +739,8 @@ class TrialTests(unittest.TestCase):
 
     def test_commute_followups_lead_to_the_next_recorded_problem(self):
         cases = (
-            ("weekly", "还要提前一晚返京吗", "天气会打乱返程"),
-            ("daily", "要合买一辆车吗", "车只有一辆"),
+            ("weekly", "周一又得赶到北京打卡", "天气会打乱返程"),
+            ("daily", "两人的公司还隔着十几公里", "车只有一辆"),
         )
         for entry, transition, next_topic in cases:
             with self.subTest(entry=entry):
@@ -889,8 +889,8 @@ class TrialTests(unittest.TestCase):
         expect(self.part("journal")).to_contain_text("1 条记录")
         self.action("review-journey").click()
         expect(self.part("history").locator(":scope > li")).to_have_count(3)
-        expect(self.part("history")).to_contain_text("离第二次高考还有一个月")
-        expect(self.part("history")).to_contain_text("再填一次志愿")
+        expect(self.part("history")).to_contain_text("离第二次高考只剩一个月")
+        expect(self.part("history")).to_contain_text("第二次高考的成绩出来了")
         self.action("resume").click()
         self.quick("back").click()
         self.open_stage_menu()
@@ -923,7 +923,7 @@ class TrialTests(unittest.TestCase):
         with self.page.expect_download() as event:
             pack.get_by_role("link", name="下载经历记录（文本）").click()
         exported = event.value.path().read_text(encoding="utf-8")
-        self.assertIn("离第二次高考还有一个月", exported)
+        self.assertIn("离第二次高考只剩一个月", exported)
         self.assertIn("入校后先读通识课", exported)
         self.assertIn(source_url, exported)
         self.assertEqual(exported.count("结果："), 3)
@@ -1174,7 +1174,7 @@ class TrialTests(unittest.TestCase):
         expect(evidence.get_by_role("link")).to_have_attribute("href", "https://www.zhihu.com/answer/2044430611742446713")
         expect(evidence).to_contain_text("校园论坛列出")
         self.advance()
-        expect(self.part("question")).to_contain_text("家里供不起再考一年")
+        expect(self.part("question")).to_contain_text("家里供不起再备考一年")
         self.expect_scene_image("prepareForGraduateExamOnOneTry")
         expect(companion).to_have_count(0)
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
@@ -1219,7 +1219,7 @@ class TrialTests(unittest.TestCase):
         expect(outcome).to_have_class("story-prose")
         expect(outcome).to_contain_text("先把卡债还完，再攒下一点钱")
         related = self.part("related-experience")
-        next_title = "工资到了，还款之前先留多少生活费？"
+        next_title = "发薪日，房租和卡债都等着"
         expect(related).to_have_text(next_title)
         handoff = self.part("chapter-handoff")
         expect(handoff).to_have_count(0)
@@ -1261,6 +1261,49 @@ class TrialTests(unittest.TestCase):
         expect(handoff).to_have_count(0)
         expect(outcome).to_contain_text("欠款还没清完")
 
+    def test_ending_disclosure_compares_unread_actions_and_keeps_the_original_result(self):
+        self.page.set_viewport_size({"width": 320, "height": 680})
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("安家与两地生活", "debt")
+        self.choose(1)
+        disclosure = self.action("ending-alternatives")
+        alternatives = self.part("ending-alternatives")
+        expect(disclosure).to_have_accessible_name("试试刚才没选的走法")
+        expect(disclosure).to_have_text("")
+        expect(disclosure).to_have_attribute("aria-expanded", "false")
+        expect(alternatives).to_be_hidden()
+        expect(self.part("related-experience")).to_be_visible()
+        disclosure.press("Enter")
+        expect(disclosure).to_have_attribute("aria-expanded", "true")
+        alternatives.get_by_role("button", name="把欠款情况告诉父母").click()
+        expect(self.part("feedback-text")).to_contain_text("帮你承担一部分")
+        expect(disclosure).to_have_count(0)
+        expect(self.part("continuation")).to_be_visible()
+        self.page.reload()
+        expect(self.part("feedback-text")).to_contain_text("帮你承担一部分")
+        self.open_drawer_section("comparison")
+        expect(self.part("comparison")).to_contain_text("做起了销售")
+
+    def test_ending_disclosure_can_revisit_a_fork_in_the_previous_chapter(self):
+        self.page.goto(PAGE)
+        self.open_entry("大学与深造", "firstCampusTrip")
+        self.choose(1)
+        self.choose(0)
+        self.advance()
+        self.choose(0)
+        expect(self.part("feedback-text")).to_contain_text("你们一起吃了饭")
+        disclosure = self.action("ending-alternatives")
+        alternatives = self.part("ending-alternatives")
+        if disclosure.count():
+            disclosure.click()
+        alternatives.get_by_role("button", name="把同车和进站的安排讲给爸妈听").click()
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+        self.page.reload()
+        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+        self.open_records()
+        expect(self.part("journal")).to_contain_text("和新同学一起去吃饭")
+
     def test_new_campus_actions_follow_their_reported_outcomes(self):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()
@@ -1277,7 +1320,7 @@ class TrialTests(unittest.TestCase):
         self.page.locator('[data-pack="campus"]').click()
         self.choose(0)
         self.part("options").get_by_role("button", name="跟迎上来的学长坐校车").click()
-        expect(self.part("question")).to_have_text("到了报到点，下一步去哪儿？")
+        expect(self.part("question")).to_have_text("到了体育馆，接待你的学姐就在报到点")
         expect(self.part("feedback-text")).to_contain_text("新体育馆")
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("约半小时")
@@ -1318,7 +1361,7 @@ class TrialTests(unittest.TestCase):
         expect(options.get_by_role("button", name="报到第一晚，被褥还没拿到")).to_be_visible()
         expect(options.get_by_role("button", name="开学后，没课的时间怎么过")).to_be_visible()
         options.get_by_role("button", name="报到第二天，和新同学一起吃饭").click()
-        expect(self.part("question")).to_have_text("哥哥走了，要不要和新同学一起吃饭？")
+        expect(self.part("question")).to_have_text("哥哥走了，想起昨晚一起打扑克的同学")
         expect(self.part("context")).to_contain_text("第二天，哥哥走了")
         expect(self.part("previous-outcome")).to_have_count(0)
         self.page.reload()
@@ -1488,7 +1531,7 @@ class TrialTests(unittest.TestCase):
         self.page.context.set_offline(True)
         for stage, opening, next_title, first_line in (
             ("大学与深造", "filmScreenReaderWithRoommate", "博士开学，父亲要一起来陪读吗", "清华博士开学了"),
-            ("伴侣与家庭", "leaveAfterWedding", "工资到了，还款之前先留多少生活费", "工资到账，先得留下一千八交房租"),
+            ("伴侣与家庭", "leaveAfterWedding", "发薪日，房租和卡债都等着", "工资到账，先得留下一千八交房租"),
             ("伴侣与家庭", "settleNurseryRefundThroughMediation", "想退课，分期怎么办", "学费办的是分期"),
         ):
             with self.subTest(opening=opening):
@@ -1543,7 +1586,7 @@ class TrialTests(unittest.TestCase):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campusTime"]').click()
         self.part("options").get_by_role("button", name="回宿舍打游戏").click()
-        expect(self.part("question")).to_have_text("时间还够用吗？")
+        expect(self.part("question")).to_have_text("学长们赶招聘会，你看着自己的简历")
         self.expect_scene_image("uninstallCollegeGames")
         expect(self.part("context")).to_contain_text("八门课没过")
         paragraphs = self.part("context").locator("p")
@@ -1604,9 +1647,9 @@ class TrialTests(unittest.TestCase):
         expect(self.part("ending").locator("p").first).to_be_visible()
         self.action("resume").click()
         self.part("options").get_by_role("button", name="辞掉食堂兼职，周末去发传单").click()
-        expect(self.part("question")).to_contain_text("校园论坛接单")
+        expect(self.part("question")).to_contain_text("校园论坛有人需要帮忙做表格和排版")
         self.page.reload()
-        expect(self.part("question")).to_contain_text("校园论坛接单")
+        expect(self.part("question")).to_contain_text("校园论坛有人需要帮忙做表格和排版")
         self.part("options").get_by_role("button", name="发帖子，接第一批排版和表格的小单").click()
         expect(self.part("options").get_by_role("button")).to_have_count(0)
         expect(self.part("feedback-text")).to_contain_text("大二时月收入三千多元")
@@ -1706,7 +1749,7 @@ class TrialTests(unittest.TestCase):
         self.revise_campus_route()
         self.assertIsNone(self.page.evaluate("key => localStorage.getItem(key)", STORAGE_KEY))
         self.page.reload()
-        expect(self.part("question")).to_have_text("哪条路能回宿舍？")
+        expect(self.part("question")).to_have_text("跟哥哥在校园转了一圈，认不出回宿舍的路")
         self.open_tools()
         self.part("comparison").locator("summary").click()
         self.action("switch-route").click()
@@ -1718,7 +1761,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("journal")).to_contain_text("1 条记录")
         self.part("comparison").locator("summary").click()
         self.action("switch-route").click()
-        expect(self.part("question")).to_have_text("哪条路能回宿舍？")
+        expect(self.part("question")).to_have_text("跟哥哥在校园转了一圈，认不出回宿舍的路")
 
     def test_host_without_snapshot_starts_from_local_state(self):
         self.page.goto(PAGE)
@@ -2239,7 +2282,7 @@ class TrialTests(unittest.TestCase):
         for id, title in [
             ("firstCampusTrip", "家里想送你到学校"),
             ("collegeTime", "没课的时候，你想做什么？"),
-            ("askCampusDirections", "哪条路能回宿舍？"),
+            ("askCampusDirections", "跟哥哥在校园转了一圈，认不出回宿舍的路"),
             ("campusRideFromStation", "出了站，怎么去学校？"),
         ]:
             with self.subTest(id=id):
@@ -2594,7 +2637,7 @@ class TrialTests(unittest.TestCase):
         expect(self.part("ending")).to_contain_text("伯母同意让你试一试")
         expect(self.part("ending")).not_to_contain_text("一等奖")
         self.advance()
-        expect(self.part("question")).to_contain_text("要拿作品去参赛吗")
+        expect(self.part("question")).to_have_text("午休时，机房也开门了")
         expect(self.part("context")).to_contain_text("为了备赛")
         expect(self.part("context")).to_contain_text("常在中午去练")
         self.choose(0)
@@ -2677,9 +2720,9 @@ class TrialTests(unittest.TestCase):
         expect(self.part("ending")).to_contain_text("天津赛区普及组拿到第一")
         expect(self.part("ending")).not_to_contain_text("外婆")
         self.close_stage_menu()
-        expect(self.part("continuation").get_by_role("button")).to_contain_text("升学时走哪条路")
+        expect(self.part("continuation").get_by_role("button")).to_contain_text("学校没有理科班")
         self.advance()
-        expect(self.part("question")).to_contain_text("升学时走哪条路")
+        expect(self.part("question")).to_contain_text("学校没有理科班")
         expect(self.part("previous-outcome")).to_contain_text("没有进入标准组")
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("在咨询公司做软件开发")
@@ -3155,7 +3198,7 @@ class TrialTests(unittest.TestCase):
         expect(branch_node).to_be_visible()
         branch_node.click()
         expect(flow_map).to_be_visible()
-        expect(flow_map.locator(".flow-node--current")).to_contain_text("哪条路能回宿舍？")
+        expect(flow_map.locator(".flow-node--current")).to_contain_text("跟哥哥在校园转了一圈，认不出回宿舍的路")
         expect(flow_map.locator(".flow-node--alternate")).to_have_count(2)
         expect(flow_map.locator(".flow-node--alternate").first).to_be_in_viewport(ratio=0.99)
         self.open_canvas_more(flow_map)
@@ -3169,7 +3212,7 @@ class TrialTests(unittest.TestCase):
         expect(flow_map.locator(".flow-node--current")).to_contain_text("到学校了")
         expect(flow_map.locator(".flow-node--alternate").first).to_contain_text("让哥哥陪我到学校")
         expect(flow_map.get_by_text("和当前路线相连", exact=True)).to_be_visible()
-        branch_visit = flow_map.locator(".flow-node--retained", has_text="哪条路能回宿舍？")
+        branch_visit = flow_map.locator(".flow-node--retained", has_text="跟哥哥在校园转了一圈，认不出回宿舍的路")
         expect(branch_visit).to_have_attribute("aria-description", "从这幕分出 · 家里想送你到学校")
         expect(flow_map.locator(".flow-map-edge--related")).to_have_count(1)
         toggle.click()
@@ -3279,9 +3322,9 @@ class TrialTests(unittest.TestCase):
         expect(flow_map.locator(".flow-node--current")).to_contain_text(updated_title)
         self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), updated)
         flow_map.get_by_role("button", name="全图", exact=True).click()
-        flow_map.locator(".flow-node--saved", has_text="哪条路能回宿舍？").click()
+        flow_map.locator(".flow-node--saved", has_text="跟哥哥在校园转了一圈，认不出回宿舍的路").click()
         expect(flow_map).to_have_count(0)
-        expect(title).to_have_text("哪条路能回宿舍？")
+        expect(title).to_have_text("跟哥哥在校园转了一圈，认不出回宿舍的路")
         expect(review).not_to_be_visible()
         self.page.get_by_role("button", name=f"继续 · {updated_title}", exact=True).click()
         self.assertEqual(self.page.evaluate(read_progress, STORAGE_KEY), updated)

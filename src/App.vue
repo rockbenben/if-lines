@@ -320,7 +320,8 @@ const context = computed(() => route.value.id
   : '');
 
 const hideStoryTitle = computed(() => atEnd.value ? !resultCaption.value
-  : !state.closed && Boolean(context.value && scene.value?.guidedTitle) && route.value.picks.length === 1);
+  : !state.closed && Boolean(context.value && scene.value
+    && (scene.value.guidedTitle || scene.value.choices.length > 1)) && route.value.picks.length === 1);
 
 function handoffPerson(id: string, pick: number, following: string | null) {
   const person = choicePerson(scenes[id], pick);
@@ -563,17 +564,27 @@ const untriedEndingFork = computed(() => {
 });
 
 const endingAlternative = computed(() => {
-  const fork = untriedEndingFork.value;
-  if (!fork || nextInJourney.value || relatedChapter.value || nextStories.value.length) {
-    return null;
+  if (!atEnd.value || state.closed) return null;
+  const first = completedSteps.value.length - packCompletedSteps.value.length;
+  const steps = ribbonSteps.value;
+  const { readChoices } = playHistory.value;
+  for (let index = steps.length - 1; index >= first; index--) {
+    const step = steps[index];
+    const target = scenes[step.id];
+    if (target.perspectives) continue;
+    const picks = otherPicks(step).filter(pick => !readChoices.has(`${step.id}:${pick}`));
+    if (picks.length) return { index, step, picks, question: target.play?.title ?? target.title };
   }
-  const target = scenes[fork.step.id];
-  return { ...fork, question: target.play?.title ?? target.title };
+  return null;
 });
+const collapseEndingAlternative = computed(() => Boolean(nextInJourney.value || relatedChapter.value || nextStories.value.length));
+const showEndingAlternativeToggle = computed(() => endingAlternative.value && collapseEndingAlternative.value);
+const endingAlternativesOpen = ref(false);
+watch([() => state.path, () => state.closed], () => { endingAlternativesOpen.value = false; });
 
 const showAlternativeShortcut = computed(() => {
   const fork = latestForkStep.value;
-  if (state.closed || endingAlternative.value || !fork) return false;
+  if (state.closed || (endingAlternative.value && !collapseEndingAlternative.value) || !fork) return false;
   return !atEnd.value || otherPicks(fork.step).some(pick =>
     !playHistory.value.comparableChoices.has(`${fork.step.id}:${pick}`));
 });
@@ -1091,8 +1102,14 @@ function switchChoice(step: Step, index: number, pick: number) {
 }
 
 function tryEndingChoice(step: Step, index: number, pick: number) {
-  saveFinishedJourney();
-  switchChoice(step, index, pick);
+  if (!nextInJourney.value) saveFinishedJourney();
+  const earlierSteps = completedSteps.value.length;
+  if (index < earlierSteps) {
+    rewindToChoice(index, false);
+    if (route.value.id === step.id) choose(pick);
+    return;
+  }
+  switchChoice(step, index - earlierSteps, pick);
 }
 
 function switchRoute() {
@@ -1339,42 +1356,43 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               <button v-if="selectedPerspective" class="btn story-related-link" type="button" @click="selectPerspective(null)">
                 <ArrowLeft :size="15" aria-hidden="true" />重新选人
               </button>
-              <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
-                <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
-                  <img :src="kanshanWave" width="54" height="72" alt="" />
-                  <div>
-                    <p class="story-companion-name">刘看山</p>
-                    <p>再往前走就是大三了。家里供不起你再备考一年，你会怎么选？</p>
-                  </div>
-                </div>
-                <div class="viz-row">
-                  <div data-part="continuation">
-                    <button class="btn story-next" type="button" @click="continueExperience">
-                      <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
-                      <ArrowRight :size="16" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
               <button v-if="endingPerspectiveFork !== undefined" class="btn story-related-link" type="button"
                 data-action="compare-perspectives" @click="openCanvasAt(endingPerspectiveFork)">
                 对照两个人的走法<ArrowRight :size="15" aria-hidden="true" />
               </button>
-              <button v-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
-                @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
-                <span>{{ relatedChapter.title }}</span>
-                <ArrowRight :size="15" aria-hidden="true" />
-              </button>
-              <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
-                aria-label="接下来可以体验的情境">
-                <div class="options">
-                  <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
-                    :label="option.label" :detail="option.detail" :revisit="option.revisit"
-                    @click="followSuggestedScene(option.packId, option.id, option.pick)" />
+              <div v-if="nextPreview || relatedChapter || showEndingAlternativeToggle" class="story-ending-links">
+                <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
+                  <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
+                    <img :src="kanshanWave" width="54" height="72" alt="" />
+                    <div>
+                      <p class="story-companion-name">刘看山</p>
+                      <p>再往前走就是大三了。家里供不起你再备考一年。</p>
+                    </div>
+                  </div>
+                  <div class="viz-row">
+                    <div data-part="continuation">
+                      <button class="btn story-next" type="button" @click="continueExperience">
+                        <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
+                        <ArrowRight :size="16" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </section>
-              <section v-if="endingAlternative" class="story-continuation story-related" data-part="ending-alternatives"
-                aria-label="同一处境的其他走法">
+                <button v-else-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
+                  @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
+                  <span>{{ relatedChapter.title }}</span>
+                  <ArrowRight :size="15" aria-hidden="true" />
+                </button>
+                <button v-if="showEndingAlternativeToggle" class="btn-icon story-secondary-action" type="button"
+                  data-action="ending-alternatives" aria-label="试试刚才没选的走法" title="试试刚才没选的走法"
+                  :aria-expanded="endingAlternativesOpen" aria-controls="story-ending-alternatives"
+                  @click="endingAlternativesOpen = !endingAlternativesOpen">
+                  <GitBranch :size="16" aria-hidden="true" />
+                </button>
+              </div>
+              <section v-if="endingAlternative"
+                v-show="!collapseEndingAlternative || endingAlternativesOpen" id="story-ending-alternatives"
+                class="story-continuation story-related" data-part="ending-alternatives" aria-label="同一处境的其他走法">
                 <h3 v-if="endingAlternative.question !== question" class="story-continuation-title">
                   {{ endingAlternative.question }}
                 </h3>
@@ -1382,6 +1400,14 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   <ChoiceCard v-for="pick in endingAlternative.picks" :key="pick" variant="choice"
                     :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
                     @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
+                </div>
+              </section>
+              <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
+                aria-label="接下来可以体验的情境">
+                <div class="options">
+                  <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
+                    :label="option.label" :detail="option.detail" :revisit="option.revisit"
+                    @click="followSuggestedScene(option.packId, option.id, option.pick)" />
                 </div>
               </section>
               <button v-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
