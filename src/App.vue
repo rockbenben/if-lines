@@ -32,7 +32,7 @@ import OpeningPerspectives from './OpeningPerspectives.vue';
 import RecordList, { type SavedRecord } from './RecordList.vue';
 import SceneImage from './SceneImage.vue';
 import SourceList from './SourceList.vue';
-import { comparisonNotes, experiencePacks, people, scenes } from './data.ts';
+import { comparisonNotes, experiencePacks, people, scenes, sharedActionResults } from './data.ts';
 import { attachDialogLightDismiss, dialogLightDismiss } from './dialog.ts';
 import { entryById, hasOpeningsAfterComparison, nextExperience, nextIndependentOpening, packIdsForExperience, packStages, relatedExperience, suggestedExperiences } from './directory.ts';
 import { actionLabel, afterEndScene, canvasVisitScene, chaptersBeforeVisit, choiceDetail, choicePerson, choiceTransitionContext, locate, narrativeForScene, routeEndpointTitle, sharedRouteSteps, storyRoute, visitsFromPaths } from './routes.ts';
@@ -343,7 +343,19 @@ const playHistory = computed(() => {
     chosenScenes.add(id);
     choiceKeys.add(`${id}:${pick}`);
   }
-  return { seenScenes, chosenScenes, choiceKeys, comparableChoices };
+  // Multiple directory entries can tell the same person's documented action.
+  const readChoices = new Set(choiceKeys);
+  for (const [id, pick, otherId, otherPick] of sharedActionResults) {
+    const key = id + ':' + pick;
+    const otherKey = otherId + ':' + otherPick;
+    if (choiceKeys.has(key) || choiceKeys.has(otherKey)) {
+      chosenScenes.add(id);
+      chosenScenes.add(otherId);
+      readChoices.add(key);
+      readChoices.add(otherKey);
+    }
+  }
+  return { seenScenes, chosenScenes, choiceKeys, readChoices, comparableChoices };
 });
 
 const choices = computed(() => {
@@ -444,7 +456,7 @@ const relatedChapter = computed(() => {
   const next = relatedExperience(last.value, currentPacks.value, journeyScenes);
   if (!next) return null;
   const target = scenes[next.id];
-  if (target.choices.every((_, pick) => playHistory.value.choiceKeys.has(next.id + ':' + pick))) return null;
+  if (target.choices.every((_, pick) => playHistory.value.readChoices.has(next.id + ':' + pick))) return null;
   return {
     ...next,
     title: (target.choices.length === 1 ? target.guidedTitle : undefined) ?? target.play?.title ?? target.title,
@@ -454,8 +466,8 @@ const relatedChapter = computed(() => {
 const storySuggestions = computed(() => {
   const ending = last.value;
   if (!atEnd.value || !ending || nextInJourney.value || relatedChapter.value) return [];
-  const { chosenScenes, choiceKeys } = playHistory.value;
-  return suggestedExperiences(ending, currentPacks.value, playedScenes.value, chosenScenes, choiceKeys);
+  const { chosenScenes, readChoices } = playHistory.value;
+  return suggestedExperiences(ending, currentPacks.value, playedScenes.value, chosenScenes, readChoices);
 });
 const nextStories = computed(() => {
   const ending = last.value;

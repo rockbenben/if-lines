@@ -1997,8 +1997,6 @@ export const choiceConditions: Record<string, string[]> = {
 };
 export const comparisonNotes: Partial<Record<string, string>> = {
   twoHomes: '同一家人先后用了两种住法。',
-  home: '这位通勤者先在北京租住，后来改成当天往返。',
-  weekly: '这位通勤者先在周日返程，后来改成周一凌晨出发。',
   weather: '大雪和暴雨是两次返程。能否提前返程，取决于那次停运是在出门前还是途中。',
 };
 export const followupContexts: Partial<Record<string, string>> = {

@@ -30,7 +30,7 @@ const links = computed(() => {
           <span>{{ label }}</span>
           <ExternalLink :size="13" aria-hidden="true" />
         </a>
-        <span v-for="passage in passages" :key="passage" class="source-passage">。{{ passage }}</span>
+        <span v-for="passage in passages" :key="passage" class="source-passage">{{ passage }}</span>
       </div>
     </li>
   </ul>

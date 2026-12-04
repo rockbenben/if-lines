@@ -2757,6 +2757,22 @@ class TrialTests(unittest.TestCase):
         expect(self.part("question")).to_have_text("暴雨耽搁，到北京已是下午四点")
         expect(self.part("feedback-text")).to_contain_text("下午四点")
 
+    def test_commuter_read_through_two_openings_is_not_recommended_as_new(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("安家与两地生活", "settle")
+        self.choose(1)
+        expect(self.part("feedback-text")).to_contain_text("试行一周后开始天天往返")
+        self.part("related-experience").click()
+        self.choose(1)
+        self.page.reload()
+        options = self.part("next-stories").get_by_role("button")
+        expect(options.first).to_contain_text("周末在家，哪天返程")
+        options.first.click()
+        expect(self.part("context")).to_contain_text("换车")
+        expect(self.part("choice-context")).to_have_count(0)
+
     def test_keepsakes_offers_a_second_recorded_way_to_sort(self):
         self.page.goto(PAGE)
         self.open_entry("照护家人", "sortKeepsakes")

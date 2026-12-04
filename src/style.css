@@ -4034,6 +4034,7 @@ dialog.flow-review[open]::backdrop {
 }
 
 .source-passage {
+  display: block;
   color: var(--ink-muted);
 }
 
