@@ -1761,6 +1761,10 @@ details[open] > summary .drawer-chevron {
   outline: none;
 }
 
+#commute-if .scene-stage :is(.story-options, .perspective-list, [data-part="continuation"]) button:focus-visible {
+  outline-color: #b7f0e7;
+}
+
 .story-chapter-icon {
   display: inline-flex;
   vertical-align: -.1em;

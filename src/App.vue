@@ -652,11 +652,13 @@ onMounted(() => {
   }
   window.addEventListener('storage', handleStorageChange);
   window.addEventListener('openai:set_globals', handleHostState);
+  window.addEventListener('keydown', handleStoryKey);
   if (playing.value) heading.value?.focus({ preventScroll: true });
 });
 onUnmounted(() => {
   window.removeEventListener('storage', handleStorageChange);
   window.removeEventListener('openai:set_globals', handleHostState);
+  window.removeEventListener('keydown', handleStoryKey);
   mediaQuery?.removeEventListener('change', handleMediaChange);
   clearFlowMotion();
 });
@@ -849,12 +851,54 @@ function chooseFromCanvas(pick: number) {
   }
 }
 
-function chooseByKey(event: KeyboardEvent) {
-  if (canvasMapOpen.value || stageDrawerRef.value?.open || event.defaultPrevented) return;
-  if (event.repeat || event.isComposing || event.keyCode === 229
+function handleStoryKey(event: KeyboardEvent) {
+  if (!playing.value || canvasMapOpen.value || event.defaultPrevented) return;
+  if (event.isComposing || event.keyCode === 229
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const target = event.target;
   if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (stageDrawerRef.value?.open) {
+      stageDrawerRef.value.close();
+      stageDrawerOpen.value = false;
+    } else {
+      stageDrawerOpen.value = true;
+    }
+    return;
+  }
+  if (stageDrawerRef.value?.open || state.closed) return;
+  const control = target instanceof Element ? target.closest('button, a[href], summary, [role="button"]') : null;
+  const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1
+    : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+  if (direction) {
+    const buttons = Array.from(heading.value?.closest('article')?.querySelectorAll<HTMLButtonElement>(
+      choosingPerson.value ? '[data-part="perspectives"] button' : '[data-part="options"] button',
+    ) ?? []);
+    const index = buttons.findIndex(button => button === control);
+    if (buttons.length < 2 || (control && index === -1)) return;
+    const next = index === -1 ? (direction > 0 ? 0 : buttons.length - 1) : index + direction;
+    event.preventDefault();
+    buttons[(next + buttons.length) % buttons.length].focus();
+    return;
+  }
+  if (event.repeat) return;
+  if (event.key === 'Backspace' && canStepBack.value) {
+    event.preventDefault();
+    back();
+    return;
+  }
+  if ((event.key === 'Enter' || event.key === ' ') && !control && !choosingPerson.value) {
+    if (storyChoices.value.length === 1) {
+      event.preventDefault();
+      choose(storyChoices.value[0].pick);
+    } else if (nextPreview.value) {
+      event.preventDefault();
+      continueExperience();
+    }
+    return;
+  }
   if (!/^[1-9]$/.test(event.key)) return;
   const index = Number(event.key) - 1;
   const profile = choosingPerson.value && openingPerspectives.value[index];
@@ -1250,7 +1294,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
     </section>
 
     <section v-if="playing" class="flow-workspace" data-canvas="workspace"
-      :class="{ 'flow-workspace--map': canvasMapOpen }" @keydown="chooseByKey">
+      :class="{ 'flow-workspace--map': canvasMapOpen }">
       <div class="flow-top-bar">
         <button v-if="!stageDrawerOpen" class="flow-ribbon-toggle flow-ribbon-dir" type="button" data-action="entries"
           aria-label="经验目录" title="经验目录" @click="browseDirectory(true)">
@@ -1271,7 +1315,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           @return-to-progress="switchSavedProgress"
         />
         <button v-if="!canvasMapOpen" class="flow-ribbon-toggle flow-ribbon-more" type="button" data-action="stage-menu"
-          aria-label="更多操作" title="更多操作" :aria-expanded="stageDrawerOpen"
+          aria-label="更多操作" title="更多操作（Esc）" aria-keyshortcuts="Escape" :aria-expanded="stageDrawerOpen"
           :aria-controls="stageDrawerOpen ? 'stage-drawer' : undefined"
           @click="stageDrawerOpen = !stageDrawerOpen">
           <Ellipsis :size="16" aria-hidden="true" />
@@ -1342,7 +1386,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 @mouseenter="fluidBackdrop?.setHovering(true)"
                 @mouseleave="fluidBackdrop?.setHovering(false)"
               >
-                <button v-if="storyChoices.length === 1" class="btn story-next" type="button" @click="choose(storyChoices[0].pick)">
+                <button v-if="storyChoices.length === 1" class="btn story-next" type="button"
+                  aria-keyshortcuts="Enter Space" @click="choose(storyChoices[0].pick)">
                   <span>
                     {{ storyChoices[0].label }}
                     <span v-if="storyChoices[0].revisit" class="option-visited" role="img" aria-label="已走过" title="已走过">
@@ -1375,7 +1420,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                   <div class="viz-row">
                     <div data-part="continuation">
-                      <button class="btn story-next" type="button" @click="continueExperience">
+                      <button class="btn story-next" type="button" aria-keyshortcuts="Enter Space" @click="continueExperience">
                         <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
                         <ArrowRight :size="16" aria-hidden="true" />
                       </button>
@@ -1479,7 +1524,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
 
     <dialog v-if="playing && stageDrawerOpen && !canvasMapOpen" id="stage-drawer" ref="stageDrawerRef"
       class="stage-drawer" data-part="stage-drawer" aria-labelledby="stage-drawer-title"
-      v-bind="dialogLightDismiss" @close="stageDrawerOpen = false">
+      v-bind="dialogLightDismiss" @close="$event.target === stageDrawerRef && (stageDrawerOpen = false)">
       <header class="stage-drawer-header">
         <h2 id="stage-drawer-title">回看与设置</h2>
         <div class="stage-drawer-header-actions">
