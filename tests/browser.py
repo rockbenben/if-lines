@@ -1347,6 +1347,41 @@ class TrialTests(unittest.TestCase):
                 self.page.keyboard.press(key)
                 expect(self.part("question")).to_have_text("晚年结伴，先合住还是登记")
 
+    def test_ending_directions_switch_between_alternatives_and_the_next_story(self):
+        self.page.set_viewport_size({"width": 320, "height": 680})
+        for key in ("Enter", "Space"):
+            with self.subTest(key=key):
+                self.page.goto(PAGE)
+                self.page.evaluate("(key) => localStorage.removeItem(key)", STORAGE_KEY)
+                self.page.reload()
+                self.open_entry("退休与晚年", "careHomeRoom")
+                self.choose(0)
+                disclosure = self.action("ending-alternatives")
+                recommendations = self.part("next-stories")
+                recommendation = recommendations.get_by_role("button")
+                alternative = self.part("ending-alternatives").get_by_role("button")
+
+                branch_box = disclosure.bounding_box()
+                card_box = recommendations.bounding_box()
+                self.assertLessEqual(card_box["x"] + card_box["width"], branch_box["x"])
+                self.assertLess(branch_box["y"], card_box["y"] + card_box["height"])
+
+                disclosure.press("Enter")
+                self.page.keyboard.press("ArrowDown")
+                expect(alternative).to_be_focused()
+                self.page.keyboard.press("ArrowUp")
+                expect(recommendation).to_be_focused()
+                self.page.keyboard.press("ArrowRight")
+                expect(alternative).to_be_focused()
+                if key == "Enter":
+                    self.page.keyboard.press(key)
+                    expect(self.part("feedback-text")).to_contain_text("你在青岛办了居家养老服务")
+                else:
+                    self.page.keyboard.press("ArrowLeft")
+                    expect(recommendation).to_be_focused()
+                    self.page.keyboard.press(key)
+                    expect(self.part("question")).to_have_text("晚年结伴，先合住还是登记")
+
     def test_ending_disclosure_compares_unread_actions_and_keeps_the_original_result(self):
         self.page.set_viewport_size({"width": 320, "height": 680})
         self.page.context.set_offline(True)
@@ -1356,7 +1391,7 @@ class TrialTests(unittest.TestCase):
         disclosure = self.action("ending-alternatives")
         alternatives = self.part("ending-alternatives")
         expect(disclosure).to_have_accessible_name("其他走法")
-        expect(disclosure).to_have_text("其他走法")
+        expect(disclosure).to_have_text("")
         self.assertGreaterEqual(disclosure.bounding_box()["height"], 44)
         expect(disclosure).to_have_attribute("aria-expanded", "false")
         expect(alternatives).to_be_hidden()

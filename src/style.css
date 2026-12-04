@@ -2065,24 +2065,25 @@ details[open] > summary .drawer-chevron {
 
 .story-ending-links {
   display: flex;
-  flex-wrap: wrap;
   align-items: end;
-  gap: .3rem .65rem;
+  gap: .65rem;
+}
+
+.story-ending-links:has(.story-related) {
+  align-items: center;
 }
 
 .story-ending-links > :is(.story-continuation, .story-guided-continuation) {
-  flex: 1 1 26rem;
+  flex: 1;
   min-width: 0;
 }
 
 .scene-stage .story-ending-branch {
   flex: none;
-  padding: .35rem .75rem;
   border-color: #476861;
   border-radius: 999px;
   background: #122523;
   color: #d5e5df;
-  font-size: .86rem;
 }
 
 .scene-stage .story-ending-branch:is(:hover, :focus-visible, [aria-expanded="true"]) {
@@ -2091,12 +2092,8 @@ details[open] > summary .drawer-chevron {
   color: #f3f7f5;
 }
 
-#commute-if .story-ending-branch:focus-visible {
+#commute-if .scene-stage :is(.story-ending-branch, [data-ending-choice]):focus-visible {
   outline-color: #b7f0e7;
-}
-
-.story-ending-branch[aria-expanded="true"] svg {
-  transform: rotate(180deg);
 }
 
 .story-next {

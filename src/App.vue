@@ -19,6 +19,7 @@ import {
   Route,
   ScrollText,
   Search,
+  Split,
   Sun,
   Undo2,
   UsersRound,
@@ -880,11 +881,17 @@ function handleStoryKey(event: KeyboardEvent) {
   const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1
     : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
   if (direction) {
-    const buttons = Array.from(heading.value?.closest('article')?.querySelectorAll<HTMLButtonElement>(
-      choosingPerson.value ? '[data-part="perspectives"] button' : '[data-part="options"] button',
-    ) ?? []);
-    const index = buttons.findIndex(button => button === control);
-    if (buttons.length < 2 || (control && index === -1)) return;
+    const selector = atEnd.value ? '[data-ending-choice]'
+      : choosingPerson.value ? '[data-part="perspectives"] button' : '[data-part="options"] button';
+    const buttons = Array.from(heading.value?.closest('article')?.querySelectorAll<HTMLButtonElement>(selector) ?? [])
+      .filter(button => button.getClientRects().length > 0);
+    if (buttons.length < 2) return;
+    let index = buttons.findIndex(button => button === control);
+    if (control && index === -1) {
+      if (!endingAlternativesOpen.value || !control.matches('[data-action="ending-alternatives"]')) return;
+      const firstAlternative = buttons.findIndex(button => button.closest('#story-ending-alternatives'));
+      index = direction > 0 ? firstAlternative - 1 : firstAlternative;
+    }
     const next = index === -1 ? (direction > 0 ? 0 : buttons.length - 1) : index + direction;
     event.preventDefault();
     buttons[(next + buttons.length) % buttons.length].focus();
@@ -1416,7 +1423,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 data-action="compare-perspectives" @click="openCanvasAt(endingPerspectiveFork)">
                 对照两个人的走法<ArrowRight :size="15" aria-hidden="true" />
               </button>
-              <div v-if="nextPreview || relatedChapter || showEndingAlternativeToggle" class="story-ending-links">
+              <div v-if="nextPreview || relatedChapter || nextStories.length" class="story-ending-links">
                 <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
                   <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
                     <img :src="kanshanWave" width="54" height="72" alt="" />
@@ -1427,8 +1434,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                   <div class="viz-row">
                     <div data-part="continuation">
-                      <button class="btn story-next" type="button" :aria-keyshortcuts="endingShortcut && 'Enter Space'"
-                        @click="continueExperience">
+                      <button class="btn story-next" type="button" data-ending-choice
+                        :aria-keyshortcuts="endingShortcut && 'Enter Space'" @click="continueExperience">
                         <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
                         <ArrowRight :size="16" aria-hidden="true" />
                       </button>
@@ -1436,16 +1443,24 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                 </div>
                 <button v-else-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
-                  :aria-keyshortcuts="endingShortcut && 'Enter Space'"
+                  data-ending-choice :aria-keyshortcuts="endingShortcut && 'Enter Space'"
                   @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
                   <span>{{ relatedChapter.title }}</span>
                   <ArrowRight :size="15" aria-hidden="true" />
                 </button>
-                <button v-if="showEndingAlternativeToggle" class="btn story-ending-branch" type="button"
-                  data-action="ending-alternatives" :aria-expanded="endingAlternativesOpen"
+                <section v-else class="story-continuation story-related" data-part="next-stories"
+                  aria-label="接下来可以体验的情境">
+                  <div class="options">
+                    <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
+                      :label="option.label" :detail="option.detail" :revisit="option.revisit"
+                      data-ending-choice :aria-keyshortcuts="endingShortcut && 'Enter Space'"
+                      @click="followSuggestedScene(option.packId, option.id, option.pick)" />
+                  </div>
+                </section>
+                <button v-if="showEndingAlternativeToggle" class="btn-icon story-ending-branch" type="button"
+                  data-action="ending-alternatives" aria-label="其他走法" title="其他走法" :aria-expanded="endingAlternativesOpen"
                   aria-controls="story-ending-alternatives" @click="endingAlternativesOpen = !endingAlternativesOpen">
-                  <span>其他走法</span>
-                  <ChevronDown :size="15" aria-hidden="true" />
+                  <Split :size="18" aria-hidden="true" />
                 </button>
               </div>
               <section v-if="endingAlternative"
@@ -1457,21 +1472,12 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 <div class="options">
                   <ChoiceCard v-for="pick in endingAlternative.picks" :key="pick" variant="choice"
                     :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
-                    @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
-                </div>
-              </section>
-              <section v-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
-                aria-label="接下来可以体验的情境">
-                <div class="options">
-                  <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
-                    :label="option.label" :detail="option.detail" :revisit="option.revisit"
-                    :aria-keyshortcuts="endingShortcut && 'Enter Space'"
-                    @click="followSuggestedScene(option.packId, option.id, option.pick)" />
+                    data-ending-choice @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
                 </div>
               </section>
               <button v-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
                 :aria-keyshortcuts="endingShortcut && 'Enter Space'"
-                @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
+                data-ending-choice @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
                 <span>{{ nextIndependent.label }}</span>
                 <ArrowRight :size="15" aria-hidden="true" />
               </button>
@@ -1713,7 +1719,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             </summary>
             <dl class="tool-content story-keys">
               <dt>方向键</dt>
-              <dd>切换人物或行动选项</dd>
+              <dd>切换人物、行动或结尾选项</dd>
               <dt><kbd>1</kbd>–<kbd>9</kbd></dt>
               <dd>直接选择对应编号的选项</dd>
               <dt><kbd>Enter</kbd> 或 <kbd>空格</kbd></dt>
