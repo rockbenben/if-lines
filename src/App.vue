@@ -587,6 +587,12 @@ const showEndingAlternativeToggle = computed(() => endingAlternative.value && co
 const endingAlternativesOpen = ref(false);
 watch([() => state.path, () => state.closed], () => { endingAlternativesOpen.value = false; });
 
+const endingShortcut = computed(() => {
+  if (!atEnd.value || canvasNext.value.length !== 1) return;
+  if (endingAlternative.value && (!collapseEndingAlternative.value || endingAlternativesOpen.value)) return;
+  return canvasNext.value[0];
+});
+
 const showAlternativeShortcut = computed(() => {
   const fork = latestForkStep.value;
   if (state.closed || (endingAlternative.value && !collapseEndingAlternative.value) || !fork) return false;
@@ -894,9 +900,9 @@ function handleStoryKey(event: KeyboardEvent) {
     if (storyChoices.value.length === 1) {
       event.preventDefault();
       choose(storyChoices.value[0].pick);
-    } else if (nextPreview.value) {
+    } else if (endingShortcut.value) {
       event.preventDefault();
-      continueExperience();
+      endingShortcut.value.advance();
     }
     return;
   }
@@ -1421,7 +1427,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                   <div class="viz-row">
                     <div data-part="continuation">
-                      <button class="btn story-next" type="button" aria-keyshortcuts="Enter Space" @click="continueExperience">
+                      <button class="btn story-next" type="button" :aria-keyshortcuts="endingShortcut && 'Enter Space'"
+                        @click="continueExperience">
                         <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
                         <ArrowRight :size="16" aria-hidden="true" />
                       </button>
@@ -1429,15 +1436,16 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </div>
                 </div>
                 <button v-else-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
+                  :aria-keyshortcuts="endingShortcut && 'Enter Space'"
                   @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
                   <span>{{ relatedChapter.title }}</span>
                   <ArrowRight :size="15" aria-hidden="true" />
                 </button>
-                <button v-if="showEndingAlternativeToggle" class="btn-icon story-secondary-action" type="button"
-                  data-action="ending-alternatives" aria-label="试试刚才没选的走法" title="试试刚才没选的走法"
-                  :aria-expanded="endingAlternativesOpen" aria-controls="story-ending-alternatives"
-                  @click="endingAlternativesOpen = !endingAlternativesOpen">
-                  <GitBranch :size="16" aria-hidden="true" />
+                <button v-if="showEndingAlternativeToggle" class="btn story-ending-branch" type="button"
+                  data-action="ending-alternatives" :aria-expanded="endingAlternativesOpen"
+                  aria-controls="story-ending-alternatives" @click="endingAlternativesOpen = !endingAlternativesOpen">
+                  <span>其他走法</span>
+                  <ChevronDown :size="15" aria-hidden="true" />
                 </button>
               </div>
               <section v-if="endingAlternative"
@@ -1457,10 +1465,12 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 <div class="options">
                   <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
                     :label="option.label" :detail="option.detail" :revisit="option.revisit"
+                    :aria-keyshortcuts="endingShortcut && 'Enter Space'"
                     @click="followSuggestedScene(option.packId, option.id, option.pick)" />
                 </div>
               </section>
               <button v-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
+                :aria-keyshortcuts="endingShortcut && 'Enter Space'"
                 @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
                 <span>{{ nextIndependent.label }}</span>
                 <ArrowRight :size="15" aria-hidden="true" />
@@ -1707,7 +1717,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               <dt><kbd>1</kbd>–<kbd>9</kbd></dt>
               <dd>直接选择对应编号的选项</dd>
               <dt><kbd>Enter</kbd> 或 <kbd>空格</kbd></dt>
-              <dd>确认选项。只有一个行动或有同一经历的下一幕时，可直接继续。</dd>
+              <dd>确认选项。只有一个行动或后续入口时，可直接继续。</dd>
               <dt><kbd>Backspace</kbd></dt>
               <dd>退回上一幕</dd>
               <dt><kbd>Esc</kbd></dt>

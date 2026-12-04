@@ -1322,6 +1322,31 @@ class TrialTests(unittest.TestCase):
         expect(handoff).to_have_count(0)
         expect(outcome).to_contain_text("欠款还没清完")
 
+    def test_ending_keys_follow_the_only_visible_next_story(self):
+        for key in ("Enter", "Space"):
+            with self.subTest(key=key):
+                self.page.goto(PAGE)
+                self.page.evaluate("(key) => localStorage.removeItem(key)", STORAGE_KEY)
+                self.page.reload()
+                self.open_entry("退休与晚年", "careHomeRoom")
+                self.choose(0)
+                expect(self.part("feedback-text")).to_contain_text("入住后吃穿方便些")
+                next_story = self.part("next-stories").get_by_role("button")
+                expect(next_story).to_have_count(1)
+                expect(next_story).to_contain_text("晚年结伴，先合住还是登记")
+                expect(next_story).to_have_attribute("aria-keyshortcuts", "Enter Space")
+
+                disclosure = self.action("ending-alternatives")
+                disclosure.click()
+                expect(next_story).not_to_have_attribute("aria-keyshortcuts", "Enter Space")
+                self.part("question").focus()
+                self.page.keyboard.press(key)
+                expect(self.part("feedback-text")).to_contain_text("入住后吃穿方便些")
+                disclosure.click()
+                self.part("question").focus()
+                self.page.keyboard.press(key)
+                expect(self.part("question")).to_have_text("晚年结伴，先合住还是登记")
+
     def test_ending_disclosure_compares_unread_actions_and_keeps_the_original_result(self):
         self.page.set_viewport_size({"width": 320, "height": 680})
         self.page.context.set_offline(True)
@@ -1330,8 +1355,9 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         disclosure = self.action("ending-alternatives")
         alternatives = self.part("ending-alternatives")
-        expect(disclosure).to_have_accessible_name("试试刚才没选的走法")
-        expect(disclosure).to_have_text("")
+        expect(disclosure).to_have_accessible_name("其他走法")
+        expect(disclosure).to_have_text("其他走法")
+        self.assertGreaterEqual(disclosure.bounding_box()["height"], 44)
         expect(disclosure).to_have_attribute("aria-expanded", "false")
         expect(alternatives).to_be_hidden()
         expect(self.part("related-experience")).to_be_visible()

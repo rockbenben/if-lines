@@ -2065,17 +2065,38 @@ details[open] > summary .drawer-chevron {
 
 .story-ending-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  gap: .3rem;
+  gap: .3rem .65rem;
 }
 
 .story-ending-links > :is(.story-continuation, .story-guided-continuation) {
-  flex: 1;
+  flex: 1 1 26rem;
   min-width: 0;
 }
 
-.story-ending-links > .btn-icon {
+.scene-stage .story-ending-branch {
   flex: none;
+  padding: .35rem .75rem;
+  border-color: #476861;
+  border-radius: 999px;
+  background: #122523;
+  color: #d5e5df;
+  font-size: .86rem;
+}
+
+.scene-stage .story-ending-branch:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: #81aaa0;
+  background: #1b3631;
+  color: #f3f7f5;
+}
+
+#commute-if .story-ending-branch:focus-visible {
+  outline-color: #b7f0e7;
+}
+
+.story-ending-branch[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 .story-next {
