@@ -190,9 +190,7 @@ function submitSearch() {
       @pointerenter="pointerInside = $event.pointerType !== 'touch'" @pointerleave="pointerInside = false"
       @focusin="pauseOnKeyboardEntry">
       <div class="directory-shot">
-        <Transition name="directory-shot">
-          <SceneImage :key="preview.id" :scene-id="preview.id" mode="cover" />
-        </Transition>
+        <SceneImage :scene-id="preview.id" mode="cover" />
       </div>
       <div class="directory-light" aria-hidden="true"></div>
       <div class="directory-hero-content">

@@ -449,6 +449,21 @@ class TrialTests(unittest.TestCase):
                                for scene in featured_scenes[1:])
         expect(self.part("packages").locator("[data-pack]").last.locator("img")).to_have_count(0)
         self.assertTrue(featured_images.issubset(requests), requests)
+        first_cover, next_cover = (self.scene_images[scene].name for scene in featured_scenes[:2])
+        hero = self.part("directory-hero")
+        cover = hero.locator(".directory-shot").get_by_role("img")
+        expect(cover.locator("..")).to_have_class(re.compile(r"\bis-loaded\b"))
+        next_compact = compact_scene_filename(next_cover)
+        cover_request = f"{base}scenes/{next_compact}"
+        pending_cover = []
+        self.page.route(cover_request, lambda route: pending_cover.append(route))
+        with self.page.expect_request(cover_request):
+            hero.locator("[data-preview]").nth(1).click()
+        try:
+            expect(cover).to_have_attribute("src", f"{base}scenes/{first_cover}")
+        finally:
+            pending_cover.pop().fulfill(path=DIST / "scenes" / next_compact, content_type="image/webp")
+        expect(cover).to_have_attribute("src", f"{base}scenes/{next_cover}")
         public_search = self.page.get_by_role("button", name="找公开经历")
         expect(public_search).to_have_attribute("aria-expanded", "false")
         self.page.get_by_role("searchbox").fill("不存在的目录词")
@@ -480,8 +495,16 @@ class TrialTests(unittest.TestCase):
         self.assertTrue(any("/assets/FlowCanvasMap-" in url for url in requests), requests)
         self.page.keyboard.press("Escape")
         expect(self.page.locator('[data-canvas="stage"]')).to_be_visible()
-        self.choose(0)
-        expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+        delayed_path = compact_scene_filename(missing_image)
+        pending = []
+        self.page.route(f"**/scenes/{delayed_path}", lambda route: pending.append(route))
+        with self.page.expect_request(f"**/scenes/{delayed_path}"):
+            self.choose(0)
+        try:
+            expect(self.part("question")).to_have_text("出了站，怎么去学校？")
+            self.expect_scene_image("firstCampusTrip")
+        finally:
+            pending.pop().abort()
         expect(self.part("scene-image")).to_have_count(0)
         self.choose(0)
         self.open_tools()

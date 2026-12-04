@@ -1280,7 +1280,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
 
       <div class="flow-viewport">
 
-        <article v-show="!canvasMapOpen" :key="start" class="story-page scene-stage" data-canvas="stage"
+        <article v-show="!canvasMapOpen" class="story-page scene-stage" data-canvas="stage"
           :class="[flowMotionClass, { 'chapter-cut': chapterCut, 'story-page--ended': atEnd && !state.closed, 'story-page--chapter-opening': openingChapter && !state.closed, 'scene-stage--illustrated': hasSceneArtwork, 'scene-stage--closed': state.closed, 'scene-stage--cast': choosingPerson, 'scene-stage--epilogue': storyByline && atEnd && resultCaption && !state.closed }]"
           :style="stageStyle" aria-labelledby="story-title">
           <FluidBackdrop
@@ -1291,7 +1291,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             :subtle="hasSceneArtwork"
             :active="!canvasMapOpen"
           />
-          <SceneImage v-if="artworkSceneId && hasSceneArtwork" :key="stageArtwork?.file"
+          <SceneImage v-if="artworkSceneId && hasSceneArtwork"
             :scene-id="artworkSceneId" :ending="atEnd" @settled="firstArtworkSettled = true" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">

@@ -29,60 +29,91 @@ const artwork = computed(() => {
   return (props.packCover && scene?.cover) || scene;
 });
 const imageUrl = computed(() => artwork.value && imageUrls[`./assets/scenes/${artwork.value.file}.webp`]);
-const failed = ref(false);
-const resizedFailed = ref(false);
-const loaded = ref(false);
+interface Frame {
+  artwork: NonNullable<typeof artwork.value>;
+  url: string;
+  resizedFailed: boolean;
+  loaded: boolean;
+  replacement: boolean;
+}
+
+const frames = ref<Frame[]>([]);
+const responsive = import.meta.env.PROD;
 const lazy = computed(() => props.mode === 'thumb' && !props.eager);
 const imageSizes = computed(() => props.sizes ?? (lazy.value ? 'auto, 100vw' : artworkSizes));
-const imageSources = computed(() => import.meta.env.PROD && imageUrl.value && !resizedFailed.value
-  ? artworkSrcset(imageUrl.value, props.mode === 'thumb') : undefined);
 
-watch(imageUrl, () => {
-  failed.value = false;
-  resizedFailed.value = false;
-  loaded.value = false;
-});
+watch([artwork, imageUrl], ([nextArtwork, url]) => {
+  if (!nextArtwork || !url) {
+    frames.value = [];
+    return;
+  }
 
-function handleImageError(event: Event) {
+  const existing = frames.value.find(frame => frame.url === url);
+  if (existing) {
+    existing.artwork = nextArtwork;
+    if (existing.loaded) frames.value = [existing];
+    return;
+  }
+
+  const previous = props.mode === 'thumb' ? undefined : frames.value.find(frame => frame.loaded);
+  const next = { artwork: nextArtwork, url, resizedFailed: false, loaded: false, replacement: !!previous };
+  frames.value = previous ? [previous, next] : [next];
+}, { immediate: true });
+
+function imageSources(frame: Frame) {
+  return responsive && !frame.resizedFailed
+    ? artworkSrcset(frame.url, props.mode === 'thumb') : undefined;
+}
+
+function handleImageError(frame: Frame, event: Event) {
+  if (frames.value.at(-1) !== frame) return;
   const image = event.currentTarget as HTMLImageElement;
-  if (imageSources.value && image.currentSrc && image.currentSrc !== image.src) {
-    resizedFailed.value = true;
+  if (imageSources(frame) && image.currentSrc && image.currentSrc !== image.src) {
+    frame.resizedFailed = true;
   } else {
-    failed.value = true;
+    frames.value = [];
     emit('settled');
   }
 }
 
-function handleImageLoad() {
-  loaded.value = true;
+async function handleImageLoad(frame: Frame, event: Event) {
+  if (frame.loaded || frames.value.at(-1) !== frame) return;
+  const image = event.currentTarget as HTMLImageElement;
+  // Keep the visible frame in place until the replacement can paint.
+  if (props.mode !== 'thumb') await image.decode().catch(() => undefined);
+  if (frames.value.at(-1) !== frame || !image.complete || !image.naturalWidth) return;
+  frame.loaded = true;
+  frames.value = [frame];
   emit('settled');
 }
 </script>
 
 <template>
   <figure
-    v-if="artwork && imageUrl && !failed"
+    v-for="(frame, index) in frames"
+    :key="frame.url"
     class="scene-image"
     :class="[
       'scene-image--' + mode,
-      { 'is-loaded': loaded, 'is-accented': accented },
+      { 'is-loaded': frame.loaded, 'is-accented': accented, 'is-replacement': frame.replacement,
+        'is-pending': index > 0, 'is-retained': index === 0 && frames.length > 1 },
     ]"
-    :data-part="mode === 'stage' ? 'scene-image' : undefined"
-    :style="artwork.focalPoint ? { '--scene-focal': artwork.focalPoint } : undefined"
+    :data-part="mode === 'stage' && index === 0 ? 'scene-image' : undefined"
+    :style="frame.artwork.focalPoint ? { '--scene-focal': frame.artwork.focalPoint } : undefined"
   >
     <!-- Set lazy loading before srcset so the browser can use the rendered width for sizes="auto". -->
     <img
       :loading="lazy ? 'lazy' : undefined"
-      :sizes="imageSources ? imageSizes : undefined"
-      :srcset="imageSources"
-      :src="imageUrl"
-      :alt="artwork.alt"
+      :sizes="responsive && !frame.resizedFailed ? imageSizes : undefined"
+      :srcset="imageSources(frame)"
+      :src="frame.url"
+      :alt="frame.artwork.alt"
       width="1080"
       height="720"
       :fetchpriority="mode !== 'thumb' ? 'high' : undefined"
       decoding="async"
-      @load="handleImageLoad"
-      @error="handleImageError"
+      @load="handleImageLoad(frame, $event)"
+      @error="handleImageError(frame, $event)"
     >
     <figcaption v-if="mode === 'stage'" class="scene-image-caption">情境插图</figcaption>
   </figure>
@@ -94,6 +125,10 @@ function handleImageLoad() {
   position: relative;
   overflow: hidden;
   background: transparent;
+}
+
+.scene-image.is-pending {
+  visibility: hidden;
 }
 
 .scene-image--stage {

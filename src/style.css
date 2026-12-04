@@ -827,16 +827,9 @@ body:has(#commute-if.is-directory) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .directory-shot-enter-active {
-    z-index: 1;
+  .directory-shot .scene-image.is-loaded.is-replacement {
     animation: directory-reveal 720ms cubic-bezier(.2, .7, .2, 1) both;
   }
-
-  .directory-shot-leave-active {
-    transition: opacity 720ms ease-out;
-  }
-
-  .directory-shot-leave-to { opacity: .65; }
 
   .directory-light::after {
     animation: directory-light-drift 9s ease-in-out infinite alternate;
@@ -862,8 +855,8 @@ body:has(#commute-if.is-directory) {
   }
 
   @keyframes directory-reveal {
-    from { opacity: .12; transform: scale(1.06); clip-path: inset(0 0 0 26%); }
-    to { opacity: 1; transform: scale(1); clip-path: inset(0); }
+    from { transform: scale(1.06); }
+    to { transform: scale(1); }
   }
 
   @keyframes directory-light-drift {
@@ -2324,13 +2317,13 @@ dialog.stage-drawer[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.flow-enter-forward, .flow-enter-backward, .flow-enter-branch, .chapter-cut) .scene-image--stage {
+  :is(.flow-enter-forward, .flow-enter-backward, .flow-enter-branch, .chapter-cut) .scene-image--stage.is-loaded:not(.is-retained) {
     --scene-enter-scale: 1.02;
     animation: scene-enter 380ms cubic-bezier(.22, 1, .36, 1) both;
   }
 
   .flow-enter-backward .scene-image--stage {
-    --scene-enter-scale: .99;
+    --scene-enter-scale: 1.01;
   }
 
   :is(.flow-enter-branch, .chapter-cut) .scene-image--stage {
@@ -2338,8 +2331,8 @@ dialog.stage-drawer[open]::backdrop {
   }
 
   @keyframes scene-enter {
-    from { opacity: .82; transform: scale(var(--scene-enter-scale)); }
-    to { opacity: 1; transform: scale(1); }
+    from { transform: scale(var(--scene-enter-scale)); }
+    to { transform: scale(1); }
   }
 }
 
