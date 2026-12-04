@@ -2743,6 +2743,59 @@ class TrialTests(unittest.TestCase):
         self.choose(1)
         expect(self.part("feedback-text")).to_have_text(first_result)
 
+    def test_holiday_choice_history_follows_the_person_across_openings(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("伴侣与家庭", "firstHoliday")
+        self.choose(0)
+        outcome = self.part("feedback-text").inner_text()
+        self.quick("back").click()
+        self.close_stage_menu()
+        self.action("entries").click()
+        self.open_entry("伴侣与家庭", "holiday")
+        self.page.reload()
+        options = self.part("options")
+        seen = options.get_by_role("button").filter(has=self.page.get_by_role("img", name="已走过"))
+        expect(seen).to_have_count(1)
+        expect(seen).to_contain_text("各自回自己家")
+        self.choose(0)
+        alternatives = self.part("ending-alternatives").get_by_role("button")
+        expect(alternatives).to_have_count(2)
+        expect(alternatives.filter(has_text="各自回自己家")).to_have_count(0)
+        self.open_drawer_section("navigation")
+        step = self.part("history").locator(":scope > li").first
+        step.locator("details > summary").first.click()
+        replay = step.get_by_role("button", name="改选：各自回自己家")
+        expect(replay.get_by_role("img", name="已走过")).to_be_visible()
+        replay.click()
+        expect(self.part("feedback-text")).to_have_text(outcome)
+
+    def test_shared_action_history_from_either_directory_entry(self):
+        pairs = json.loads(subprocess.check_output(
+            ["node", "--input-type=module", "-e",
+             "import {sharedActionResults} from './src/data.ts'; console.log(JSON.stringify(sharedActionResults))"],
+            cwd=DIST.parent, text=True, encoding="utf-8",
+        ))
+        self.page.context.set_offline(True)
+        for left, i, right, j in pairs:
+            for source, pick, target, equivalent in ((left, i, right, j), (right, j, left, i)):
+                with self.subTest(source=source, pick=pick, target=target):
+                    self.page.goto(PAGE)
+                    self.page.evaluate("localStorage.clear()")
+                    self.page.reload()
+                    self.open_entry(None, source)
+                    self.choose(pick)
+                    outcome = self.part("feedback-text").inner_text()
+                    self.action("entries").click()
+                    self.open_entry(None, target)
+                    options = self.part("options")
+                    expect(options.get_by_role("img", name="已走过")).to_have_count(1)
+                    action = options.get_by_role("button").nth(equivalent)
+                    expect(action.get_by_role("img", name="已走过")).to_be_visible()
+                    action.click()
+                    expect(self.part("feedback-text")).to_have_text(outcome)
+
     def test_return_weather_explains_the_two_trips_before_selecting(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.context.set_offline(True)

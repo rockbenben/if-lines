@@ -106,7 +106,7 @@ const openingPerspectives = computed(() => {
   if (!cast) return [];
   return Object.entries(cast).map(([person, profile]) => {
     const actions = picks.filter(pick => choicePerson(scenes[id], pick) === person);
-    return { ...profile, person, actions, revisit: actions.some(pick => playHistory.value.choiceKeys.has(`${id}:${pick}`)) };
+    return { ...profile, person, actions, revisit: actions.some(pick => playHistory.value.readChoices.has(`${id}:${pick}`)) };
   }).filter(profile => profile.actions.length);
 });
 const selectedPerspective = computed(() => openingPerspectives.value.find(profile => profile.person === state.openingPerson));
@@ -355,7 +355,7 @@ const playHistory = computed(() => {
       readChoices.add(otherKey);
     }
   }
-  return { seenScenes, chosenScenes, choiceKeys, readChoices, comparableChoices };
+  return { seenScenes, chosenScenes, readChoices, comparableChoices };
 });
 
 const choices = computed(() => {
@@ -365,7 +365,7 @@ const choices = computed(() => {
     pick,
     label: actionLabel(id, pick),
     detail: choiceDetail(id, pick),
-    revisit: playHistory.value.choiceKeys.has(`${id}:${pick}`),
+    revisit: playHistory.value.readChoices.has(`${id}:${pick}`),
   }));
 });
 
@@ -551,7 +551,7 @@ const latestForkStep = computed(() => {
 const untriedEndingFork = computed(() => {
   const fork = latestForkStep.value;
   if (!atEnd.value || !fork) return null;
-  const picks = otherPicks(fork.step).filter(pick => !playHistory.value.choiceKeys.has(fork.step.id + ':' + pick));
+  const picks = otherPicks(fork.step).filter(pick => !playHistory.value.readChoices.has(fork.step.id + ':' + pick));
   return picks.length ? { ...fork, picks } : null;
 });
 
@@ -1547,7 +1547,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     <div v-if="!finishedJourney && step.picks.length > 1" class="viz-row">
                       <ChoiceCard v-for="pick in otherPicks(step)" :key="pick" variant="choice"
                         :label="'改选：' + actionLabel(step.id, pick)" :detail="choiceDetail(step.id, pick)"
-                        :handoff="stepHandoff(step, pick)" :revisit="playHistory.choiceKeys.has(`${step.id}:${pick}`)"
+                        :handoff="stepHandoff(step, pick)" :revisit="playHistory.readChoices.has(`${step.id}:${pick}`)"
                         @click="switchChoice(step, index, pick)" />
                     </div>
                   </details>
