@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import catalog from '../src/catalog.json' with { type: 'json' };
 import { continuationContexts } from '../src/continuationContexts.ts';
 import { experiencePacks, people, scenes } from '../src/data.ts';
-import { entries, nextExperience, nextIndependentOpening, packIdsForExperience, packsForScene, relatedExperience, suggestedExperiences } from '../src/directory.ts';
+import { entries, featuredOpeningCandidates, nextExperience, nextIndependentOpening, packIdsForExperience, packsForScene, relatedExperience, suggestedExperiences } from '../src/directory.ts';
 import { stepSources } from '../src/experience.ts';
 import { afterEndScene, choiceDetail, choicePerson, choiceTransitionContext, locate, nextScene, restorePath, storyRoute } from '../src/routes.ts';
 import { restore, save } from '../src/storage.ts';
@@ -18,6 +18,10 @@ assert.equal(codingSources[1].url, people.oldPC[1]);
 assert.equal(codingSources[1].passage, undefined);
 assert.equal(directory.size, entries.length);
 assert.deepEqual([...directory].sort(), Object.keys(scenes).sort());
+assert.deepEqual(new Set(featuredOpeningCandidates.map(({ stage }) => stage)), new Set(entries.map(({ stage }) => stage)));
+for (const { id } of featuredOpeningCandidates) {
+  assert.ok(new Set(scenes[id].choices.map(([, , outcome]) => outcome)).size > 1, id);
+}
 for (const [id, scene] of Object.entries(scenes)) {
   assert.ok(Object.hasOwn(people, scene.who), id);
   assert.equal(typeof scene.title, 'string', id);

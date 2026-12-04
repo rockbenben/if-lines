@@ -6,7 +6,7 @@ import DirectoryPackCard from './DirectoryPackCard.vue';
 import ExperienceSearch from './ExperienceSearch.vue';
 import SceneImage from './SceneImage.vue';
 import { entryGroups, scenes } from './data.ts';
-import { exactEntries, exactPacks, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
+import { exactEntries, exactPacks, featuredOpeningCandidates, findEntries, findPacks, openingCandidates, packIds, packStages } from './directory.ts';
 
 const props = defineProps<{ active: boolean; seenScenes: ReadonlySet<string> }>();
 const emit = defineEmits<{
@@ -40,9 +40,9 @@ function openRandomScene(trigger: HTMLElement) {
 }
 
 function sampleOpenings() {
-  let candidates = openingCandidates;
+  let candidates = featuredOpeningCandidates;
   const first = candidates[Number(document.documentElement.dataset.directoryOpening)];
-  const sample: ((typeof openingCandidates)[number] & { color: string })[] = [];
+  const sample: ((typeof featuredOpeningCandidates)[number] & { color: string })[] = [];
   for (const color of ['amber', 'rose', 'jade']) {
     const picked = (!sample.length && first) || candidates[Math.floor(Math.random() * candidates.length)];
     if (!picked) break;

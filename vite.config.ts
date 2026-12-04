@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue';
 import sharp from 'sharp';
 import { configuredExperienceApi } from './server/similar-experiences/api.mjs';
 import { artworkSizes, artworkWidth, compactArtworkWidth, resizedArtworkQuality, resizedArtworkSuffix, resizedArtworkUrl, thumbnailWidth } from './src/artworkSources.ts';
-import { openingCandidates } from './src/directory.ts';
+import { featuredOpeningCandidates } from './src/directory.ts';
 import { getSceneArtwork } from './src/sceneVisuals.ts';
 
 export default defineConfig({
@@ -70,7 +70,7 @@ export default defineConfig({
           const images = new Map(sceneImages.flatMap(asset =>
             asset.originalFileNames.map(name => [name, asset.fileName] as const)));
           // Keep the build-time image URLs in the same order as the directory's candidates.
-          const covers = openingCandidates.map(({ id }) => {
+          const covers = featuredOpeningCandidates.map(({ id }) => {
             const artwork = getSceneArtwork(id);
             const file = artwork && images.get(`src/assets/scenes/${artwork.file}.webp`);
             return file?.slice('scenes/'.length, -'.webp'.length);
