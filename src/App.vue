@@ -515,7 +515,7 @@ const canvasNext = computed(() => {
   const others = suggestedStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
     advance: () => followSuggestedScene(option.packId, option.id, option.pick) }));
   const independent = nextIndependent.value;
-  if (independent) others.unshift({ id: independent.id, title: independent.label, detail: '下一段经历',
+  if (independent) others.unshift({ id: independent.id, title: independent.label, detail: '',
     advance: () => followSuggestedScene(independent.packId, independent.id) });
   return others;
 });
@@ -1431,13 +1431,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 对照两个人的走法<ArrowRight :size="15" aria-hidden="true" />
               </button>
               <EndingAlternatives v-if="endingAlternative && !earlierFork" :fork="endingAlternative"
-                title="同一问题的其他走法" :shortcut="endingKeys" @choose="tryEndingChoice" />
+                :shortcut="endingKeys" @choose="tryEndingChoice" />
               <div v-if="nextPreview || relatedChapter || nextStories.length || nextIndependent || earlierFork"
                 class="story-ending-links">
                 <div class="story-onward">
-                  <p v-if="nextPreview || relatedChapter" class="ending-label">
-                    {{ nextPreview ? '这段经历的下一幕' : '下一段经历' }}
-                  </p>
                   <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
                     <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
                       <img :src="kanshanWave" width="54" height="72" alt="" />
@@ -1464,7 +1461,6 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   </button>
                   <section v-else-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
                     aria-label="接下来可以体验的情境">
-                    <h3 class="story-continuation-title">{{ nextIndependent ? '看过的走法' : '下一段经历' }}</h3>
                     <div class="options">
                       <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
                         :label="option.label" :detail="option.detail" :revisit="option.revisit"
@@ -1472,7 +1468,6 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                         @click="followSuggestedScene(option.packId, option.id, option.pick)" />
                     </div>
                   </section>
-                  <p v-if="nextIndependent" class="ending-label">下一段经历</p>
                   <button v-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
                     :aria-keyshortcuts="endingKeys"
                     data-ending-choice @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
@@ -1487,7 +1482,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 </button>
               </div>
               <EndingAlternatives v-if="endingAlternative && earlierFork" v-show="endingAlternativesOpen"
-                :fork="endingAlternative" :title="endingAlternative.question" :shortcut="endingAlternativesOpen ? endingKeys : undefined"
+                :fork="endingAlternative" :question="endingAlternative.question" :shortcut="endingAlternativesOpen ? endingKeys : undefined"
                 @choose="tryEndingChoice" />
               <div v-if="atEnd && !state.closed" class="story-actions story-ending-tools viz-row"
                 :data-part="nextPreview ? undefined : 'journey-end'" role="group" aria-label="这段经历的资料">

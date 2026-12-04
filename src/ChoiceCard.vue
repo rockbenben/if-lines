@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, History } from '@lucide/vue';
+import { ChevronRight, History, Split } from '@lucide/vue';
 
 defineProps<{
   label: string;
@@ -9,6 +9,7 @@ defineProps<{
   variant?: 'choice' | 'pack' | 'track' | 'entry';
   badge?: string;
   revisit?: boolean;
+  alternative?: boolean;
 }>();
 </script>
 
@@ -27,6 +28,6 @@ defineProps<{
       <span v-if="handoff" class="option-person">{{ handoff }}</span>
       <span v-if="detail" class="text-muted option-detail">{{ detail }}</span>
     </span>
-    <ChevronRight class="option-arrow" :size="16" aria-hidden="true" />
+    <component :is="alternative ? Split : ChevronRight" class="option-arrow" :size="16" aria-hidden="true" />
   </button>
 </template>
