@@ -275,6 +275,33 @@ class TrialTests(unittest.TestCase):
         expect(self.part("directory-hero")).to_be_visible()
         expect(self.page).to_have_url(PAGE)
 
+    def test_browser_back_and_forward_keep_directory_search_and_story_progress(self):
+        page = self.page
+        page.context.set_offline(True)
+        page.goto(PAGE)
+        page.get_by_role("button", name="搜索经历", exact=True).click()
+        search = page.get_by_role("searchbox")
+        search.fill("大学与深造")
+        page.locator('[data-pack="college"]').click()
+        picker = page.locator(".track-picker")
+        expect(picker).to_be_visible()
+        picker.get_by_role("button", name="转系、重修，还是和家里谈退学", exact=False).click()
+        self.choose(0)
+        result = self.part("feedback-text")
+        expect(result).to_be_visible()
+        outcome = result.inner_text()
+
+        page.go_back()
+        expect(picker).to_be_visible()
+        page.go_back()
+        expect(search).to_have_value("大学与深造")
+        page.go_forward()
+        expect(picker).to_be_visible()
+        page.go_forward()
+        expect(result).to_have_text(outcome)
+        self.action("entries").click()
+        expect(search).to_have_value("大学与深造")
+
     def test_starting_another_route_keeps_first_unfinished_progress_after_reload(self):
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
@@ -1019,7 +1046,7 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         self.advance()
         self.choose(0)
-        self.page.get_by_role("button", name="查看经验包").click()
+        self.page.get_by_role("button", name="查看和下载经验包").click()
 
         pack = self.part("earned-pack")
         expect(pack.get_by_role("heading")).to_be_focused()
@@ -1343,9 +1370,9 @@ class TrialTests(unittest.TestCase):
         expect(self.part("context")).to_have_count(0)
         expect(self.part("options")).to_have_count(0)
         source = self.page.get_by_role("button", name="原文出处")
-        pack = self.page.get_by_role("button", name="查看经验包")
-        for action in (source, pack):
-            expect(action).to_have_text("")
+        pack = self.page.get_by_role("button", name="查看和下载经验包")
+        for action, label in ((source, "原文出处"), (pack, "查看和下载经验包")):
+            expect(action).to_have_text(label)
             self.assertGreaterEqual(action.bounding_box()["width"], 44)
             self.assertGreaterEqual(action.bounding_box()["height"], 44)
         self.assertLess(outcome.bounding_box()["y"], related.bounding_box()["y"])
@@ -2120,6 +2147,30 @@ class TrialTests(unittest.TestCase):
         expect(clear).to_be_focused()
         expect(clear).to_have_css("outline-style", "solid")
         expect(field).to_have_css("border-color", idle_border)
+
+    def test_directory_and_public_search_keep_their_own_input(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 740})
+        page.goto(PAGE)
+        directory = page.locator("#directory-search")
+        directory.fill("我想去火星种菜")
+        page.get_by_role("button", name="用这句话找公开经历").click()
+        situation = page.get_by_label("描述处境或输入关键词")
+        expect(directory).to_be_hidden()
+        expect(situation).to_have_value("我想去火星种菜")
+        situation.fill("在外地工作时怎么照顾家里的老人")
+        page.get_by_role("button", name="返回目录").click()
+        expect(directory).to_have_value("我想去火星种菜")
+        page.get_by_role("button", name="继续找公开经历").click()
+        expect(situation).to_have_value("在外地工作时怎么照顾家里的老人")
+        situation.fill("")
+        page.get_by_role("button", name="返回目录").click()
+        page.get_by_role("button", name="用这句话找公开经历").click()
+        expect(situation).to_have_value("我想去火星种菜")
+        page.get_by_role("button", name="搜索经历", exact=True).click()
+        expect(directory).to_be_focused()
+        directory.fill("转专业")
+        expect(self.part("search-results")).to_be_visible()
 
     def test_static_zhihu_search_uses_the_visitors_credential(self):
         page = self.page

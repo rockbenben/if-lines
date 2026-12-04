@@ -39,7 +39,13 @@ const stageMessages: Record<SearchStage, string> = {
   experiences: '正在从来源中核对亲历…',
   outcomes: '正在复核已发生的后续…',
 };
-let lastDirectoryQuery = '';
+const lastDirectoryQuery = ref('');
+const canContinueDraft = computed(() => !!situation.value.trim() && props.query === lastDirectoryQuery.value);
+const searchLabel = computed(() => {
+  if (expanded.value) return '返回目录';
+  if (canContinueDraft.value && situation.value !== props.query.slice(0, 600)) return '继续找公开经历';
+  return props.directoryEmpty ? '用这句话找公开经历' : '找公开经历';
+});
 let current: AbortController | undefined;
 
 function cancelSearch() {
@@ -113,11 +119,10 @@ async function togglePanel() {
     return;
   }
   expanded.value = true;
-  const newDirectoryQuery = props.query !== lastDirectoryQuery;
-  if (props.query && (props.directoryEmpty || newDirectoryQuery)) {
+  if (props.query && !canContinueDraft.value) {
     situation.value = props.query.slice(0, 600);
   }
-  lastDirectoryQuery = props.query;
+  lastDirectoryQuery.value = props.query;
   if (!secret.value) {
     credentialOpen.value = true;
     return;
@@ -217,7 +222,7 @@ async function submit() {
         :class="{ 'is-suggested': directoryEmpty && !expanded, 'is-open': expanded }"
         type="button" :aria-expanded="expanded" aria-controls="experience-search-panel" @click="togglePanel">
         <Search :size="16" aria-hidden="true" />
-        {{ expanded ? '返回目录' : directoryEmpty ? '用这句话找公开经历' : '找公开经历' }}
+        {{ searchLabel }}
         <ChevronDown class="toggle-chevron" :size="14" aria-hidden="true" />
       </button>
       <button class="btn-link credential-toggle" :class="'is-' + credentialState" type="button"

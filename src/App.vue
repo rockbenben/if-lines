@@ -60,8 +60,12 @@ const pack = computed(() => state.pack ? experiencePacks[state.pack] : null);
 const start = computed(() => state.path[0]?.jump);
 const inStory = computed(() => Boolean(state.path.length));
 const hasCurrentProgress = computed(() => inStory.value || Boolean(state.pack));
-const browsingDirectory = ref(new URLSearchParams(window.location.search).get('view') !== STORY_VIEW);
+function historyPackId(value: unknown): string | null {
+  return typeof value === 'string' && Object.hasOwn(experiencePacks, value) ? value : null;
+}
+
 const previewPackId = ref<string | null>(null);
+const browsingDirectory = ref(new URLSearchParams(window.location.search).get('view') !== STORY_VIEW);
 const trackPackId = computed(() => previewPackId.value ?? (!inStory.value ? state.pack : null));
 const trackPack = computed(() => trackPackId.value ? experiencePacks[trackPackId.value] : null);
 const trackStages = computed(() => trackPackId.value ? packStages.get(trackPackId.value)! : []);
@@ -634,18 +638,33 @@ watch(home, active => {
   if (active) directoryVisited.value = true;
 });
 
-watch(playing, showStory => {
+watch([home, playing, previewPackId], ([showDirectory, showStory, packId], previous) => {
   const url = new URL(window.location.href);
   const view = url.searchParams.get('view');
+  const current = window.history.state?.ifLinesView;
+  const nextPack = showDirectory || showStory ? null : packId;
+  if ((view === STORY_VIEW) === showStory && view !== 'directory' && (current?.packId ?? null) === nextPack) return;
+
   if (showStory) {
-    if (view === STORY_VIEW) return;
     url.searchParams.set('view', STORY_VIEW);
-  } else {
-    if (view !== STORY_VIEW && view !== 'directory') return;
+  } else if (view === STORY_VIEW || view === 'directory') {
     url.searchParams.delete('view');
   }
-  window.history.replaceState(window.history.state, '', url);
+
+  // The reader has one current route, so reopening its pack replaces the story entry.
+  const push = previous.length > 0 && !showDirectory && !(previous[1] && nextPack);
+  const depth = showDirectory ? 0 : (current?.depth ?? 0) + Number(push);
+  const entry = { ...window.history.state, ifLinesView: { packId: nextPack, depth } };
+  if (push) window.history.pushState(entry, '', url);
+  else window.history.replaceState(entry, '', url);
 }, { immediate: true });
+
+function handleViewHistory(event: PopStateEvent) {
+  const showStory = new URLSearchParams(window.location.search).get('view') === STORY_VIEW;
+  const packId = historyPackId(event.state?.ifLinesView?.packId);
+  browseDirectory(!showStory && !packId);
+  previewPackId.value = packId;
+}
 
 watchEffect(() => {
   if (typeof document === 'undefined') return;
@@ -656,11 +675,14 @@ watchEffect(() => {
 });
 
 let mediaQuery: MediaQueryList | undefined;
+const scrollRestoration = window.history.scrollRestoration;
 function handleMediaChange(event: MediaQueryListEvent) {
   systemDark.value = event.matches;
 }
 
 onMounted(() => {
+  // The directory restores its own focus and scroll position when it opens.
+  window.history.scrollRestoration = 'manual';
   if (typeof window.matchMedia === 'function') {
     mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     mediaQuery.addEventListener('change', handleMediaChange);
@@ -668,12 +690,15 @@ onMounted(() => {
   window.addEventListener('storage', handleStorageChange);
   window.addEventListener('openai:set_globals', handleHostState);
   window.addEventListener('keydown', handleStoryKey);
+  window.addEventListener('popstate', handleViewHistory);
   if (playing.value) heading.value?.focus({ preventScroll: true });
 });
 onUnmounted(() => {
+  window.history.scrollRestoration = scrollRestoration;
   window.removeEventListener('storage', handleStorageChange);
   window.removeEventListener('openai:set_globals', handleHostState);
   window.removeEventListener('keydown', handleStoryKey);
+  window.removeEventListener('popstate', handleViewHistory);
   mediaQuery?.removeEventListener('change', handleMediaChange);
   clearFlowMotion();
 });
@@ -841,6 +866,13 @@ function browseDirectory(open: boolean) {
     heading.value?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
+}
+
+function returnToDirectory() {
+  const depth = window.history.state?.ifLinesView?.depth;
+  // Return to the original directory entry even when a pack picker sits between it and the story.
+  if (depth) window.history.go(-depth);
+  else browseDirectory(true);
 }
 
 function choose(pick: number) {
@@ -1296,7 +1328,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         <div class="track-picker-hero-inner">
           <div class="track-picker-top">
             <p v-if="trackStages.length === 1" class="eyebrow-tag">{{ trackStages[0] }}</p>
-            <button class="btn-link" type="button" @click="browseDirectory(true)">
+            <button class="btn-link" type="button" @click="returnToDirectory">
               <ArrowLeft :size="14" aria-hidden="true" />
               <span>返回经验目录</span>
             </button>
@@ -1322,7 +1354,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
       :class="{ 'flow-workspace--map': canvasMapOpen }">
       <div class="flow-top-bar">
         <button v-if="!stageDrawerOpen" class="flow-ribbon-toggle flow-ribbon-dir" type="button" data-action="entries"
-          aria-label="经验目录" title="经验目录" @click="browseDirectory(true)">
+          aria-label="经验目录" title="经验目录" @click="returnToDirectory">
           <ArrowLeft :size="14" aria-hidden="true" />
           <span>目录</span>
         </button>
@@ -1371,10 +1403,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
               <p data-part="feedback-text" aria-live="polite">{{ resultStep.consequence }}</p>
-              <button v-if="!state.closed" class="btn-icon story-secondary-action" type="button"
-                data-action="step-evidence" aria-label="原文出处" title="原文出处"
+              <button v-if="!state.closed" class="btn story-secondary-action" type="button"
+                data-action="step-evidence"
                 aria-haspopup="dialog" @click="openStepEvidence">
                 <BookOpen :size="16" aria-hidden="true" />
+                <span>原文出处</span>
               </button>
             </aside>
             <div class="story-heading">
@@ -1487,14 +1520,16 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               </button>
               <div v-if="atEnd && !state.closed" class="story-actions story-ending-tools viz-row"
                 :data-part="nextPreview ? undefined : 'journey-end'" role="group" aria-label="这段经历的资料">
-                <button v-if="resultStep" class="btn-icon story-secondary-action" type="button"
-                  data-action="step-evidence" aria-label="原文出处" title="原文出处"
+                <button v-if="resultStep" class="btn story-secondary-action" type="button"
+                  data-action="step-evidence"
                   aria-haspopup="dialog" @click="openStepEvidence">
                   <BookOpen :size="16" aria-hidden="true" />
+                  <span>原文出处</span>
                 </button>
-                <button class="btn-icon story-secondary-action" type="button" data-action="close-ending"
-                  aria-label="查看经验包" title="查看经验包" aria-haspopup="dialog" @click="finishExperience">
+                <button class="btn story-secondary-action" type="button" data-action="close-ending"
+                  aria-haspopup="dialog" @click="finishExperience">
                   <Library :size="16" aria-hidden="true" />
+                  <span>查看和下载经验包</span>
                 </button>
               </div>
               <div v-if="state.closed && !stageDrawerOpen" class="story-actions viz-row">
@@ -1550,7 +1585,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
         <h2 id="stage-drawer-title">回看与设置</h2>
         <div class="stage-drawer-header-actions">
           <button class="btn btn-ghost stage-drawer-dir" type="button" data-action="entries"
-            aria-label="经验目录" title="经验目录" @click="browseDirectory(true)">
+            aria-label="经验目录" title="经验目录" @click="returnToDirectory">
             <ArrowLeft :size="15" aria-hidden="true" />
             <span>目录</span>
           </button>

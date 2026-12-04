@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
 import { ArrowDown, ArrowRight, Pause, Play, Search as SearchIcon, Shuffle, X } from '@lucide/vue';
 import DirectoryCard from './DirectoryCard.vue';
 import DirectoryPackCard from './DirectoryPackCard.vue';
@@ -145,7 +145,9 @@ function focusLibrary() {
   library.value?.focus({ preventScroll: true });
 }
 
-function focusSearch() {
+async function focusSearch() {
+  publicSearchOpen.value = false;
+  await nextTick();
   browseLibrary();
   input.value?.focus();
 }
@@ -244,7 +246,7 @@ function submitSearch() {
         <h3 id="directory-library-title" ref="library" tabindex="-1">浏览真实经历</h3>
         <span>封面为情境插图</span>
       </div>
-      <search class="entry-search-landmark" data-part="search">
+      <search v-show="!publicSearchOpen" class="entry-search-landmark" data-part="search">
         <form class="entry-search" @submit.prevent="submitSearch">
           <label for="directory-search" class="visually-hidden">搜索经验包和抉择</label>
           <div class="search-field">
