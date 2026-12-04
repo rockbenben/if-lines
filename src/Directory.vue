@@ -264,7 +264,7 @@ function submitSearch() {
         role="status" :hidden="!query || publicSearchOpen">
         {{ matchingPacks.size || matches.length
           ? '找到 ' + matchingPacks.size + ' 个经验包，' + matches.length + ' 个抉择'
-          : '目录里没有找到相关经验包或抉择。' }}
+          : '目录里没有找到相关经历。试试更短的词，或用空格分开关键词，比如「带娃 上班」。' }}
       </p>
       <ExperienceSearch v-model:expanded="publicSearchOpen" :active="active" :query="query" :directory-empty="directoryEmpty" />
     </section>

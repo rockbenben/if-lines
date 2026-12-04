@@ -1849,6 +1849,14 @@ details[open] > summary .drawer-chevron {
   margin-inline-start: -.875rem;
 }
 
+#commute-if .story-save-hint {
+  flex-basis: 100%;
+  margin: 0;
+  padding-inline-start: .875rem;
+  color: #bdccc6;
+  font-size: .82rem;
+}
+
 .story-options {
   max-width: none;
   width: 100%;

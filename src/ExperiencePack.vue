@@ -8,6 +8,14 @@ import type { RoutePath } from './types.ts';
 const props = defineProps<{ paths: RoutePath[] }>();
 const pack = computed(() => experiencePack(props.paths));
 const download = computed(() => 'data:text/plain;charset=utf-8,' + encodeURIComponent(experienceText(pack.value)));
+const downloadName = computed(() => {
+  const parts = [pack.value.title, pack.value.steps.at(-1)?.action ?? ''];
+  const [title, action] = parts.map(part => {
+    const clean = part.replace(/[\x00-\x1f<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return Array.from(clean).slice(0, 30).join('').replace(/[.\s]+$/u, '');
+  });
+  return (title || '经历小结') + ' - ' + (action || '记录') + '.txt';
+});
 const heading = ref<HTMLElement>();
 
 function focusHeading() {
@@ -35,7 +43,7 @@ defineExpose({ focusHeading });
         </details>
       </li>
     </ol>
-    <a class="btn btn-soft" :href="download" download="人生 IF 线 - 经历小结.txt">
+    <a class="btn btn-soft" :href="download" :download="downloadName">
       <Download :size="16" aria-hidden="true" />
       <span>下载经历记录（文本）</span>
     </a>

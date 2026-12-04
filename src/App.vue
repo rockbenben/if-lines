@@ -375,12 +375,14 @@ const playHistory = computed(() => {
 });
 
 const choices = computed(() => {
-  const { id, picks } = route.value;
+  const { id, picks, following } = route.value;
   if (!id || state.closed) return [];
+  const currentPerson = following ?? samePersonBridge.value?.who ?? null;
   return picks.map(pick => ({
     pick,
     label: actionLabel(id, pick),
     detail: choiceDetail(id, pick),
+    handoff: handoffPerson(id, pick, currentPerson) ? '换一位当事人' : undefined,
     revisit: playHistory.value.readChoices.has(`${id}:${pick}`),
   }));
 });
@@ -413,7 +415,7 @@ function uniquePaths(paths: RoutePath[]) {
 const records = computed<SavedRecord[]>(() => {
   const result: SavedRecord[] = [];
   const covered = new Set<string>();
-  for (const paths of state.archivedJourneys) {
+  for (const paths of [...state.archivedJourneys].reverse()) {
     const first = scenes[paths[0]?.[0]?.jump ?? ''];
     const ending = locate(paths.at(-1)!).steps.at(-1);
     if (!first || !ending) continue;
@@ -1398,7 +1400,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
-              <p v-if="resultContext" data-part="result-context">{{ resultContext }}</p>
+              <p v-if="resultContext">
+                这一步来自另一位当事人的亲历。<br><span data-part="result-context">{{ resultContext }}</span>
+              </p>
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
               </p>
@@ -1424,7 +1428,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               </h1>
             </div>
             <div class="story-body">
-              <p v-if="resultContext && atEnd" class="story-prose" data-part="result-context">{{ resultContext }}</p>
+              <p v-if="resultContext && atEnd" class="story-prose">
+                这一步来自另一位当事人的亲历。<br><span data-part="result-context">{{ resultContext }}</span>
+              </p>
               <p v-if="resultStep && atEnd" class="story-prose" data-part="feedback-text"
                 aria-live="polite">{{ resultStep.consequence }}</p>
               <OpeningPerspectives v-if="choosingPerson" :profiles="openingPerspectives" @select="selectPerspective" />
@@ -1452,13 +1458,14 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     <span v-if="storyChoices[0].revisit" class="option-visited" role="img" aria-label="已走过" title="已走过">
                       <History :size="13" aria-hidden="true" />
                     </span>
+                    <span v-if="storyChoices[0].handoff" class="option-detail">{{ storyChoices[0].handoff }}</span>
                     <span v-if="storyChoices[0].detail && !selectedPerspective" class="option-detail">{{ storyChoices[0].detail }}</span>
                   </span>
                   <ArrowRight :size="16" aria-hidden="true" />
                 </button>
                 <template v-else>
                   <ChoiceCard v-for="(choice, index) in storyChoices" :key="choice.pick" variant="choice" :label="choice.label"
-                    :detail="choice.detail" :shortcut="index + 1" :revisit="choice.revisit" @click="choose(choice.pick)" />
+                    :handoff="choice.handoff" :detail="choice.detail" :shortcut="index + 1" :revisit="choice.revisit" @click="choose(choice.pick)" />
                 </template>
               </div>
               <button v-if="selectedPerspective" class="btn story-related-link" type="button" @click="selectPerspective(null)">
@@ -1527,10 +1534,11 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                   <span>原文出处</span>
                 </button>
                 <button class="btn story-secondary-action" type="button" data-action="close-ending"
-                  aria-haspopup="dialog" @click="finishExperience">
+                  aria-haspopup="dialog" aria-describedby="story-save-hint" @click="finishExperience">
                   <Library :size="16" aria-hidden="true" />
                   <span>查看和下载经验包</span>
                 </button>
+                <p id="story-save-hint" class="story-save-hint">打开经验包时，这段经历会保存到此浏览器的手记。</p>
               </div>
               <div v-if="state.closed && !stageDrawerOpen" class="story-actions viz-row">
                 <button v-if="finishedJourney" class="btn btn-ghost" type="button" data-action="review-journey"

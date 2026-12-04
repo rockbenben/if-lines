@@ -760,7 +760,7 @@ class TrialTests(unittest.TestCase):
         self.page.goto(PAGE)
         self.page.locator('[data-pack="campus"]').click()
         self.part("perspectives").get_by_role("button").nth(1).click()
-        expect(self.part("options")).not_to_contain_text("另一位当事人")
+        expect(self.part("options")).not_to_contain_text("换一位当事人")
         expect(self.part("options")).to_have_count(1)
         expect(self.part("context")).to_contain_text("妈妈坚持让哥哥送你")
         self.page.get_by_role("button", name="重新选人").click()
@@ -768,12 +768,13 @@ class TrialTests(unittest.TestCase):
         options = self.part("options")
         keep_person = options.get_by_role("button", name="跟着人群出站，到出口找室友")
         switch_person = options.get_by_role("button", name="跟迎上来的学长坐校车")
-        expect(keep_person).not_to_contain_text("另一位当事人")
-        expect(switch_person).not_to_contain_text("另一位当事人")
+        expect(keep_person).not_to_contain_text("换一位当事人")
+        expect(switch_person).to_contain_text("换一位当事人")
         expect(switch_person).not_to_contain_text("朱丽叶")
         expect(switch_person).to_contain_text("东川路地铁站")
         switch_person.click()
         expect(self.part("result-context")).to_contain_text("东川路地铁站")
+        expect(self.page.get_by_text("这一步来自另一位当事人的亲历。", exact=False)).to_be_visible()
         expect(self.part("feedback-text")).to_contain_text("校车")
         self.page.reload()
         expect(self.part("result-context")).to_contain_text("东川路地铁站")
@@ -1076,6 +1077,34 @@ class TrialTests(unittest.TestCase):
         saved.get_by_role("button", name="退学", exact=False).click()
         expect(saved.locator(".earned-pack .route-steps > li")).to_have_count(3)
         expect(saved.get_by_role("link", name="下载经历记录（文本）")).to_be_visible()
+
+    def test_downloads_distinguish_branches_and_journal_opens_with_newest_archive(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 740})
+        page.context.set_offline(True)
+        page.goto(PAGE)
+        self.open_entry("日常与关系", "mountain")
+        self.choose(0)
+        archive = page.get_by_role("button", name="查看和下载经验包")
+        expect(archive).to_have_accessible_description("打开经验包时，这段经历会保存到此浏览器的手记。")
+        for action in ("步行下去", "下山坐索道"):
+            archive.click()
+            with page.expect_download() as download:
+                page.get_by_role("link", name="下载经历记录（文本）").click()
+            self.assertEqual(download.value.suggested_filename, f"泰山下山要不要坐索道 - {action}.txt")
+            self.assertIn(f"行动：{action}", download.value.path().read_text(encoding="utf-8"))
+            page.get_by_role("button", name="回到结果").click()
+            if action == "步行下去":
+                page.get_by_role("button", name=re.compile("^下山坐索道")).click()
+
+        self.action("entries").click()
+        expect(self.part("directory-hero")).to_be_visible()
+        page.reload()
+        self.open_records()
+        records = self.part("journal").locator(".record-trigger-title")
+        expect(records).to_have_text(["泰山下山要不要坐索道 · 下山坐索道", "泰山下山要不要坐索道 · 步行下去"])
+        self.part("journal").get_by_role("button", name=re.compile("泰山.*步行下去")).click()
+        expect(self.part("journal").get_by_role("link", name="下载经历记录（文本）")).to_be_visible()
 
     def test_admission_ending_offers_graduate_school_and_work_as_separate_stories(self):
         self.page.set_viewport_size({"width": 320, "height": 844})
@@ -2477,6 +2506,10 @@ class TrialTests(unittest.TestCase):
     def test_search_finds_conditions_and_shows_why_they_match(self):
         self.page.goto(PAGE)
         search = self.page.get_by_role("searchbox")
+        search.fill("带娃上班")
+        expect(self.part("search-status")).to_contain_text("用空格分开关键词")
+        search.fill("带娃 上班")
+        expect(self.part("search-status")).to_have_text("找到 2 个经验包，3 个抉择")
         for query, scene, condition in [
             ("浙江民办寄宿", "migrantSchool", "家里能联系浙江民办寄宿学校。"),
             ("深圳车牌", "twoHomes", "已经摇到了深圳车牌，惠州的房子也能入住。"),
