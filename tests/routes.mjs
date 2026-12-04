@@ -264,7 +264,7 @@ const fosterEnding = locate([{ jump: 'takeKitten' }, { pick: 1 }]).steps.at(-1);
 assert.equal(nextIndependentOpening(fosterEnding, new Set(['takeKitten']), new Set())?.id, 'catSurgery');
 const recovery = { id: 'postAboutCatsRecovery', who: scenes.postAboutCatsRecovery.who };
 assert.equal(nextIndependentOpening(recovery, new Set(['takeKitten', 'catSurgery', recovery.id]), new Set())?.id,
-  'writeAfterYogaTrial');
+  'reconnect');
 const reunion = locate([{ jump: 'reconnectAfterReply' }, { pick: 0 }]).steps.at(-1);
 const reunionHistory = new Set(['reconnect', 'reconnectAfterReply']);
 assert.equal(suggestedExperiences(reunion, ['reconnect'], new Set([reunion.id]), reunionHistory)[0]?.id, 'visits');

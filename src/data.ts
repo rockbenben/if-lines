@@ -233,6 +233,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'campusHiringAfterRetakes',
     title: '放下硬件岗录用，轮到产品岗面试',
     text: '你已经查过产品岗的资料，也做了面试准备。大学时跟着老师做过的大创项目，是面试时可以讲的经历。',
+    actionLabels: { 0: '去参加产品岗面试' },
     ending: '易宽在秋招中转向产品岗，拿到宇视科技的录用并签约。',
     passages: { 0: '看哈尔滨理工大学刊登的易宽自述，从准备面试、展示项目经历到拿到宇视科技录用和签约' },
     choices: [
@@ -520,6 +521,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'jobFirstQuit',
     title: '靠积蓄过了段日子，你把眼光放到上海',
     text: '辞职后的日子靠积蓄撑着。后来回看前几次求职时，你提到了把面试集中在一周的做法。',
+    actionLabels: { 0: '把上海的面试集中在一周' },
     passages: { 0: '看陈乐自述，2021 年初次离职到上海再就业，以及回顾早期两次集中面试一周的段落' },
     choices: [
       ['集中一周面试，找到上海的工作', null, '从 2021 年第一次辞职起算，你休息了将近四个月，在上海重新找到一份工作。']
@@ -1464,6 +1466,7 @@ export const scenesInDataFile: Record<string, Scene> = {
     who: 'ft',
     title: '五点下班，另一边今晚得加班',
     text: '换到福田以后，你平时五点下楼，伴侣十分钟左右就能开车来接。沿着滨海大道和惠深沿海高速，通常六点半前能到家。\n今天周五，他临时得留下处理事情，到七点才忙完。',
+    actionLabels: { 0: '等他加完班，再一起开车回惠州' },
     closingTitle: '夜里的盐排高速路口',
     passages: { 0: '看「放弃高薪收入、通勤3小时」一节，换岗以后的一次周五晚间接送与盐排高速路口的段落' },
     choices: [
@@ -1573,6 +1576,10 @@ const [separateLabel, separateNext, separateResult] = scenes.holiday.choices[0];
 const [videoLabel, videoNext, videoResult] = scenes.firstHoliday.choices[0];
 scenes.firstHoliday.choices.push([separateLabel, separateNext, separateResult, 'separateHoliday']);
 scenes.holiday.choices.push([videoLabel, videoNext, videoResult, 'videoHoliday'], scenes.firstHoliday.choices[2]);
+const taizhouHolidayAction = '我往泰州走，伴侣留在成都';
+const huangdaoHolidayAction = '我回青岛黄岛，伴侣回昆山';
+scenes.firstHoliday.actionLabels = { 0: huangdaoHolidayAction, 3: taizhouHolidayAction };
+scenes.holiday.actionLabels = { 0: taizhouHolidayAction, 2: huangdaoHolidayAction };
 
 for (const [id, pick, sourceId, sourcePick] of sharedActionResults) {
   shareActionResult(id, pick, sourceId, sourcePick);

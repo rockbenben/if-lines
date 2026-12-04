@@ -232,7 +232,7 @@ const themesByStandaloneScene: Partial<Record<string, string[]>> = {
 const independentOpeningsByPack: Partial<Record<string, string[]>> = {
   outing: ['rerouteAfterSijingClosure', 'weather', 'rail'],
   courseRefund: ['respondToDaycareRefundTerms', 'settleNurseryRefundThroughMediation', 'describeSignedDaycareTerms'],
-  pet: ['catSurgery', 'writeAfterYogaTrial'],
+  pet: ['catSurgery'],
   holiday: ['visits', 'weekly', 'distance'],
 };
 

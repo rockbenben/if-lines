@@ -489,7 +489,7 @@ const nextStories = computed(() => {
 const nextIndependent = computed(() => {
   const ending = last.value;
   if (!atEnd.value || state.closed || !ending || nextInJourney.value || relatedChapter.value
-    || nextStories.value.some(option => option.pick === undefined)) return null;
+    || nextStories.value.some(option => option.pick === undefined || !option.revisit)) return null;
   return storySuggestions.value.find(option => option.pick === undefined)
     ?? nextIndependentOpening(ending, playedScenes.value, playHistory.value.chosenScenes, currentPacks.value);
 });
@@ -568,11 +568,15 @@ const endingAlternative = computed(() => {
   const first = completedSteps.value.length - packCompletedSteps.value.length;
   const steps = ribbonSteps.value;
   const { readChoices } = playHistory.value;
+  const offered = new Set(nextStories.value.map(({ id, pick }) => `${id}:${pick}`));
   for (let index = steps.length - 1; index >= first; index--) {
     const step = steps[index];
     const target = scenes[step.id];
     if (target.perspectives) continue;
-    const picks = otherPicks(step).filter(pick => !readChoices.has(`${step.id}:${pick}`));
+    const picks = otherPicks(step).filter(pick => {
+      const key = `${step.id}:${pick}`;
+      return !readChoices.has(key) && !offered.has(key);
+    });
     if (picks.length) return { index, step, picks, question: target.play?.title ?? target.title };
   }
   return null;
