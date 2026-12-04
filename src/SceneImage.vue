@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<{
   eager?: boolean;
   sizes?: string;
   ending?: boolean;
+  selection?: boolean;
   packCover?: boolean;
 }>(), {
   mode: 'stage',
@@ -25,7 +26,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ settled: [] }>();
 
 const artwork = computed(() => {
-  const scene = getSceneArtwork(props.sceneId, props.ending);
+  const scene = getSceneArtwork(props.sceneId, props.ending, props.selection);
   return (props.packCover && scene?.cover) || scene;
 });
 const imageUrl = computed(() => artwork.value && imageUrls[`./assets/scenes/${artwork.value.file}.webp`]);

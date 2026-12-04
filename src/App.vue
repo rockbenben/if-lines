@@ -135,8 +135,8 @@ const stageStyle = computed(() => ({
   '--stage-orb': stageAtmosphere.value.fluidColors.orbA,
   '--stage-wave': stageAtmosphere.value.fluidColors.waveB,
 }));
-const stageArtwork = computed(() => getSceneArtwork(artworkSceneId.value, atEnd.value));
-const hasSceneArtwork = computed(() => Boolean(!state.closed && !choosingPerson.value && stageArtwork.value));
+const stageArtwork = computed(() => getSceneArtwork(artworkSceneId.value, atEnd.value, choosingPerson.value));
+const hasSceneArtwork = computed(() => Boolean(!state.closed && stageArtwork.value));
 const ribbonSteps = computed(() => [...completedSteps.value, ...route.value.steps]);
 const canvasMapOpen = ref(false);
 const canvasFocus = ref<{ index: number } | null>(null);
@@ -1354,7 +1354,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
             :active="!canvasMapOpen"
           />
           <SceneImage v-if="artworkSceneId && hasSceneArtwork"
-            :scene-id="artworkSceneId" :ending="atEnd" @settled="firstArtworkSettled = true" />
+            :scene-id="artworkSceneId" :ending="atEnd" :selection="choosingPerson"
+            @settled="firstArtworkSettled = true" />
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">

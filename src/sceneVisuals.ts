@@ -2,8 +2,9 @@ export interface SceneArtwork {
   file: string;
   alt: string;
   focalPoint?: string;
-  ending?: Omit<SceneArtwork, 'ending' | 'cover'>;
-  cover?: Omit<SceneArtwork, 'ending' | 'cover'>;
+  ending?: Omit<SceneArtwork, 'ending' | 'cover' | 'selection'>;
+  cover?: Omit<SceneArtwork, 'ending' | 'cover' | 'selection'>;
+  selection?: Omit<SceneArtwork, 'ending' | 'cover' | 'selection'>;
 }
 
 /**
@@ -156,6 +157,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'borrowPC',
     alt: '一名孩子在表哥家的旧台式电脑旁，看着还放在原处的显示器和键盘。',
     focalPoint: '55% 25%',
+    selection: {
+      file: 'borrowPC-selection',
+      alt: '窗边的书桌上摊开一本画着方格的练习本，旁边放着铅笔。',
+      focalPoint: '50% 62%',
+    },
   },
   submitCodingCampGame: {
     file: 'submitCodingCampGame',
@@ -1599,9 +1605,10 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
   },
 };
 
-export function getSceneArtwork(sceneId: string | null | undefined, ending = false): SceneArtwork | null {
+export function getSceneArtwork(sceneId: string | null | undefined, ending = false, selection = false): SceneArtwork | null {
   if (!sceneId || !Object.hasOwn(sceneArtwork, sceneId)) return null;
   const artwork = sceneArtwork[sceneId];
+  if (selection) return artwork.selection ?? null;
   return (ending && artwork.ending) || artwork;
 }
 

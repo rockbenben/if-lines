@@ -1723,6 +1723,12 @@ details[open] > summary .drawer-chevron {
   background: #10201f;
 }
 
+.scene-stage.scene-stage--cast.scene-stage--illustrated {
+  --scene-art-height: clamp(15rem, 49dvh, 30rem);
+  justify-content: flex-end;
+  padding-top: calc(var(--scene-art-height) * .75);
+}
+
 #commute-if .scene-stage.scene-stage--cast .story-title,
 #commute-if .scene-stage.scene-stage--epilogue .story-title {
   color: #faf4e9;

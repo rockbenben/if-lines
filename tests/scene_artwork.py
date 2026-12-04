@@ -55,7 +55,7 @@ class SceneArtworkTests(unittest.TestCase):
         scene_ids = {case["id"] for case in self.cases}
         self.assertEqual(len(scene_ids), len(self.cases), "Duplicate directory scene")
         self.assertSetEqual(scene_ids, set(self.artwork))
-        variants = [art[key] for art in self.artwork.values() for key in ("cover", "ending") if key in art]
+        variants = [art[key] for art in self.artwork.values() for key in ("cover", "ending", "selection") if key in art]
         filenames = {f'{art["file"]}.webp' for art in [*self.artwork.values(), *variants]}
         self.assertEqual(len(filenames), len(scene_ids) + len(variants), "Scenes share an image filename")
 
@@ -174,6 +174,8 @@ class SceneArtworkTests(unittest.TestCase):
         await page.get_by_role("searchbox").fill(case["title"])
         await page.locator(f'[data-entry="{case["id"]}"]:visible').click()
         if profile := action.get("profile"):
+            if "selection" in self.artwork[case["id"]]:
+                await self.check_image(page, case["id"], "person selection", variant="selection")
             await page.locator('[data-part="perspectives"]').get_by_role("button", name=re.compile(profile["name"])).click()
             await self.check_image(page, profile["artwork"], "person opening")
         elif pick == 0:
@@ -204,9 +206,11 @@ class SceneArtworkTests(unittest.TestCase):
             await options.first.click()
             await self.check_image(page, comparison["result"], "related result", ending=comparison["ending"])
 
-    async def check_image(self, page, scene_id, phase, ending=False):
+    async def check_image(self, page, scene_id, phase, ending=False, variant=None):
         artwork = self.artwork[scene_id]
-        if ending:
+        if variant:
+            artwork = artwork[variant]
+        elif ending:
             artwork = artwork.get("ending", artwork)
         label = f"{phase} · expected artwork for {scene_id}"
         figure = page.locator('[data-part="scene-image"]')
