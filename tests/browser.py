@@ -948,7 +948,7 @@ class TrialTests(unittest.TestCase):
         self.close_stage_menu()
         self.choose(0)
         expect(self.part("feedback-text")).to_contain_text("逐一找学院负责人")
-        other_opening = next_stories.get_by_role("button", name="直博转硕后的下一步")
+        other_opening = next_stories.get_by_role("button", name=self.scene_titles["afterPhD"], exact=False)
         expect(other_opening).to_be_visible()
         other_opening.click()
         expect(self.part("question")).to_contain_text("直博转硕")
@@ -1401,7 +1401,7 @@ class TrialTests(unittest.TestCase):
         options.first.click()
         earlier.append(title.inner_text())
         options.first.click()
-        suggestions.get_by_role("button", name="重修和原有课程撞课", exact=False).click()
+        suggestions.get_by_role("button", name=self.scene_titles["retakeClasses"], exact=False).click()
         earlier.append(title.inner_text())
         options.first.click()
         revisited_title = title.inner_text()
@@ -2342,6 +2342,10 @@ class TrialTests(unittest.TestCase):
         self.open_drawer_section("step-evidence")
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://news.qingdaonews.com/zhongguo/2014-01/24/content_10247201.htm")
+        self.close_stage_menu()
+        self.part("next-independent").click()
+        expect(self.part("context")).to_contain_text("石家庄的新房")
+        expect(self.part("previous-outcome")).to_have_count(0)
 
     def test_reconnect_pack_has_a_choice_after_the_first_messages(self):
         self.page.goto(PAGE)

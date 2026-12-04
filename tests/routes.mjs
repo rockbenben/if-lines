@@ -256,12 +256,29 @@ assert.equal(nextIndependentOpening(refundEnding, new Set(['courseRefund']), new
   'respondToDaycareRefundTerms');
 const fosterEnding = locate([{ jump: 'takeKitten' }, { pick: 1 }]).steps.at(-1);
 assert.equal(nextIndependentOpening(fosterEnding, new Set(['takeKitten']), new Set())?.id, 'catSurgery');
+const recovery = { id: 'postAboutCatsRecovery', who: scenes.postAboutCatsRecovery.who };
+assert.equal(nextIndependentOpening(recovery, new Set(['takeKitten', 'catSurgery', recovery.id]), new Set())?.id,
+  'writeAfterYogaTrial');
+for (const id of ['firstHoliday', 'holiday']) {
+  for (const [pick] of scenes[id].choices.entries()) {
+    const ending = locate([{ jump: id }, { pick }]).steps.at(-1);
+    assert.equal(nextIndependentOpening(ending, new Set([id]), new Set())?.id, 'visits');
+  }
+}
 for (const [scene, pick, next] of [
   ['filmScreenReaderWithRoommate', 0, 'navigateCampusAfterDoctoralAdmission'],
   ['navigateCampusAfterDoctoralAdmission', 0, 'acceptDoctoralRoommate'],
   ['describeSignedDaycareTerms', 0, 'courseRefund'],
   ['leaveAfterWedding', 0, 'dividePayForDebt'],
   ['boardLineTwoAtXujing', 0, 'weather'],
+  ['runway', 1, 'siblingsNeedHelp'],
+  ['hideQuit', 0, 'dontTellGrandma'],
+  ['jobAfterRetakeExam', 1, 'changeAdvisor'],
+  ['schoolMeal', 0, 'mealAtSchool'],
+  ['schoolMeal', 1, 'mealAtSchool'],
+  ['recordChildsCodingLesson', 0, 'submitCodingCampGame'],
+  ['publishNextGameAlone', 2, 'launchUpdate'],
+  ['careHomeRoom', 0, 'latePartner'],
 ]) {
   const ending = locate([{ jump: scene }, { pick }]).steps.at(-1);
   const packs = packIdsForExperience(null, scene);

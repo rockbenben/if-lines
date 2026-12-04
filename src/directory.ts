@@ -106,6 +106,33 @@ const afterAdmission = ['changeAdvisor', 'sendGraduateAwardHome', 'graduateWork'
 const afterFirstOffer = ['learnNewJobFromRecords', 'gradExam'];
 const afterRouteDisruption = ['weather', 'rail'];
 const nextOpenings: Partial<Record<string, string[]>> = {
+  earlyExam: ['planHighSchoolReentry'],
+  recordChildsCodingLesson: ['submitCodingCampGame'],
+  submitCodingCampGame: ['tryContest', 'learnGame'],
+  schoolMeal: ['mealAtSchool'],
+  mealAtSchool: ['pickupSchool'],
+  studyForNovel: ['examReturn'],
+  'retrieveNovel:1': ['studyForNovel'],
+  'schoolTrack:0': ['major'],
+  'migrantSchool:1': ['examReturn', 'nearHighSchool'],
+  'migrantSchool:2': ['nearHighSchool'],
+  reviewBiology: ['examReturn'],
+  'leaveCollege:1': afterAdmission,
+  'jobAfterRetakeExam:1': afterAdmission,
+  'clubRole:0': ['graduateWork', 'prepareForGraduateExamOnOneTry', 'retakeClasses'],
+  'clubRole:1': ['prepareForGraduateExamOnOneTry'],
+  askForPhysicsPaper: ['prepareRetakes'],
+  sitLinearAlgebraExams: ['chooseStudyAfterRetakes', 'takeOpticsRetakeExams'],
+  recordOpticsRetakeExperience: ['chooseStudyAfterRetakes'],
+  sitCalculusFinalAfterMissedQuiz: ['chooseStudyAfterRetakes'],
+  'afterPhD:0': ['startWorkAfterOffer', 'graduateWork'],
+  'afterPhD:1': ['applyForDoctorateAfterPractice'],
+  changeAdvisor: ['afterPhD', 'coverPhd'],
+  'gradExam:0': ['commuteStudy', 'reapplyAfterWorking'],
+  'gradExam:1': ['raiseGraduateExamTarget', 'prepareForGraduateExamOnOneTry'],
+  'abroadWork:1': ['startWorkAfterOffer'],
+  campusRideFromStation: ['campusCheckInWithVolunteers', ...afterArrival],
+  campusParcelOfficeClosed: ['campusFirstMeal', 'collegeTime'],
   'campusCheckInWithVolunteers:0': afterArrival,
   'undercut:0': ['uniform'],
   'chooseLiberalArtsCollege:0': ['prepareForGraduateExamOnOneTry', 'graduateWork'],
@@ -125,6 +152,23 @@ const nextOpenings: Partial<Record<string, string[]>> = {
   'interviewWeekForShanghai:0': ['startWorkAfterOffer', 'learnNewJobFromRecords'],
   'takeRenewedAuditOffer:0': ['startWorkAfterOffer', 'learnNewJobFromRecords'],
   'askPeersAfterMentorLeaves:0': ['startWorkAfterOffer'],
+  searchAfterShanghaiLayoff: ['startWorkAfterOffer'],
+  widenFreelanceJobSearch: ['startWorkAfterOffer'],
+  'afterHometown:1': ['startWorkAfterOffer'],
+  'hometownIncome:0': ['afterHometown', 'hometownBus'],
+  learnToCookAtHome: ['commuteKeepOrMove'],
+  writeAfterYogaTrial: ['widenFreelanceJobSearch', 'growIntoFoodPlanning'],
+  maintainGameAfterSale: ['launchUpdate', 'patchAfterEastshadeLaunch'],
+  'publishNextGameAlone:1': ['signPublisher', 'launchGame'],
+  'publishNextGameAlone:2': ['launchUpdate', 'maintainGameAfterSale'],
+  patchAfterEastshadeLaunch: ['maintainGameAfterSale', 'launchUpdate'],
+  launchUpdate: ['maintainGameAfterSale', 'publishNextGameAlone'],
+  startBrand: ['hireAfterRestartingBusiness'],
+  'runway:1': ['siblingsNeedHelp', 'elderDay'],
+  'restartBusiness:1': ['startBrand'],
+  'acceptQuickOffer:1': ['startWorkAfterOffer'],
+  'acceptQuickOffer:2': ['widenFreelanceJobSearch'],
+  'acceptQuickOffer:3': ['interviewWeekForShanghai'],
   'hometownIncome:1': ['writeAfterYogaTrial'],
   'takeMediaRoleInHuizhou:0': ['writeAfterYogaTrial'],
   'writePromotionForLocalRestaurant:0': ['writeAfterYogaTrial', 'hometownIncome'],
@@ -137,6 +181,28 @@ const nextOpenings: Partial<Record<string, string[]>> = {
   'acceptAgencyJobAfterChildcare:0': ['hireAfterReturn'],
   'returnSharedCare:0': ['splitDaycareDropoffAndPickup'],
   'shareHomeAfterHospital:0': ['rentForThree'],
+  hideQuit: ['dontTellGrandma'],
+  'parenthood:0': ['careHomeRoom'],
+  unexpectedBaby: ['pregnantCommute'],
+  returnFromLeave: ['hireAfterReturn', 'flexShift'],
+  splitDaycareDropoffAndPickup: ['tryOfficeNursery'],
+  sendChildToHalfDayCare: ['interviewAfterChildcare', 'studyBetweenChildcare'],
+  tryOfficeNursery: ['splitDaycareDropoffAndPickup'],
+  grandparentChangesCity: ['sendBackAfterRent'],
+  'sendBackAfterRent:0': ['grandparentChangesCity'],
+  'sendBackAfterRent:1': ['tryOfficeNursery', 'splitDaycareDropoffAndPickup'],
+  meetSpareRoomTenant: ['twoHomes'],
+  buyInSongjiangAndReturnOnWeekends: ['distance', 'weekly'],
+  weather: ['rerouteAfterSijingClosure', 'rail'],
+  workFromHomeAfterTyphoon: ['rerouteAfterSijingClosure', 'weather'],
+  'pickup:2': ['busAfterFootPain'],
+  keepNearbyCareVisits: ['visitAfterCloserCareMove'],
+  visitFatherAfterCareIncident: ['keepNearbyCareVisits'],
+  raiseMealConcernAtCareCenter: ['keepNearbyCareVisits'],
+  askForHomeCareWorker: ['hireSharedCareAide'],
+  'careHomeRoom:0': ['latePartner'],
+  teachFlute: ['retireTeach'],
+  'cubeRace:1': ['retireTeach'],
   'boardLineTwoAtXujing:0': afterRouteDisruption,
   'driveAfterDongjingWait:0': afterRouteDisruption,
 };
@@ -160,7 +226,8 @@ const themesByStandaloneScene: Partial<Record<string, string[]>> = {
 const independentOpeningsByPack: Partial<Record<string, string[]>> = {
   outing: ['rerouteAfterSijingClosure', 'weather', 'rail'],
   courseRefund: ['respondToDaycareRefundTerms'],
-  pet: ['catSurgery'],
+  pet: ['catSurgery', 'writeAfterYogaTrial'],
+  holiday: ['visits', 'weekly', 'distance'],
 };
 
 function nearbyExperiencePacks(endingId: string, currentPacks: string[]) {
@@ -225,7 +292,8 @@ export function suggestedExperiences(
     return scene.who !== ending.who && canOpenAnotherExperience(id, ending.who, played);
   };
   const afterComparison = openingsAfterComparison[ending.id];
-  const authored = (afterComparison ?? nextOpenings[ending.id + ':' + ending.pick] ?? []).filter(canOpen).map(id => {
+  const preferred = afterComparison ?? nextOpenings[ending.id + ':' + ending.pick] ?? nextOpenings[ending.id] ?? [];
+  const authored = preferred.filter(canOpen).map(id => {
     const scene = scenes[id];
     const [label, detail] = authoredOpenings[id] ?? [scene.play?.title ?? scene.title,
       (scene.chapterOpening ?? scene.text).split('\n')[0]];
