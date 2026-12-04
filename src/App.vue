@@ -20,6 +20,7 @@ import {
   Search,
   Sun,
   Undo2,
+  UsersRound,
   X,
 } from '@lucide/vue';
 import kanshanWave from './assets/kanshan-wave.webp';
@@ -312,6 +313,7 @@ const independentOpening = computed(() => {
 });
 const openingChapter = computed(() => state.path.length === 1 && Boolean(independentOpening.value || previousEnding.value));
 const chapterCut = computed(() => openingChapter.value && !samePersonBridge.value);
+const showChapterHandoff = computed(() => chapterCut.value && !state.closed);
 
 const context = computed(() => route.value.id
   ? narrativeForScene(route.value.id, last.value ?? previousEnding.value ?? independentOpening.value, !last.value)
@@ -1292,7 +1294,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               </p>
               <h1 id="story-title" ref="heading" class="story-title"
                 :class="{ 'story-title--hidden': hideStoryTitle, 'story-title--caption': atEnd }"
-                data-part="question" :aria-describedby="storyByline && !state.closed ? 'story-byline' : undefined" tabindex="-1">{{ question }}</h1>
+                data-part="question" :aria-describedby="storyByline && !state.closed ? 'story-byline' : undefined" tabindex="-1">
+                <span v-if="showChapterHandoff && !hideStoryTitle" class="story-chapter-icon" data-part="chapter-handoff"
+                  role="img" aria-label="另一段亲历" title="另一段亲历"><UsersRound :size="14" aria-hidden="true" /></span>{{ question }}
+              </h1>
             </div>
             <div class="story-body">
               <p v-if="resultContext && atEnd" class="story-prose" data-part="result-context">{{ resultContext }}</p>
@@ -1301,7 +1306,10 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               <OpeningPerspectives v-if="choosingPerson" :profiles="openingPerspectives" @select="selectPerspective" />
               <div v-if="context && !state.closed && !choosingPerson" class="story-narration" data-part="context">
                 <p v-for="(paragraph, index) in openingParagraphs" :key="index" class="story-prose"
-                  :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">{{ paragraph }}</p>
+                  :data-part="carryover && index === 0 ? 'previous-outcome' : undefined">
+                  <span v-if="showChapterHandoff && hideStoryTitle && index === 0" class="story-chapter-icon" data-part="chapter-handoff"
+                    role="img" aria-label="另一段亲历" title="另一段亲历"><UsersRound :size="14" aria-hidden="true" /></span>{{ paragraph }}
+                </p>
               </div>
               <p v-if="comparisonNote && !state.closed && !openingPerspectives.length" class="text-muted" data-part="choice-context">{{ comparisonNote }}</p>
               <div

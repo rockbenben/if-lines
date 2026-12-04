@@ -671,6 +671,7 @@ class TrialTests(unittest.TestCase):
         expect(opening).to_contain_text("第二天，哥哥走了")
         expect(self.part("context")).to_contain_text("昨晚同你打扑克的同学")
         expect(self.page.locator(".chapter-cut")).to_have_count(0)
+        expect(self.part("chapter-handoff")).to_have_count(0)
         self.page.reload()
         expect(self.part("previous-outcome")).to_contain_text("第二天，哥哥走了")
         self.open_drawer_section("step-evidence")
@@ -1220,6 +1221,8 @@ class TrialTests(unittest.TestCase):
         related = self.part("related-experience")
         next_title = "工资到了，还款之前先留多少生活费？"
         expect(related).to_have_text(next_title)
+        handoff = self.part("chapter-handoff")
+        expect(handoff).to_have_count(0)
         self.assertGreaterEqual(related.bounding_box()["height"], 44)
         expect(self.part("context")).to_have_count(0)
         expect(self.part("options")).to_have_count(0)
@@ -1241,8 +1244,12 @@ class TrialTests(unittest.TestCase):
         related.press("Enter")
         expect(self.part("question")).to_have_text(next_title)
         expect(self.part("question")).to_be_focused()
+        expect(handoff).to_be_visible()
+        expect(handoff).to_have_accessible_name("另一段亲历")
+        expect(handoff).to_have_text("")
         expect(outcome).to_have_count(0)
         self.page.reload()
+        expect(handoff).to_be_visible()
         expect(self.part("context").locator("p").first).to_contain_text("工资到账，先得留下一千八交房租")
         expect(self.part("context")).not_to_contain_text("做起了销售")
         current_step = self.page.locator('.flow-ribbon [aria-current="step"]')
@@ -1251,6 +1258,7 @@ class TrialTests(unittest.TestCase):
         expect(outcome).to_have_count(0)
         self.choose(0)
         self.page.reload()
+        expect(handoff).to_have_count(0)
         expect(outcome).to_contain_text("欠款还没清完")
 
     def test_new_campus_actions_follow_their_reported_outcomes(self):
@@ -1492,6 +1500,10 @@ class TrialTests(unittest.TestCase):
                 next_story.click()
                 expect(self.part("context")).to_contain_text(first_line)
                 expect(self.part("previous-outcome")).to_have_count(0)
+                expect(self.part("chapter-handoff")).to_be_visible()
+                if opening == "filmScreenReaderWithRoommate":
+                    expect(self.part("question")).to_have_class(re.compile(r"\bstory-title--hidden\b"))
+                    expect(self.part("context").locator('p:first-child [data-part="chapter-handoff"]')).to_be_visible()
 
     def test_related_scenario_is_available_even_after_it_has_been_played(self):
         self.page.goto(PAGE)

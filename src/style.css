@@ -1768,6 +1768,13 @@ details[open] > summary .drawer-chevron {
   outline: none;
 }
 
+.story-chapter-icon {
+  display: inline-flex;
+  vertical-align: -.1em;
+  margin-inline-end: .4em;
+  color: #a7bdb7;
+}
+
 #commute-if .scene-stage .story-title--caption {
   color: #dbcbbb;
 }
