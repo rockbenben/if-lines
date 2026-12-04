@@ -1010,6 +1010,8 @@ class TrialTests(unittest.TestCase):
         expect(self.page.get_by_role("region", name="接下来可以体验的情境")).to_be_visible()
         expect(next_stories.get_by_role("heading")).to_have_count(0)
         expect(next_stories.get_by_role("button")).to_have_count(3)
+        expect(next_stories.locator("[aria-keyshortcuts]")).to_have_count(1)
+        expect(next_stories.get_by_role("button").first).to_have_attribute("aria-keyshortcuts", "Enter Space")
         expect(next_stories.get_by_role("button", name="毕业后，找第一份工作")).to_be_visible()
         expect(next_stories.get_by_role("button", name="读研时，安排一笔奖金")).to_be_visible()
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
@@ -1322,15 +1324,13 @@ class TrialTests(unittest.TestCase):
         expect(handoff).to_have_count(0)
         expect(outcome).to_contain_text("欠款还没清完")
 
-    def test_ending_keys_follow_the_only_visible_next_story(self):
+    def test_ending_keys_follow_the_next_story_even_with_an_unread_alternative(self):
         for key in ("Enter", "Space"):
             with self.subTest(key=key):
                 self.page.goto(PAGE)
                 self.page.evaluate("(key) => localStorage.removeItem(key)", STORAGE_KEY)
                 self.page.reload()
                 self.open_entry("退休与晚年", "careHomeRoom")
-                self.choose(1)
-                self.page.keyboard.press("Backspace")
                 self.choose(0)
                 expect(self.part("feedback-text")).to_contain_text("入住后吃穿方便些")
                 next_story = self.part("next-stories").get_by_role("button")
@@ -1338,8 +1338,7 @@ class TrialTests(unittest.TestCase):
                 expect(next_story).to_contain_text("晚年结伴，先合住还是登记")
                 expect(next_story).to_have_attribute("aria-keyshortcuts", "Enter Space")
 
-                expect(self.part("ending-alternatives")).to_have_count(0)
-                self.part("question").focus()
+                expect(self.part("ending-alternatives")).to_be_visible()
                 self.page.keyboard.press(key)
                 expect(self.part("question")).to_have_text("晚年结伴，先合住还是登记")
 
@@ -1359,25 +1358,15 @@ class TrialTests(unittest.TestCase):
 
                 expect(disclosure).to_have_count(0)
                 expect(alternative).to_be_visible()
-                self.assertLess(alternative.bounding_box()["y"], recommendation.bounding_box()["y"])
+                self.assertLess(recommendation.bounding_box()["y"], alternative.bounding_box()["y"])
                 expect(alternative.locator("svg.lucide-split")).to_be_visible()
                 expect(recommendation.locator("svg.lucide-chevron-right")).to_be_visible()
-                self.page.keyboard.press(key)
-                expect(self.part("feedback-text")).to_contain_text("入住后吃穿方便些")
                 self.page.keyboard.press("ArrowDown")
-                expect(alternative).to_be_focused()
-                self.page.keyboard.press("ArrowUp")
                 expect(recommendation).to_be_focused()
                 self.page.keyboard.press("ArrowRight")
                 expect(alternative).to_be_focused()
-                if key == "Enter":
-                    self.page.keyboard.press(key)
-                    expect(self.part("feedback-text")).to_contain_text("你在青岛办了居家养老服务")
-                else:
-                    self.page.keyboard.press("ArrowLeft")
-                    expect(recommendation).to_be_focused()
-                    self.page.keyboard.press(key)
-                    expect(self.part("question")).to_have_text("晚年结伴，先合住还是登记")
+                self.page.keyboard.press(key)
+                expect(self.part("feedback-text")).to_contain_text("你在青岛办了居家养老服务")
 
     def test_ending_disclosure_compares_unread_actions_and_keeps_the_original_result(self):
         self.page.set_viewport_size({"width": 320, "height": 680})
@@ -2440,7 +2429,7 @@ class TrialTests(unittest.TestCase):
         self.open_drawer_section("comparison")
         expect(self.part("comparison")).to_contain_text("五只小猫陆续被领走")
 
-    def test_cat_recovery_offers_fostering_before_an_independent_story(self):
+    def test_cat_recovery_keeps_fostering_available_and_defaults_to_an_independent_story(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.context.set_offline(True)
         self.page.goto(PAGE)
@@ -2463,6 +2452,8 @@ class TrialTests(unittest.TestCase):
         self.choose(0)
         expect(self.part("next-stories").get_by_role("button", name="先照看小猫，发帖帮它们找领养").get_by_role("img", name="已走过")).to_be_visible()
         expect(self.part("next-independent")).to_contain_text("多年没联系")
+        self.page.keyboard.press("Space")
+        expect(self.part("question")).to_contain_text("多年没联系")
 
     def test_new_alternatives_show_their_own_outcomes_and_sources(self):
         cases = [

@@ -6,7 +6,6 @@ import type { Step } from './types.ts';
 defineProps<{
   fork: { step: Step; index: number; picks: number[] };
   question?: string;
-  shortcut?: string;
 }>();
 defineEmits<{ choose: [step: Step, index: number, pick: number] }>();
 </script>
@@ -18,7 +17,7 @@ defineEmits<{ choose: [step: Step, index: number, pick: number] }>();
     <div class="options">
       <ChoiceCard v-for="pick in fork.picks" :key="pick" variant="choice" alternative
         :label="actionLabel(fork.step.id, pick)" :detail="choiceDetail(fork.step.id, pick)"
-        data-ending-choice :aria-keyshortcuts="shortcut" @click="$emit('choose', fork.step, fork.index, pick)" />
+        data-ending-choice @click="$emit('choose', fork.step, fork.index, pick)" />
     </div>
   </section>
 </template>
