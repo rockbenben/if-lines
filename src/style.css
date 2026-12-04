@@ -2073,9 +2073,20 @@ details[open] > summary .drawer-chevron {
   align-items: center;
 }
 
-.story-ending-links > :is(.story-continuation, .story-guided-continuation) {
+.story-onward {
   flex: 1;
   min-width: 0;
+}
+
+.ending-label {
+  margin: .9rem 0 .3rem;
+  color: #c4d7d1;
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.story-onward .ending-label + * {
+  margin-block-start: 0;
 }
 
 .scene-stage .story-ending-branch {

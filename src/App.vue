@@ -30,6 +30,7 @@ import ChoiceCard from './ChoiceCard.vue';
 import Directory from './Directory.vue';
 import DirectoryCard from './DirectoryCard.vue';
 import ExperiencePack from './ExperiencePack.vue';
+import EndingAlternatives from './EndingAlternatives.vue';
 import FlowRibbon from './FlowRibbon.vue';
 import OpeningPerspectives from './OpeningPerspectives.vue';
 import RecordList, { type SavedRecord } from './RecordList.vue';
@@ -479,7 +480,7 @@ const storySuggestions = computed(() => {
   const { chosenScenes, readChoices } = playHistory.value;
   return suggestedExperiences(ending, currentPacks.value, playedScenes.value, chosenScenes, readChoices);
 });
-const nextStories = computed(() => {
+const suggestedStories = computed(() => {
   const ending = last.value;
   const fork = untriedEndingFork.value;
   if (ending && fork?.step.id === ending.id && hasOpeningsAfterComparison(ending.id)) return [];
@@ -487,6 +488,11 @@ const nextStories = computed(() => {
   if (fork && suggestions.every(option =>
     option.revisit || (option.pick !== undefined && option.id === fork.step.id))) return [];
   return suggestions;
+});
+const nextStories = computed(() => {
+  const fork = endingAlternative.value;
+  return suggestedStories.value.filter(option => !fork || option.id !== fork.step.id
+    || option.pick === undefined || !fork.picks.includes(option.pick));
 });
 const nextIndependent = computed(() => {
   const ending = last.value;
@@ -506,7 +512,7 @@ const canvasNext = computed(() => {
     return [{ id: related.id, title: related.title, detail: '下一幕',
       advance: () => followSuggestedScene(related.packId, related.id) }];
   }
-  const others = nextStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
+  const others = suggestedStories.value.map(option => ({ id: option.id, title: option.label, detail: option.detail,
     advance: () => followSuggestedScene(option.packId, option.id, option.pick) }));
   const independent = nextIndependent.value;
   if (independent) others.unshift({ id: independent.id, title: independent.label, detail: '下一段经历',
@@ -570,33 +576,34 @@ const endingAlternative = computed(() => {
   const first = completedSteps.value.length - packCompletedSteps.value.length;
   const steps = ribbonSteps.value;
   const { readChoices } = playHistory.value;
-  const offered = new Set(nextStories.value.map(({ id, pick }) => `${id}:${pick}`));
   for (let index = steps.length - 1; index >= first; index--) {
     const step = steps[index];
     const target = scenes[step.id];
     if (target.perspectives) continue;
     const picks = otherPicks(step).filter(pick => {
       const key = `${step.id}:${pick}`;
-      return !readChoices.has(key) && !offered.has(key);
+      return !readChoices.has(key);
     });
     if (picks.length) return { index, step, picks, question: target.play?.title ?? target.title };
   }
   return null;
 });
-const collapseEndingAlternative = computed(() => Boolean(nextInJourney.value || relatedChapter.value || nextStories.value.length));
-const showEndingAlternativeToggle = computed(() => endingAlternative.value && collapseEndingAlternative.value);
+const earlierFork = computed(() => endingAlternative.value && endingAlternative.value.index < ribbonSteps.value.length - 1);
 const endingAlternativesOpen = ref(false);
 watch([() => state.path, () => state.closed], () => { endingAlternativesOpen.value = false; });
 
-const endingShortcut = computed(() => {
-  if (!atEnd.value || canvasNext.value.length !== 1) return;
-  if (endingAlternative.value && (!collapseEndingAlternative.value || endingAlternativesOpen.value)) return;
-  return canvasNext.value[0];
+const endingKeys = computed(() => {
+  if (!atEnd.value || state.closed) return;
+  const alternatives = earlierFork.value && !endingAlternativesOpen.value ? 0 : endingAlternative.value?.picks.length ?? 0;
+  const forward = nextPreview.value || relatedChapter.value ? 1 : nextStories.value.length + Number(Boolean(nextIndependent.value));
+  return alternatives + forward === 1 ? 'Enter Space' : undefined;
 });
 
 const showAlternativeShortcut = computed(() => {
   const fork = latestForkStep.value;
-  if (state.closed || (endingAlternative.value && !collapseEndingAlternative.value) || !fork) return false;
+  if (state.closed || !fork) return false;
+  if (endingAlternative.value && !earlierFork.value && !nextInJourney.value
+    && !relatedChapter.value && !suggestedStories.value.length) return false;
   return !atEnd.value || otherPicks(fork.step).some(pick =>
     !playHistory.value.comparableChoices.has(`${fork.step.id}:${pick}`));
 });
@@ -907,9 +914,9 @@ function handleStoryKey(event: KeyboardEvent) {
     if (storyChoices.value.length === 1) {
       event.preventDefault();
       choose(storyChoices.value[0].pick);
-    } else if (endingShortcut.value) {
+    } else if (endingKeys.value) {
       event.preventDefault();
-      endingShortcut.value.advance();
+      heading.value?.closest('article')?.querySelector<HTMLButtonElement>('[data-ending-choice][aria-keyshortcuts]')?.click();
     }
     return;
   }
@@ -1423,64 +1430,65 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                 data-action="compare-perspectives" @click="openCanvasAt(endingPerspectiveFork)">
                 对照两个人的走法<ArrowRight :size="15" aria-hidden="true" />
               </button>
-              <div v-if="nextPreview || relatedChapter || nextStories.length" class="story-ending-links">
-                <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
-                  <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
-                    <img :src="kanshanWave" width="54" height="72" alt="" />
-                    <div>
-                      <p class="story-companion-name">刘看山</p>
-                      <p>再往前走就是大三了。家里供不起你再备考一年。</p>
+              <EndingAlternatives v-if="endingAlternative && !earlierFork" :fork="endingAlternative"
+                title="同一问题的其他走法" :shortcut="endingKeys" @choose="tryEndingChoice" />
+              <div v-if="nextPreview || relatedChapter || nextStories.length || nextIndependent || earlierFork"
+                class="story-ending-links">
+                <div class="story-onward">
+                  <p v-if="nextPreview || relatedChapter" class="ending-label">
+                    {{ nextPreview ? '这段经历的下一幕' : '下一段经历' }}
+                  </p>
+                  <div v-if="nextPreview" :class="showKanshan ? 'story-guided-continuation' : 'story-continuation'">
+                    <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
+                      <img :src="kanshanWave" width="54" height="72" alt="" />
+                      <div>
+                        <p class="story-companion-name">刘看山</p>
+                        <p>再往前走就是大三了。家里供不起你再备考一年。</p>
+                      </div>
+                    </div>
+                    <div class="viz-row">
+                      <div data-part="continuation">
+                        <button class="btn story-next" type="button" data-ending-choice
+                          :aria-keyshortcuts="endingKeys" @click="continueExperience">
+                          <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
+                          <ArrowRight :size="16" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <div class="viz-row">
-                    <div data-part="continuation">
-                      <button class="btn story-next" type="button" data-ending-choice
-                        :aria-keyshortcuts="endingShortcut && 'Enter Space'" @click="continueExperience">
-                        <span>{{ showKanshan ? '走到大三' : nextPreview }}</span>
-                        <ArrowRight :size="16" aria-hidden="true" />
-                      </button>
+                  <button v-else-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
+                    data-ending-choice :aria-keyshortcuts="endingKeys"
+                    @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
+                    <span>{{ relatedChapter.title }}</span>
+                    <ArrowRight :size="15" aria-hidden="true" />
+                  </button>
+                  <section v-else-if="nextStories.length" class="story-continuation story-related" data-part="next-stories"
+                    aria-label="接下来可以体验的情境">
+                    <h3 class="story-continuation-title">{{ nextIndependent ? '看过的走法' : '下一段经历' }}</h3>
+                    <div class="options">
+                      <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
+                        :label="option.label" :detail="option.detail" :revisit="option.revisit"
+                        data-ending-choice :aria-keyshortcuts="endingKeys"
+                        @click="followSuggestedScene(option.packId, option.id, option.pick)" />
                     </div>
-                  </div>
+                  </section>
+                  <p v-if="nextIndependent" class="ending-label">下一段经历</p>
+                  <button v-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
+                    :aria-keyshortcuts="endingKeys"
+                    data-ending-choice @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
+                    <span>{{ nextIndependent.label }}</span>
+                    <ArrowRight :size="15" aria-hidden="true" />
+                  </button>
                 </div>
-                <button v-else-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
-                  data-ending-choice :aria-keyshortcuts="endingShortcut && 'Enter Space'"
-                  @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
-                  <span>{{ relatedChapter.title }}</span>
-                  <ArrowRight :size="15" aria-hidden="true" />
-                </button>
-                <section v-else class="story-continuation story-related" data-part="next-stories"
-                  aria-label="接下来可以体验的情境">
-                  <div class="options">
-                    <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
-                      :label="option.label" :detail="option.detail" :revisit="option.revisit"
-                      data-ending-choice :aria-keyshortcuts="endingShortcut && 'Enter Space'"
-                      @click="followSuggestedScene(option.packId, option.id, option.pick)" />
-                  </div>
-                </section>
-                <button v-if="showEndingAlternativeToggle" class="btn-icon story-ending-branch" type="button"
-                  data-action="ending-alternatives" aria-label="其他走法" title="其他走法" :aria-expanded="endingAlternativesOpen"
+                <button v-if="earlierFork" class="btn-icon story-ending-branch" type="button"
+                  data-action="ending-alternatives" aria-label="其他走法" title="回看之前的岔路" :aria-expanded="endingAlternativesOpen"
                   aria-controls="story-ending-alternatives" @click="endingAlternativesOpen = !endingAlternativesOpen">
                   <Split :size="18" aria-hidden="true" />
                 </button>
               </div>
-              <section v-if="endingAlternative"
-                v-show="!collapseEndingAlternative || endingAlternativesOpen" id="story-ending-alternatives"
-                class="story-continuation story-related" data-part="ending-alternatives" aria-label="同一处境的其他走法">
-                <h3 v-if="endingAlternative.question !== question" class="story-continuation-title">
-                  {{ endingAlternative.question }}
-                </h3>
-                <div class="options">
-                  <ChoiceCard v-for="pick in endingAlternative.picks" :key="pick" variant="choice"
-                    :label="actionLabel(endingAlternative.step.id, pick)" :detail="choiceDetail(endingAlternative.step.id, pick)"
-                    data-ending-choice @click="tryEndingChoice(endingAlternative.step, endingAlternative.index, pick)" />
-                </div>
-              </section>
-              <button v-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
-                :aria-keyshortcuts="endingShortcut && 'Enter Space'"
-                data-ending-choice @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
-                <span>{{ nextIndependent.label }}</span>
-                <ArrowRight :size="15" aria-hidden="true" />
-              </button>
+              <EndingAlternatives v-if="endingAlternative && earlierFork" v-show="endingAlternativesOpen"
+                :fork="endingAlternative" :title="endingAlternative.question" :shortcut="endingAlternativesOpen ? endingKeys : undefined"
+                @choose="tryEndingChoice" />
               <div v-if="atEnd && !state.closed" class="story-actions story-ending-tools viz-row"
                 :data-part="nextPreview ? undefined : 'journey-end'" role="group" aria-label="这段经历的资料">
                 <button v-if="resultStep" class="btn-icon story-secondary-action" type="button"
