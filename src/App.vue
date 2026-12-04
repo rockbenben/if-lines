@@ -440,7 +440,8 @@ const showKanshan = computed(() => last.value?.id === 'campusOrders'
   && continuation.value?.id === 'prepareForGraduateExamOnOneTry');
 const relatedChapter = computed(() => {
   if (!atEnd.value || !last.value || nextInJourney.value) return null;
-  const next = relatedExperience(last.value, currentPacks.value, playedScenes.value);
+  const journeyScenes = new Set(ribbonSteps.value.map(step => step.id));
+  const next = relatedExperience(last.value, currentPacks.value, journeyScenes);
   if (!next) return null;
   const target = scenes[next.id];
   if (target.choices.every((_, pick) => playHistory.value.choiceKeys.has(next.id + ':' + pick))) return null;

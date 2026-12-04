@@ -40,7 +40,7 @@ function reachableRoute(start: string, firstPick?: number) {
   return found;
 }
 
-function isUnplayedRoute(id: string, played: Set<string>) {
+function isUnplayedRoute(id: string, played: ReadonlySet<string>) {
   for (const scene of reachableRoute(id)) if (played.has(scene)) return false;
   return true;
 }
@@ -172,7 +172,7 @@ const nextOpenings: Partial<Record<string, string[]>> = {
   'hometownIncome:1': ['writeAfterYogaTrial'],
   'takeMediaRoleInHuizhou:0': ['writeAfterYogaTrial'],
   'writePromotionForLocalRestaurant:0': ['writeAfterYogaTrial', 'hometownIncome'],
-  'hireAfterRestartingBusiness:0': ['startBrand'],
+  'hireAfterRestartingBusiness:0': ['startBrand', 'signPublisher'],
   'leaveAfterWedding:0': ['dividePayForDebt', 'salesAfterDebt'],
   'describeSignedDaycareTerms:0': ['courseRefund'],
   'settleNurseryRefundThroughMediation:0': ['courseRefund'],
@@ -201,8 +201,8 @@ const nextOpenings: Partial<Record<string, string[]>> = {
   raiseMealConcernAtCareCenter: ['keepNearbyCareVisits'],
   askForHomeCareWorker: ['hireSharedCareAide'],
   'careHomeRoom:0': ['latePartner'],
-  teachFlute: ['retireTeach'],
-  'cubeRace:1': ['retireTeach'],
+  teachFlute: ['retireTeach', 'teachAfterStudyingInFudan'],
+  'cubeRace:1': ['retireTeach', 'teachAfterStudyingInFudan'],
   'boardLineTwoAtXujing:0': afterRouteDisruption,
   'driveAfterDongjingWait:0': afterRouteDisruption,
 };
@@ -225,9 +225,17 @@ const themesByStandaloneScene: Partial<Record<string, string[]>> = {
 
 const independentOpeningsByPack: Partial<Record<string, string[]>> = {
   outing: ['rerouteAfterSijingClosure', 'weather', 'rail'],
-  courseRefund: ['respondToDaycareRefundTerms'],
+  courseRefund: ['respondToDaycareRefundTerms', 'settleNurseryRefundThroughMediation', 'describeSignedDaycareTerms'],
   pet: ['catSurgery', 'writeAfterYogaTrial'],
   holiday: ['visits', 'weekly', 'distance'],
+};
+
+const furtherOpeningsByPack: Partial<Record<string, string[]>> = {
+  reconnect: ['visits'],
+  elder: ['visitAfterCloserCareMove', 'elderDay', 'splitHouseholdCosts'],
+  retirement: ['careHomeRoom'],
+  access: ['changeAdvisor', 'prepareForGraduateExamOnOneTry'],
+  games: ['runway', 'budgetAfterFirstQuit'],
 };
 
 function nearbyExperiencePacks(endingId: string, currentPacks: string[]) {
@@ -270,7 +278,10 @@ export function nextIndependentOpening(
     .map(id => ({ id, pack: packsForScene(id)[0] ?? null })).filter(canOpen);
   const available = openingCandidates.filter(canOpen);
   const nearby = nearbyPacks.flatMap(pack => available.filter(candidate => candidate.pack === pack));
-  const next = authored.find(candidate => !visited.has(candidate.id))
+  const entirelyUnread = ({ id }: { id: string }) => isUnplayedRoute(id, visited);
+  const next = authored.find(entirelyUnread)
+    ?? authored.find(candidate => !visited.has(candidate.id))
+    ?? nearby.find(entirelyUnread)
     ?? nearby.find(candidate => !visited.has(candidate.id))
     ?? authored[0]
     ?? nearby[0]
@@ -299,21 +310,27 @@ export function suggestedExperiences(
       (scene.chapterOpening ?? scene.text).split('\n')[0]];
     return { id, label, detail, packId: packsForScene(id)[0] ?? null };
   });
-  const unopened = authored.filter(({ id }) => !visitedScenes.has(id));
+  function unreadFirst<T extends { id: string }>(options: T[]) {
+    return options.filter(({ id }) => !visitedScenes.has(id)).sort((a, b) =>
+      Number(isUnplayedRoute(b.id, visitedScenes)) - Number(isUnplayedRoute(a.id, visitedScenes)));
+  }
+  const unopened = unreadFirst(authored);
   if (unopened.length) return unopened;
   if (afterComparison) return revisit(authored);
 
   const options = new Map<string, SuggestedExperience>();
-  for (const packId of nearbyExperiencePacks(ending.id, currentPacks)) {
+  const nearbyPacks = nearbyExperiencePacks(ending.id, currentPacks);
+  for (const packId of nearbyPacks) {
     for (const [id, label, detail] of experiencePacks[packId].tracks) {
       if (options.has(id) || !canOpen(id)) continue;
       options.set(id, { id, label, detail, packId });
     }
   }
-  const nearby = [...options.values()].filter(({ id }) => !visitedScenes.has(id)).slice(0, 3);
+  const nearby = unreadFirst([...options.values()]).slice(0, 3);
   if (nearby.length) return nearby;
 
   const direct = choiceOpenings[ending.id];
+  let triedBranches: SuggestedExperience[] = [];
   if (direct) {
     const [id, picks] = direct;
     const branches = picks.filter(pick => choicePerson(scenes[id], pick) !== ending.who
@@ -323,8 +340,22 @@ export function suggestedExperiences(
       }));
     const untried = branches.filter(({ pick }) => !playedChoices.has(id + ':' + pick));
     if (untried.length) return untried;
-    if (branches.length) return revisit(branches);
+    triedBranches = branches;
   }
+  // A pack can contain independent scenes beyond the openings shown in its directory card.
+  for (const packId of nearbyPacks) {
+    const packScenes = packageScenes.get(packId)!;
+    const candidates = [...packScenes, ...(furtherOpeningsByPack[packId] ?? [])];
+    const fresh = candidates.find(id => canOpen(id) && isUnplayedRoute(id, visitedScenes));
+    if (fresh) {
+      const scene = scenes[fresh];
+      return [{
+        id: fresh, label: scene.play?.title ?? scene.title, detail: (scene.chapterOpening ?? scene.text).split('\n')[0],
+        packId: packScenes.has(fresh) ? packId : packsForScene(fresh)[0] ?? null,
+      }];
+    }
+  }
+  if (triedBranches.length) return revisit(triedBranches);
   return revisit(authored.length ? authored : [...options.values()]);
 }
 

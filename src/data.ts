@@ -314,6 +314,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   },
   describeSignedDaycareTerms: {
     who: 'nurseryMonitor',
+    chapterOpening: '长沙，高女士手里留着一份签过字的退费协议。孩子在托班受伤的经过，她看了监控也没弄清楚。现在记者来问，园方当时是怎么跟她谈退费的。',
     title: '签过协议后，怎么讲清这次退费的经过？',
     text: '你看过监控，没能弄清孩子受伤的经过。后来记者来了解这次退费。',
     passages: { 0: '看新京报高女士口述签字经过及紧接着刊出的受访者提供的协议照片' },
@@ -323,6 +324,7 @@ export const scenesInDataFile: Record<string, Scene> = {
   },
   settleNurseryRefundThroughMediation: {
     who: 'nurseryRefundMediation',
+    chapterOpening: '宁波，给孩子报班两个月后，机构停了班。十四位家长为退费一起起诉，推了三位代表参加法院的线上调解。',
     title: '法院组织线上调解，退费怎么收尾？',
     text: '家长方派三位代表参加线上调解。商谈了几轮，机构同意按协议一次付清。',
     passages: { 0: '看人民法院报「教培退款」末段，三名代表参加、家长减少部分主张及机构于协议达成当天履行' },

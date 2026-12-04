@@ -2359,6 +2359,24 @@ class TrialTests(unittest.TestCase):
         expect(self.part("step-links").get_by_role("link")).to_have_attribute(
             "href", "https://www.reddit.com/r/Millennials/comments/1i8ziu4/comment/m8ykbni/")
 
+    def test_reading_on_after_a_reunion_keeps_moving_past_the_visit(self):
+        self.page.context.set_offline(True)
+        self.page.goto(PAGE)
+        self.open_entry("日常与关系", "reconnect")
+        self.choose(0)
+        self.part("related-experience").click()
+        self.choose(0)
+        self.part("next-stories").get_by_role("button").first.click()
+        expect(self.part("context")).to_contain_text("石家庄的新房")
+        self.choose(0)
+        self.part("next-stories").get_by_role("button").first.click()
+        expect(self.part("context")).to_contain_text("张家口")
+        self.choose(1)
+        self.page.reload()
+        self.part("next-stories").get_by_role("button").first.click()
+        expect(self.part("context")).to_contain_text("石家庄换车")
+        expect(self.part("previous-outcome")).to_have_count(0)
+
     def test_application_after_employment_stays_on_the_same_persons_route(self):
         self.page.goto(PAGE)
         self.open_entry("大学与深造", "extendStudy")
