@@ -17,6 +17,11 @@ export const sceneArtwork: Record<string, SceneArtwork> = {
     file: 'firstCampusTrip',
     alt: '家人和新生在门口看手机，旁边放着准备带走的行李。',
     focalPoint: 'center 22%',
+    selection: {
+      file: 'firstCampusTrip-selection',
+      alt: '家门口放着准备出发的行李箱和背包，日光落在地上。',
+      focalPoint: '50% 70%',
+    },
   },
   campusRideFromStation: {
     file: 'campusRideFromStation',

@@ -272,6 +272,7 @@ const question = computed(() => home.value ? '走进别人的生活'
   : trackPack.value ? trackPack.value.title
   : state.closed && !atEnd.value ? '在这里停一停'
   : atEnd.value ? resultCaption.value || (last.value ? actionLabel(last.value.id, last.value.pick) : '')
+  : choosingPerson.value ? scene.value?.title ?? ''
   : selectedPerspective.value?.teaser ?? (route.value.picks.length === 1 ? scene.value?.guidedTitle : undefined)
     ?? scene.value?.play?.title ?? scene.value?.title ?? '');
 const canvasTitle = computed(() => state.closed && !atEnd.value
@@ -450,6 +451,11 @@ const endingPerspectiveFork = computed(() => {
   const index = ribbonSteps.value.findLastIndex((step, i) =>
     i >= startIndex && step.who === last.value?.who && Boolean(scenes[step.id].perspectives?.[step.who]));
   return index >= 0 ? index : undefined;
+});
+const endingPerspectiveLabel = computed(() => {
+  const fork = endingPerspectiveFork.value;
+  if (fork === undefined) return '';
+  return ribbonSteps.value[fork].picks.length === 3 ? '对照另外两人的走法' : '对照两个人的走法';
 });
 const continuation = computed(() => state.closed ? null : nextInJourney.value);
 const nextPreview = computed(() => {
@@ -1036,6 +1042,7 @@ function chooseCanvasBranch(step: Step, index: number, pick: number) {
   const scene = scenes[step.id];
   const person = choicePerson(scene, pick);
   if (scene.perspectives?.[person]) {
+    if (atEnd.value && !nextInJourney.value) saveFinishedJourney();
     rewindToChoice(index, false, undefined, person);
   } else {
     switchChoice(step, index - completedSteps.value.length, pick);
@@ -1476,7 +1483,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               </div>
               <button v-if="endingPerspectiveFork !== undefined" class="btn story-related-link" type="button"
                 data-action="compare-perspectives" @click="openCanvasAt(endingPerspectiveFork)">
-                对照两个人的走法<ArrowRight :size="15" aria-hidden="true" />
+                {{ endingPerspectiveLabel }}<ArrowRight :size="15" aria-hidden="true" />
               </button>
               <div v-if="atEnd && !state.closed" class="story-actions story-ending-tools viz-row"
                 :data-part="nextPreview ? undefined : 'journey-end'" role="group" aria-label="这段经历的资料">

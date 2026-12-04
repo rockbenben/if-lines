@@ -1729,6 +1729,12 @@ details[open] > summary .drawer-chevron {
   padding-top: calc(var(--scene-art-height) * .75);
 }
 
+@media (max-width: 600px) {
+  .scene-stage.scene-stage--cast.scene-stage--illustrated:has(.perspective-card:nth-child(3)) {
+    --scene-art-height: clamp(12.5rem, 29dvh, 17rem);
+  }
+}
+
 #commute-if .scene-stage.scene-stage--cast .story-title,
 #commute-if .scene-stage.scene-stage--epilogue .story-title {
   color: #faf4e9;
@@ -2964,6 +2970,11 @@ dialog.stage-drawer[open]::backdrop {
   border-radius: .75rem;
   padding: .28rem;
   color: var(--canvas-muted);
+}
+
+.flow-map-nearby[aria-label="对照人物走法"]:has(> :nth-child(3)) {
+  display: flex;
+  width: min(100%, 34rem);
 }
 
 .flow-map-expanded-preview {

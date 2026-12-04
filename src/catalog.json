@@ -2132,6 +2132,23 @@
       "who": "campusSolo",
       "title": "第一次去外地上大学，家里送到哪儿？",
       "text": "录取的学校在外地。你想试着自己坐车去，家里担心你头一回出远门。\n行李怎么带，出了站又怎么去学校，这些还没说定。",
+      "perspectives": {
+        "campusSolo": {
+          "name": "和室友同车的新生", "setting": "报到前 · 准室友同车", "artwork": "firstCampusTrip",
+          "teaser": "已经查过行李和检票，家里还是想送到学校。",
+          "opening": "你第一次去外地上大学，家里担心你一个人走。准室友和你坐同一趟高铁，你也提前查过怎么带行李、怎么检票。现在得和爸妈说清楚这些安排。"
+        },
+        "campusSibling": {
+          "name": "哥哥能陪同的新生", "setting": "报到前 · 家人可以送到校", "artwork": "askCampusDirections",
+          "teaser": "学校在外省，妈妈坚持让哥哥陪你去。",
+          "opening": "你报的是外省的学校。开学要去报到，妈妈坚持让哥哥送你。哥哥能陪你一路到校。"
+        },
+        "campusParcel": {
+          "name": "邓程元", "setting": "报到前 · 去西安", "artwork": "campusParcelOfficeClosed",
+          "teaser": "家里顾虑当时的出行限制，行李也不好一路带着。",
+          "opening": "你要去西安报到。家里商量要不要陪你出发，也担心当时的出行限制会影响父母。校园还不熟，带着被褥和其他行李一起走也不方便。"
+        }
+      },
       "play": {
         "place": "报到前",
         "title": "家里想送你到学校"

@@ -33,6 +33,14 @@ defineEmits<{ select: [person: string] }>();
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(.6rem, 1.8vw, 1rem);
 }
+
+@media (min-width: 900px) {
+  .perspective-list:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .perspective-list:has(> :nth-child(3)) .perspective-card strong { font-size: 1.35rem; }
+}
 .perspective-card {
   position: relative;
   isolation: isolate;
@@ -65,6 +73,7 @@ defineEmits<{ select: [person: string] }>();
 @media (max-width: 600px) {
   .perspective-list { grid-template-columns: 1fr; }
   .perspective-card button { min-height: clamp(9rem, 23dvh, 13rem); padding: .85rem 2.5rem .85rem 1rem; }
+  .perspective-list:has(> :nth-child(3)) .perspective-card button { min-height: clamp(7.5rem, 16dvh, 9.5rem); }
   .perspective-card strong { font-size: 1.4rem; }
 }
 </style>
