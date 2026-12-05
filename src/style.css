@@ -2068,6 +2068,18 @@ details[open] > summary .drawer-chevron {
   margin: .55rem;
 }
 
+#commute-if .story-onward-label {
+  margin: 0;
+  padding: .6rem 1rem 0;
+  color: #c4d7d1;
+  font-size: .82rem;
+}
+
+#commute-if .story-onward-label + [data-ending-choice],
+#commute-if .story-onward-label + section .options > [data-ending-choice]:first-child {
+  padding-block-start: .45rem;
+}
+
 .story-ending-alternatives h3 {
   margin: 0;
   padding: .8rem 1rem 0;

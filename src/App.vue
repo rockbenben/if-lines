@@ -1476,6 +1476,8 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               <div v-if="nextPreview || relatedChapter || nextStories.length || nextIndependent || endingAlternative"
                 class="story-ending-links">
                 <div v-if="nextPreview || relatedChapter || nextStories.length || nextIndependent" class="story-onward">
+                  <p v-if="relatedChapter || nextIndependent || firstStoryOpening" id="ending-story-kind"
+                    class="story-onward-label">另一段亲历</p>
                   <div v-if="nextPreview">
                     <div v-if="showKanshan" class="story-companion" data-part="kanshan-companion">
                       <img :src="kanshanWave" width="54" height="72" alt="" />
@@ -1493,13 +1495,13 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     </div>
                   </div>
                   <button v-else-if="relatedChapter" class="btn story-related-link" type="button" data-part="related-experience"
-                    data-ending-choice aria-keyshortcuts="Enter Space"
+                    data-ending-choice aria-keyshortcuts="Enter Space" aria-describedby="ending-story-kind"
                     @click="followSuggestedScene(relatedChapter.packId, relatedChapter.id)">
                     <span>{{ relatedChapter.title }}</span>
                     <ArrowRight :size="15" aria-hidden="true" />
                   </button>
                   <button v-else-if="nextIndependent" class="btn story-related-link" type="button" data-part="next-independent"
-                    aria-keyshortcuts="Enter Space"
+                    aria-keyshortcuts="Enter Space" aria-describedby="ending-story-kind"
                     data-ending-choice @click="followSuggestedScene(nextIndependent.packId, nextIndependent.id)">
                     <span>{{ nextIndependent.label }}</span>
                     <ArrowRight :size="15" aria-hidden="true" />
@@ -1509,6 +1511,7 @@ function revealToolSection(section: 'try-alt' | 'journey') {
                     <div class="options">
                       <ChoiceCard v-for="option in nextStories" :key="option.id + ':' + (option.pick ?? '')" variant="track"
                         :label="option.label" :detail="option.detail" :revisit="option.revisit"
+                        :aria-describedby="option.pick === undefined ? 'ending-story-kind' : undefined"
                         data-ending-choice :aria-keyshortcuts="option === firstStoryOpening ? 'Enter Space' : undefined"
                         @click="followSuggestedScene(option.packId, option.id, option.pick)" />
                     </div>
