@@ -1397,6 +1397,8 @@ class TrialTests(unittest.TestCase):
         next_title = "发薪日，房租和卡债都等着"
         expect(related).to_have_text(next_title)
         expect(related).to_have_accessible_description("另一段亲历")
+        expect(related.locator(".story-chapter-icon")).to_be_visible()
+        expect(self.page.locator("#ending-story-kind")).to_be_hidden()
         handoff = self.part("chapter-handoff")
         expect(handoff).to_have_count(0)
         self.assertGreaterEqual(related.bounding_box()["height"], 44)
@@ -1722,6 +1724,7 @@ class TrialTests(unittest.TestCase):
         options = self.part("next-stories")
         expect(options.get_by_role("button")).to_have_count(2)
         expect(options.get_by_role("button", name="下山坐索道")).not_to_have_accessible_description("另一段亲历")
+        expect(options.get_by_role("button", name="下山坐索道").locator(".story-chapter-icon")).to_have_count(0)
         options.get_by_role("button", name="下山坐索道").click()
         expect(self.part("feedback-text")).to_contain_text("索道")
         expect(self.part("previous-outcome")).to_have_count(0)
@@ -1736,6 +1739,7 @@ class TrialTests(unittest.TestCase):
         next_story = self.part("next-independent")
         expect(next_story).to_have_text("常坐的 9 号线停运，等叫车还是马上改线？")
         expect(next_story).to_have_accessible_description("另一段亲历")
+        expect(next_story.locator(".story-chapter-icon")).to_be_visible()
         next_story.click()
         expect(self.part("context")).to_contain_text("上海松江的早高峰")
         expect(self.part("previous-outcome")).to_have_count(0)
@@ -1758,6 +1762,7 @@ class TrialTests(unittest.TestCase):
                 next_story = self.part("next-stories").get_by_role("button").first
                 expect(next_story).to_contain_text(next_title)
                 expect(next_story).to_have_accessible_description("另一段亲历")
+                expect(next_story.locator(".story-chapter-icon")).to_be_visible()
                 next_story.click()
                 expect(self.part("context")).to_contain_text(first_line)
                 expect(self.part("previous-outcome")).to_have_count(0)

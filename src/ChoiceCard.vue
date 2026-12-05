@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, History, Split } from '@lucide/vue';
+import { ChevronRight, History, Split, UsersRound } from '@lucide/vue';
 
 defineProps<{
   label: string;
@@ -10,6 +10,7 @@ defineProps<{
   badge?: string;
   revisit?: boolean;
   alternative?: boolean;
+  newExperience?: boolean;
 }>();
 </script>
 
@@ -19,7 +20,7 @@ defineProps<{
     <kbd v-if="shortcut" aria-hidden="true">{{ shortcut }}</kbd>
     <span class="option-body">
       <span class="option-head">
-        <strong>{{ label }}</strong>
+        <strong><span v-if="newExperience" class="story-chapter-icon" aria-hidden="true"><UsersRound :size="14" /></span>{{ label }}</strong>
         <span v-if="badge" class="option-badge">{{ badge }}</span>
         <span v-if="revisit" class="option-visited" role="img" aria-label="已走过" title="已走过">
           <History :size="13" aria-hidden="true" />
