@@ -1400,8 +1400,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
           <div class="stage-scrim" aria-hidden="true" />
           <div class="story-copy">
             <aside v-if="resultStep && !atEnd" class="story-result" aria-label="行动结果">
-              <p v-if="resultContext">
-                这一步来自另一位当事人的亲历。<br><span data-part="result-context">{{ resultContext }}</span>
+              <p v-if="resultContext" data-part="result-context">
+                <span class="story-chapter-icon" role="img" aria-label="换了一位当事人"
+                  title="换了一位当事人"><UsersRound :size="14" aria-hidden="true" /></span>{{ resultContext }}
               </p>
               <p v-if="question !== actionLabel(resultStep.id, resultStep.pick)" class="story-result-action">
                 {{ actionLabel(resultStep.id, resultStep.pick) }}
@@ -1428,8 +1429,9 @@ function revealToolSection(section: 'try-alt' | 'journey') {
               </h1>
             </div>
             <div class="story-body">
-              <p v-if="resultContext && atEnd" class="story-prose">
-                这一步来自另一位当事人的亲历。<br><span data-part="result-context">{{ resultContext }}</span>
+              <p v-if="resultContext && atEnd" class="story-prose" data-part="result-context">
+                <span class="story-chapter-icon" role="img" aria-label="换了一位当事人"
+                  title="换了一位当事人"><UsersRound :size="14" aria-hidden="true" /></span>{{ resultContext }}
               </p>
               <p v-if="resultStep && atEnd" class="story-prose" data-part="feedback-text"
                 aria-live="polite">{{ resultStep.consequence }}</p>
